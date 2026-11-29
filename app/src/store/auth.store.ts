@@ -1,5 +1,7 @@
+import axios from "axios";
 import { create } from "zustand";
 
+import { me } from "@/api/auth.api";
 import { AuthSession } from "@/schemas/auth.schema";
 import { User } from "@/schemas/user.schema";
 import { AuthStorage } from "@/storage/auth.storage";
@@ -11,7 +13,7 @@ type AuthState = {
 
 type AuthActions = {
   login: (session: AuthSession) => Promise<void>;
-  updateUser: (user: User) => void;
+  updateUser: (user: User) => Promise<void>;
   logout: () => Promise<void>;
 
   hydrate: () => Promise<void>;
@@ -64,18 +66,53 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
   },
 
   hydrate: async () => {
-    const session = await AuthStorage.get();
+    try {
+      const session = await AuthStorage.get();
 
-    if (!session) {
-      set({ isHydrated: true });
+      if (!session) {
+        set({
+          session: null,
+          isHydrated: true,
+        });
 
-      return;
+        return;
+      }
+
+      set({ session });
+
+      const response = await me();
+
+      const updatedSession = {
+        ...session,
+        user: response.user,
+      };
+
+      await AuthStorage.set(updatedSession);
+
+      set({
+        session: updatedSession,
+        isHydrated: true,
+      });
+
+    } catch (error) {
+      if (
+        axios.isAxiosError(error) &&
+        error.response?.status === 401
+      ) {
+        await AuthStorage.clear();
+
+        set({
+          session: null,
+          isHydrated: true,
+        });
+
+        return;
+      }
+
+      set({
+        isHydrated: true,
+      });
     }
-
-    set({
-      session,
-      isHydrated: true,
-    });
   },
 
   reset: async () => {
@@ -87,6 +124,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
     });
   },
 }));
+
 export const useIsHydrated = () => useAuthStore((s) => s.isHydrated);
 export const useAuthSession = () => useAuthStore((s) => s.session);
 export const useAuthUser = () => useAuthStore((s) => s.session?.user);

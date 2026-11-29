@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { OTPSchema, PasswordSchema } from "./common.schema";
+import { PasswordSchema } from "./common.schema";
 import {
-  AdminUserSchema,
   BaseUserSchema,
   EmergencyContactSchema,
   GenderSchema,
@@ -92,10 +91,6 @@ export const StudentRegistrationRequestSchema = CommonRegistrationRequestSchema.
   }),
 });
 
-export const VerifyEmailRequestSchema = z.object({
-  otp: OTPSchema,
-});
-
 export const ChangePasswordRequestSchema = z.object({
   currentPassword: z.string().min(1, "Current password is required"),
 
@@ -111,17 +106,16 @@ export const ForgotPasswordRequestSchema = z.object({
     .max(100, "Email must be at most 100 characters long"),
 });
 
-export const VerifyForgotPasswordOTPRequestSchema = z.object({
-  email: z.email(),
-  otp: OTPSchema,
-});
-
 export const ResetPasswordRequestSchema = z.object({
   email: z.email(),
   newPassword: PasswordSchema,
 
   confirmPassword: z.string().min(1, "Confirm new password is required"),
 });
+
+export const SendEmailLinkResponseSchema = z.object({
+  resendAvailableAt: z.iso.datetime(),
+})
 
 export type LoginRequest = z.infer<typeof LoginRequestSchema>;
 
@@ -131,12 +125,9 @@ export type StudentRegistrationRequest = z.infer<typeof StudentRegistrationReque
 
 export type AuthSession = z.infer<typeof LoginResponseSchema>;
 
-export type VerifyEmailRequest = z.infer<typeof VerifyEmailRequestSchema>;
-
 export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequestSchema>;
 
 export type ForgotPasswordRequest = z.infer<typeof ForgotPasswordRequestSchema>;
-export type VerifyForgotPasswordOTPRequest = z.infer<
-  typeof VerifyForgotPasswordOTPRequestSchema
->;
 export type ResetPasswordRequest = z.infer<typeof ResetPasswordRequestSchema>;
+
+export type SendLinkResponse = z.infer< typeof SendEmailLinkResponseSchema>;

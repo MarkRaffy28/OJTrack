@@ -11,11 +11,14 @@ type SettingsState = {
   theme: AppTheme;
   reportTemplates: ReportTemplates;
   apiUrl: string;
+  hasSeenOnboarding: boolean;
 };
 
 type SettingsActions = {
   setMode: (mode: ThemeMode) => Promise<void>;
   setApiUrl: (apiUrl: string) => Promise<void>;
+
+  setHasSeenOnboarding: (value: boolean) => Promise<void>;
 
   hydrate: () => Promise<void>;
   reset: () => Promise<void>;
@@ -26,7 +29,13 @@ type SettingsStore = SettingsState & SettingsActions;
 
 const DEFAULT_MODE: ThemeMode = "system";
 const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL ?? "";
-const EMPTY_TEMPLATES: ReportTemplates = { daily: null, weekly: null, monthly: null, terminal: null };
+const DEFAULT_HAS_SEEN_ONBOARDING = false;
+const EMPTY_TEMPLATES: ReportTemplates = {
+  daily: null,
+  weekly: null,
+  monthly: null,
+  terminal: null,
+};
 
 const resolveMode = (mode: ThemeMode): "light" | "dark" => {
   if (mode !== "system") return mode;
@@ -41,6 +50,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   theme: createTheme(resolveMode(DEFAULT_MODE)),
   reportTemplates: EMPTY_TEMPLATES,
   apiUrl: DEFAULT_API_URL,
+  hasSeenOnboarding: DEFAULT_HAS_SEEN_ONBOARDING,
   setReportTemplates: (reportTemplates) => set({ reportTemplates }),
 
   setMode: async (mode) => {
@@ -56,6 +66,11 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     const normalizedApiUrl = apiUrl.trim().replace(/\/$/, "");
     await SettingsStorage.setApiUrl(normalizedApiUrl);
     set({ apiUrl: normalizedApiUrl });
+  },
+
+  setHasSeenOnboarding: async (value) => {
+    await SettingsStorage.setHasSeenOnboarding(value);
+    set({ hasSeenOnboarding: value });
   },
 
   hydrate: async () => {
@@ -88,5 +103,7 @@ export const useTheme = () => useSettingsStore((s) => s.theme);
 export const useSetMode = () => useSettingsStore((s) => s.setMode);
 export const useApiUrl = () => useSettingsStore((s) => s.apiUrl);
 export const useSetApiUrl = () => useSettingsStore((s) => s.setApiUrl);
+export const useHasSeenOnboarding = () => useSettingsStore((s) => s.hasSeenOnboarding);
+export const useSetHasSeenOnboarding = () => useSettingsStore((s) => s.setHasSeenOnboarding);
 export const useResetTheme = () => useSettingsStore((s) => s.reset);
 export const useReportTemplates = () => useSettingsStore((s) => s.reportTemplates);

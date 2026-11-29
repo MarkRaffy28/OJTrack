@@ -88,6 +88,7 @@
         :label="$config['label']"
         :icon="$config['icon']"
         type="password"
+        :secure="true"
         :required="$required"
         :value="$fieldValue"
         :disabled="$isDisabled"

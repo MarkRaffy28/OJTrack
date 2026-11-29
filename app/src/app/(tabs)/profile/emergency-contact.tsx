@@ -5,6 +5,7 @@ import { Appbar, Tooltip } from "react-native-paper";
 import { useMutation } from "@tanstack/react-query";
 
 import { api } from "@/api";
+import { AppKeyboardAvoidingView } from "@/components/ui/AppKeyboardAvoidingView";
 import { AppView } from "@/components/ui/AppView";
 import { EmergencyContactFields } from "@/components/fields/EmergencyContactFields";
 import { SafeView } from "@/components/ui/SafeView";
@@ -103,18 +104,21 @@ export default function EmergencyContactScreen() {
             </Tooltip>
           )}
         </Appbar.Header>
-
-        <ScrollView
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={refreshUser} />
-          }
-        >
+        
+        <AppKeyboardAvoidingView>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={refreshUser} />
+            }
+          >
           <AppView>
             <EmergencyContactFields form={form} editable={isEditing} />
 
             <form.ErrorMessage />
-          </AppView>
-        </ScrollView>
+            </AppView>
+          </ScrollView>
+        </AppKeyboardAvoidingView>
       </form.AppForm>
     </SafeView>
   );

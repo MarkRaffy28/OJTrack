@@ -1,4 +1,5 @@
 import { api } from "@/api";
+import { AppKeyboardAvoidingView } from "@/components/ui/AppKeyboardAvoidingView";
 import { ReportFields } from "@/components/fields/ReportsFields";
 import { AppView } from "@/components/ui/AppView";
 import { EmptyPlaceholder } from "@/components/ui/EmptyPlaceholder";
@@ -252,7 +253,8 @@ export default function ReportDetailScreen() {
           )}
         </Appbar.Header>
 
-        <ScrollView showsVerticalScrollIndicator={false}>
+        <AppKeyboardAvoidingView>
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <AppView>
             {/* Trainee Info Header Card for Supervisors */}
             {isSupervisor && report.student && (
@@ -375,8 +377,9 @@ export default function ReportDetailScreen() {
             )}
 
             <form.ErrorMessage />
-          </AppView>
-        </ScrollView>
+            </AppView>
+          </ScrollView>
+        </AppKeyboardAvoidingView>
       </form.AppForm>
     </SafeView>
   );

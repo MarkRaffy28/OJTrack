@@ -9,6 +9,8 @@ use App\Models\InstructorDetail;
 use App\Models\StudentDetail;
 use App\Models\StudentOjt;
 use App\Models\SupervisorDetail;
+use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -94,8 +96,8 @@ use Laravel\Sanctum\HasApiTokens;
  * @property-read int|null $supervised_ojts_count
  * @mixin \Eloquent
  */
-class User extends Authenticatable {
-  use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
+class User extends Authenticatable implements MustVerifyEmail {
+  use HasApiTokens, HasFactory, MustVerifyEmailTrait, Notifiable, SoftDeletes;
 
   /**
    * Get the fillable attributes for the model.

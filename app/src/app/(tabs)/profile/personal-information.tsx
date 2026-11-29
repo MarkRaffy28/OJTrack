@@ -5,6 +5,7 @@ import { Appbar, Tooltip } from "react-native-paper";
 import { useMutation } from "@tanstack/react-query";
 
 import { api } from "@/api";
+import { AppKeyboardAvoidingView } from "@/components/ui/AppKeyboardAvoidingView";
 import { ContactFields } from "@/components/fields/ContactFields";
 import { IdentityFields } from "@/components/fields/IdentityFields";
 import { PersonalFields } from "@/components/fields/PersonalFields";
@@ -101,11 +102,13 @@ export default function PersonalInformationScreen() {
           )}
         </Appbar.Header>
 
-        <ScrollView
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={refreshUser} />
-          }
-        >
+        <AppKeyboardAvoidingView>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={refreshUser} />
+            }
+          >
           <AppView>
             <IdentityFields
               form={form}
@@ -123,8 +126,9 @@ export default function PersonalInformationScreen() {
             <ContactFields form={form} editable={isEditing} />
 
             <form.ErrorMessage />
-          </AppView>
-        </ScrollView>
+            </AppView>
+          </ScrollView>
+        </AppKeyboardAvoidingView>
       </form.AppForm>
     </SafeView>
   );

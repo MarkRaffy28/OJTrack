@@ -2,35 +2,35 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\ActivityAction;
 use App\Enums\AccountStatus;
+use App\Enums\ActivityAction;
 use App\Exceptions\InvalidCredentialsException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ChangePasswordRequest;
-use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterStudentRequest;
 use App\Http\Requests\Auth\RegisterSupervisorRequest;
-use App\Http\Requests\Auth\ResetPasswordRequest;
-use App\Http\Requests\Auth\VerifyForgotPasswordOTPRequest;
+use App\Http\Requests\Auth\SendPasswordResetLinkRequest;
 use App\Http\Resources\UserResource;
-use App\Mail\OTPCodeMail;
+use App\Mail\EmailActionLinkMail;
 use App\Models\User;
 use App\Services\ActivityService;
-use App\Services\EmailVerificationOtp;
+use App\Services\EmailVerificationTokenService;
+use App\Services\PasswordResetTokenService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 use LogicException;
 
 class AuthController extends Controller {
   public function __construct(
-    private readonly EmailVerificationOtp $emailVerificationOtpService,
     private readonly ActivityService $activityService,
+    private readonly EmailVerificationTokenService $emailVerificationTokenService,
+    private readonly PasswordResetTokenService $passwordResetTokenService,
   ) {
   }
 
@@ -113,6 +113,8 @@ class AuthController extends Controller {
       return $user->load(['studentDetail', 'emergencyContacts']);
     });
 
+    $this->activityService->log($updatedUser, ActivityAction::USER_REGISTERED, $updatedUser);
+
     return response()->json([
       'user' => new UserResource($updatedUser),
     ]);
@@ -151,104 +153,96 @@ class AuthController extends Controller {
 
     $user->load('supervisorDetail.office');
 
+    $this->activityService->log($user, ActivityAction::USER_REGISTERED, $user);
+
     return response()->json([
       'user' => new UserResource($user),
     ]);
   }
 
-  public function forgotPassword(ForgotPasswordRequest $request): JsonResponse {
-    $email = $request->validated('email');
-    $user = User::query()->where('email', $email)->first();
+  public function sendEmailVerificationLink(Request $request): JsonResponse {
+    $user = $request->user();
 
-    if (!$user) {
-      throw new LogicException('No account found with that email address.');
+    if ($user->hasVerifiedEmail()) {
+      return response()->json([
+        'message' => 'Email address is already verified.',
+      ], 422);
     }
 
-    if (!$user->hasVerifiedEmail()) {
-      throw new LogicException('Email address is unverified.');
+    try {
+      $token = $this->emailVerificationTokenService->generate($user);
+    } catch (ValidationException $exception) {
+      return response()->json([
+        'message' => $exception->getMessage(),
+        'resendAvailableAt' => $this->emailVerificationTokenService
+          ->getResendAvailableAt($user),
+      ]);
     }
 
-    $otp = $this->emailVerificationOtpService->generate(
-      "forgot-password:{$user->id}"
-    );
-
-    Cache::put("forgot_password_otp:{$user->id}", $otp, now()->addMinutes(5));
+    $verificationUrl = route('verification.verify', [
+      'id' => $user->getKey(),
+      'token' => $token,
+    ]);
 
     Mail::to($user->email)->send(
-      new OTPCodeMail(
+      new EmailActionLinkMail(
         name: $user->first_name,
-        title: 'Reset Your Password',
-        description: 'Enter the 6-digit verification code below to reset your password.',
-        otpLabel: 'Password Reset Code',
-        otp: $otp,
+        title: 'Verify Your Email',
+        description: 'Click the button below to verify your email address.',
+        actionLabel: 'Verify Email Address',
+        actionUrl: $verificationUrl,
       )
     );
 
+    $resendAvailableAt = $this->emailVerificationTokenService->getResendAvailableAt($user);
+
     return response()->json([
-      'message' => 'Verification code sent.',
+      'resendAvailableAt' => $resendAvailableAt,
     ]);
   }
 
-  public function verifyForgotPassword(VerifyForgotPasswordOTPRequest $request): JsonResponse {
-    $email = $request->validated('email');
+  public function sendPasswordResetLink(SendPasswordResetLinkRequest $request): JsonResponse {
+    $validated = $request->validated();
 
-    $user = User::query()->where('email', $email)->first();
+    $user = User::where('email', $validated['email'])->first();
 
     if (!$user) {
       throw new LogicException('No account found with that email address.');
     }
 
     if (!$user->hasVerifiedEmail()) {
-      throw new LogicException('Email address is unverified.');
+      throw new LogicException('Please verify your email address first.');
     }
 
-    $otp = $request->validated('otp');
-    $cachedOtp = Cache::get("forgot_password_otp:{$user->id}");
-
-    if (!$cachedOtp || !hash_equals((string) $cachedOtp, (string) $otp)) {
-      throw new LogicException('Invalid or expired verification code.');
+    try {
+      $token = $this->passwordResetTokenService->generate($user);
+    } catch (ValidationException $exception) {
+      return response()->json([
+        'message' => $exception->getMessage(),
+        'resendAvailableAt' => $this->passwordResetTokenService
+          ->getResendAvailableAt($user),
+      ]);
     }
 
-    Cache::forget("forgot_password_otp:{$user->id}");
-    Cache::put("forgot_password_verified:{$user->id}", true, now()->addMinutes(15));
-
-    return response()->json([
-      'message' => 'Verification successful.',
-    ]);
-  }
-
-  public function resetPassword(ResetPasswordRequest $request): JsonResponse {
-    $email = $request->validated('email');
-    $user = User::query()->where('email', $email)->first();
-
-    if (!$user) {
-      throw new LogicException('No account found with that email address.');
-    }
-
-    if (!$user->hasVerifiedEmail()) {
-      throw new LogicException('Email address is unverified.');
-    }
-
-    if (!Cache::get("forgot_password_verified:{$user->id}")) {
-      throw new LogicException('Verification expired or incomplete. Please request a new verification code.');
-    }
-
-    $data = $request->validated();
-
-    if (Hash::check($data['newPassword'], $user->password)) {
-      throw new LogicException('The new password must be different from your current password.');
-    }
-
-    $user->update([
-      // User::$casts hashes password assignments. Pass the plain value here
-      // so it is hashed exactly once by the model cast.
-      'password' => $data['newPassword'],
+    $resetUrl = route('password.reset', [
+      'id' => $user->getKey(),
+      'token' => $token,
     ]);
 
-    Cache::forget("forgot_password_verified:{$user->id}");
+    Mail::to($user->email)->send(
+      new EmailActionLinkMail(
+        name: $user->first_name,
+        title: 'Reset Your Password',
+        description: 'Click the button below to reset your OJTrack password.',
+        actionLabel: 'Reset Password',
+        actionUrl: $resetUrl,
+      )
+    );
+
+    $resendAvailableAt = $this->passwordResetTokenService->getResendAvailableAt($user);
 
     return response()->json([
-      'message' => 'Password reset successfully.',
+      'resendAvailableAt' => $resendAvailableAt,
     ]);
   }
 
@@ -275,15 +269,19 @@ class AuthController extends Controller {
     ]);
   }
 
-  public function me(Request $request): UserResource {
+  public function me(Request $request): JsonResponse {
     $user = $request->user();
+  
     $user->loadMissing([
       'studentDetail',
       'instructorDetail',
       'supervisorDetail.office',
       'emergencyContacts',
     ]);
-    return new UserResource($user);
+
+    return response()->json([
+      'user' => new UserResource($user),
+    ]);
   }
 
   public function logout(Request $request): JsonResponse {
@@ -293,6 +291,8 @@ class AuthController extends Controller {
     if ($token instanceof PersonalAccessToken) {
       $token->delete();
     }
+
+    $this->activityService->log($user, ActivityAction::USER_LOGGED_OUT, $user);
 
     return response()->json([
       'message' => 'Logged out successfully.',

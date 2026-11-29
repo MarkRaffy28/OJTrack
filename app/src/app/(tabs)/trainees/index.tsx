@@ -2,7 +2,7 @@ import { api } from "@/api";
 import { Chip } from "@/components/ui/Chip";
 import { EmptyPlaceholder } from "@/components/ui/EmptyPlaceholder";
 import { SafeView } from "@/components/ui/SafeView";
-import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constant";
+import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { OJT, OJTStatus } from "@/schemas/ojt.schema";
 import { capitalize } from "@/utils/string.util";
 import { useQuery } from "@tanstack/react-query";
@@ -23,14 +23,24 @@ import {
   useTheme,
 } from "react-native-paper";
 
-const STATUS_FILTERS: Array<"all" | OJTStatus> = ["all", "ongoing", "completed", "pending"];
+const STATUS_FILTERS: Array<"all" | OJTStatus> = [
+  "all",
+  "ongoing",
+  "completed",
+  "pending",
+];
 
 export default function TraineesScreen() {
   const theme = useTheme();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<"all" | OJTStatus>("all");
 
-  const { data: ojts, isLoading, isError, refetch } = useQuery({
+  const {
+    data: ojts,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["ojt", "all"],
     queryFn: api.getOJTs,
   });
@@ -88,8 +98,8 @@ export default function TraineesScreen() {
                 item.status === "completed"
                   ? "success"
                   : item.status === "ongoing"
-                  ? "info"
-                  : "neutral"
+                    ? "info"
+                    : "neutral"
               }
               variant="filled"
               size="small"
@@ -172,9 +182,7 @@ export default function TraineesScreen() {
             contentContainerStyle={
               filteredOJTs.length === 0 ? styles.emptyList : styles.listContent
             }
-            refreshControl={
-              <RefreshControl refreshing={isLoading} onRefresh={refetch} />
-            }
+            refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refetch} />}
             ListEmptyComponent={
               <View style={styles.centeredFill}>
                 <EmptyPlaceholder

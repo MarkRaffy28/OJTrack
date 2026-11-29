@@ -46,10 +46,8 @@ export default function RootLayout() {
 
   useEffect(() => {
     const hydrate = async () => {
-      await Promise.all([
-        useAuthStore.getState().hydrate(),
-        useSettingsStore.getState().hydrate(),
-      ]);
+      await useSettingsStore.getState().hydrate();
+      await useAuthStore.getState().hydrate();
     };
 
     hydrate();

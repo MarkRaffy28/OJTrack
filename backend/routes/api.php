@@ -17,12 +17,7 @@ Route::prefix('auth')->group(function () {
   Route::middleware('throttle:auth')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
 
-    Route::prefix('forgot-password')->group(function () {
-      Route::post('/', [AuthController::class, 'forgotPassword']);
-      Route::post('/verify', [AuthController::class, 'verifyForgotPassword']);
-    });
-
-    Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+    Route::post('/password/forgot', [AuthController::class, 'sendPasswordResetLink']);
   });
 
   // Authenticated authentication routes
@@ -34,11 +29,7 @@ Route::prefix('auth')->group(function () {
         Route::post('/supervisor', [AuthController::class, 'registerSupervisor']);
       });
 
-      Route::prefix('email')->group(function () {
-        Route::post('/verification-code', [EmailVerificationController::class, 'send']);
-        Route::post('/verify', [EmailVerificationController::class, 'verify']);
-      });
-
+      Route::post('/email/verification-link', [AuthController::class, 'sendEmailVerificationLink']);
       Route::patch('/password', [AuthController::class, 'changePassword']);
     });
 

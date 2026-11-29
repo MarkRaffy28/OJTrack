@@ -1,6 +1,6 @@
 import { api } from "@/api";
 import { SafeView } from "@/components/ui/SafeView";
-import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constant";
+import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import {

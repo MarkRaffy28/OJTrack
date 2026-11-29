@@ -1,58 +1,49 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  Animated,
-  Easing,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-  Pressable,
-} from "react-native";
-import { Icon, Text } from "react-native-paper";
-import { LinearGradient } from "expo-linear-gradient";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Button, Icon, Surface, Text } from "react-native-paper";
 import { router } from "expo-router";
-import Svg, { Path } from "react-native-svg";
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeInUp,
+  FadeOut,
+  LinearTransition,
+  ZoomIn,
+} from "react-native-reanimated";
 import { useMutation } from "@tanstack/react-query";
 
 import { api } from "@/api";
+import { AppKeyboardAvoidingView } from "@/components/ui/AppKeyboardAvoidingView";
+import { AppView } from "@/components/ui/AppView";
 import { ContactFields } from "@/components/fields/ContactFields";
-import { ForgotPasswordFields } from "@/components/fields/ForgotPasswordFields";
-import { PasswordStrength } from "@/components/fields/PasswordStrength";
 import { SafeView } from "@/components/ui/SafeView";
 
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useAppForm } from "@/form/hook";
 import {
+  ForgotPasswordRequest,
   ForgotPasswordRequestSchema,
-  ResetPasswordRequestSchema,
-  VerifyForgotPasswordOTPRequestSchema,
 } from "@/schemas/auth.schema";
 import { useAuthUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useTheme } from "@/store/settings.store";
-import { formatCountdown } from "@/utils/time.util";
 import { getApiErrorMessage } from "@/utils/api.util";
-import { getMaterialColor } from "@/utils/color.util";
-import { resetPasswordValidator } from "@/validators/auth.validator";
+import { formatCountdown } from "@/utils/time.util";
 
-const TOP_HEIGHT = 240;
-const WAVE_HEIGHT = 70;
-const WAVE_OVERLAP = 60;
-const CONTENT_MAX_WIDTH = 440;
-const RESEND_COOLDOWN = 5 * 60;
+const CONTENT_MAX_WIDTH = 480;
 
-type StepConfig = {
-  id: number;
-  title: string;
-  icon: string;
-};
-
-const STEP_CONFIGS: StepConfig[] = [
-  { id: 0, title: "Email", icon: "email-outline" },
-  { id: 1, title: "Verify", icon: "shield-check" },
-  { id: 2, title: "Reset Password", icon: "lock-reset" },
+const NEXT_STEPS = [
+  "Open your email inbox.",
+  "Look for an email from ojtrack.ccs@gmail.com.",
+  "Not there? Check your spam or junk folder.",
+  "Tap the reset link.",
+  "Fill out the form with your new password.",
 ];
+
+type SendMutationInput = {
+  data: ForgotPasswordRequest;
+  isResend?: boolean;
+};
 
 export default function ForgotPasswordScreen() {
   const theme = useTheme();
@@ -60,57 +51,38 @@ export default function ForgotPasswordScreen() {
   const showSnackbar = useShowSnackbar();
   const user = useAuthUser();
 
-  const stepOpacity = useRef(new Animated.Value(1)).current;
   const hasSentOnOpen = useRef(false);
 
-  const [cooldown, setCooldown] = useState(0);
-  const [step, setStep] = useState<number>(user ? 1 : 0);
   const [email, setEmail] = useState<string>(user?.email ?? "");
+  const [step, setStep] = useState<number>(user ? 1 : 0);
+  const [resendAvailableAt, setResendAvailableAt] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now());
+
+  const cooldown = resendAvailableAt
+    ? Math.max(0, Math.ceil((resendAvailableAt - now) / 1000))
+    : 0;
 
   const sendMutation = useMutation({
-    mutationFn: api.forgotPassword,
-    onSuccess: () => {
-      setCooldown(RESEND_COOLDOWN);
-      handleStepTransition(1);
+    mutationFn: ({ data }: SendMutationInput) => api.sendPasswordResetLink(data),
+
+    onSuccess: (response) => {
+      const availableAt = Date.parse(response.resendAvailableAt);
+
+      setResendAvailableAt(availableAt);
+      setNow(Date.now());
+      setStep(1);
+
+      if (response.resendAvailableAt) {
+        showSnackbar("Password reset link sent successfully.");
+      }
     },
+
     onError: (error) => {
       showSnackbar(getApiErrorMessage(error), "error");
     },
   });
 
-  const verifyMutation = useMutation({
-    mutationFn: api.verifyForgotPassword,
-    onSuccess: () => {
-      handleStepTransition(2);
-    },
-    onError: (error) => {
-      otpForm.setErrorMap({ onSubmit: getApiErrorMessage(error) });
-    },
-  });
-
-  const resendMutation = useMutation({
-    mutationFn: api.forgotPassword,
-    onSuccess: () => {
-      setCooldown(RESEND_COOLDOWN);
-      showSnackbar("A new verification code has been sent.");
-    },
-    onError: (error) => {
-      showSnackbar(getApiErrorMessage(error), "error");
-    },
-  });
-
-  const resetMutation = useMutation({
-    mutationFn: api.resetPassword,
-    onSuccess: () => {
-      showSnackbar("Password reset successful.");
-      router.back();
-    },
-    onError: (error) => {
-      resetForm.setErrorMap({ onSubmit: getApiErrorMessage(error) });
-    },
-  });
-
-  const emailForm = useAppForm({
+  const form = useAppForm({
     defaultValues: {
       email: user?.email ?? "",
     },
@@ -122,468 +94,428 @@ export default function ForgotPasswordScreen() {
     onSubmit: async ({ value }) => {
       try {
         setEmail(value.email);
-        await sendMutation.mutateAsync(value);
-      } catch {}
-    },
-  });
-
-  const otpForm = useAppForm({
-    defaultValues: {
-      email,
-      otp: "",
-    },
-    validators: {
-      onMount: VerifyForgotPasswordOTPRequestSchema,
-      onChange: VerifyForgotPasswordOTPRequestSchema,
-      onSubmit: VerifyForgotPasswordOTPRequestSchema,
-    },
-    onSubmit: async ({ value }) => {
-      try {
-        await verifyMutation.mutateAsync(value);
-      } catch {}
-    },
-  });
-
-  const resetForm = useAppForm({
-    defaultValues: {
-      email,
-      newPassword: "",
-      confirmPassword: "",
-    },
-    validators: {
-      onMount: resetPasswordValidator(ResetPasswordRequestSchema),
-      onChange: resetPasswordValidator(ResetPasswordRequestSchema),
-      onSubmit: resetPasswordValidator(ResetPasswordRequestSchema),
-    },
-    onSubmit: async ({ value }) => {
-      try {
-        await resetMutation.mutateAsync(value);
+        await sendMutation.mutateAsync({ data: value });
       } catch {}
     },
   });
 
   useEffect(() => {
-    if (!user?.email || hasSentOnOpen.current) return;
+    if (!user?.email || !user?.emailVerifiedAt || hasSentOnOpen.current) return;
 
     hasSentOnOpen.current = true;
-    sendMutation.mutate({
-      email: user.email,
-    });
+    sendMutation.mutate({ data: { email: user.email } });
   }, [user?.email]);
 
+  // Countdown based on the server-provided timestamp.
   useEffect(() => {
-    if (cooldown <= 0) return;
+    if (!resendAvailableAt) return;
 
     const timer = setInterval(() => {
-      setCooldown((current) => Math.max(current - 1, 0));
+      const current = Date.now();
+
+      setNow(current);
+
+      if (current >= resendAvailableAt) {
+        setResendAvailableAt(null);
+      }
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [cooldown]);
+  }, [resendAvailableAt]);
 
-  const handleStepTransition = (newStep: number) => {
-    Animated.parallel([
-      Animated.timing(stepOpacity, {
-        toValue: 0,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setStep(newStep);
-      stepOpacity.setValue(0);
-      Animated.timing(stepOpacity, {
-        toValue: 1,
-        duration: 300,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }).start();
+  const handleResend = () => {
+    sendMutation.mutate({
+      data: { email },
+      isResend: true,
     });
   };
 
-  const handlePrev = () => {
-    const minStep = user ? 1 : 0;
-    if (step === minStep) {
-      router.back();
-    } else {
-      handleStepTransition(step - 1);
-    }
+  const getResendLabel = () => {
+    if (step === 0) return "Send code";
+    if (sendMutation.isPending) return "Sending code...";
+    if (sendMutation.isError) return "Try again";
+    if (cooldown > 0) return `Resend code in ${formatCountdown(cooldown)}`;
+
+    return "Resend code";
   };
 
-  const blobPrimary = getMaterialColor("amber", { lightShade: 200, darkShade: 800 });
-  const blobSecondary = getMaterialColor("teal", { lightShade: 200, darkShade: 800 });
+  const mustVerifyFirst = !!user && !user.emailVerifiedAt;
 
-  const stepConfig = STEP_CONFIGS[step];
-  const maxSteps = user ? 2 : 3;
+  const iconSource = mustVerifyFirst
+    ? "email-alert-outline"
+    : step === 0
+      ? "lock-reset"
+      : cooldown > 0
+        ? "email-fast-outline"
+        : "lock-reset";
+
+  const iconCircleColor = mustVerifyFirst
+    ? theme.colors.warningContainer
+    : theme.colors.primaryContainer;
+
+  const iconColor = mustVerifyFirst
+    ? theme.colors.onWarningContainer
+    : theme.colors.onPrimaryContainer;
+
+  const backButton = (
+    <Pressable
+      onPress={() => router.back()}
+      style={styles.backButtonWrap}
+      accessibilityRole="button"
+      accessibilityLabel="Go back"
+    >
+      <View style={[styles.backButton, { borderColor: theme.colors.outline }]}>
+        <Icon
+          source="chevron-left"
+          size={ICON_SIZES.md}
+          color={theme.colors.onSurface}
+        />
+      </View>
+    </Pressable>
+  );
+
+  const renderHeaderText = () => {
+    if (mustVerifyFirst) {
+      return (
+        <>
+          <Animated.View entering={FadeInDown.delay(100).springify()}>
+            <Text variant="headlineSmall" style={styles.centerText}>
+              Verify your email address first
+            </Text>
+          </Animated.View>
+
+          <Animated.View entering={FadeInDown.delay(200).springify()}>
+            <Text
+              variant="bodyMedium"
+              style={[styles.centerText, { color: theme.colors.onSurfaceVariant }]}
+            >
+              Your email must be verified before you can reset your password.
+            </Text>
+          </Animated.View>
+        </>
+      );
+    }
+
+    if (step === 0) {
+      return (
+        <>
+          <Animated.View entering={FadeInDown.delay(100).springify()}>
+            <Text variant="headlineSmall" style={styles.centerText}>
+              Enter your email address
+            </Text>
+          </Animated.View>
+
+          <Animated.View entering={FadeInDown.delay(200).springify()}>
+            <Text
+              variant="bodyMedium"
+              style={[styles.centerText, { color: theme.colors.onSurfaceVariant }]}
+            >
+              We'll send you a link to reset your password.
+            </Text>
+          </Animated.View>
+        </>
+      );
+    }
+
+    return (
+      <>
+        <Animated.View entering={FadeInDown.delay(100).springify()}>
+          <Text variant="headlineSmall" style={styles.centerText}>
+            Reset your password
+          </Text>
+        </Animated.View>
+
+        {sendMutation.isPending && (
+          <Animated.View entering={FadeIn} exiting={FadeOut}>
+            <Text
+              variant="bodyMedium"
+              style={[styles.centerText, { color: theme.colors.onSurfaceVariant }]}
+            >
+              Sending reset link...
+            </Text>
+          </Animated.View>
+        )}
+
+        {sendMutation.isSuccess && (
+          <Animated.View entering={FadeIn} exiting={FadeOut}>
+            <Text
+              variant="bodyMedium"
+              style={[styles.centerText, { color: theme.colors.onSurfaceVariant }]}
+            >
+              A password reset link has been sent
+            </Text>
+          </Animated.View>
+        )}
+
+        {sendMutation.isError && (
+          <Animated.View entering={FadeIn} exiting={FadeOut}>
+            <Text
+              variant="bodyMedium"
+              style={[styles.centerText, { color: theme.colors.error }]}
+            >
+              An error occurred while sending the link.
+            </Text>
+          </Animated.View>
+        )}
+
+        <Animated.View entering={FadeInDown.delay(200).springify()}>
+          <Text
+            variant="titleMedium"
+            style={[styles.centerText, { color: theme.colors.primary }]}
+          >
+            {email}
+          </Text>
+        </Animated.View>
+      </>
+    );
+  };
+
+  const renderBody = () => {
+    if (mustVerifyFirst) return null;
+
+    if (step === 0) {
+      return (
+        <form.AppForm>
+          <Animated.View
+            entering={FadeInDown.delay(250).springify()}
+            style={styles.formWrap}
+          >
+            <ContactFields form={form} fields={["email"]} />
+            <form.ErrorMessage />
+          </Animated.View>
+
+          <Animated.View
+            entering={FadeInUp.delay(300).springify()}
+            style={styles.footer}
+          >
+            <View style={styles.navigationWrap}>
+              {backButton}
+
+              <form.Submit
+                submitLabel="Send link"
+                submittingLabel="Sending link..."
+                style={styles.actionButton}
+              />
+            </View>
+          </Animated.View>
+        </form.AppForm>
+      );
+    }
+
+    return (
+      <>
+        {sendMutation.isSuccess && (
+          <Animated.View
+            entering={FadeInDown.delay(150).springify()}
+            style={styles.cardWrapper}
+          >
+            <Surface elevation={1} style={styles.card}>
+              <View style={styles.cardHeader}>
+                <Icon
+                  source="information-slab-circle-outline"
+                  size={ICON_SIZES.md}
+                  color={theme.colors.primary}
+                />
+                <Text variant="titleSmall">What's next?</Text>
+              </View>
+
+              {NEXT_STEPS.map((nextStep, index) => (
+                <Animated.View
+                  key={nextStep}
+                  entering={FadeInDown.delay(300 + index * 100).springify()}
+                  style={styles.stepRow}
+                >
+                  <View
+                    style={[
+                      styles.stepBadge,
+                      { backgroundColor: theme.colors.secondaryContainer },
+                    ]}
+                  >
+                    <Text
+                      variant="labelMedium"
+                      style={{ color: theme.colors.onSecondaryContainer }}
+                    >
+                      {index + 1}
+                    </Text>
+                  </View>
+
+                  <Text variant="bodyMedium" style={styles.stepText}>
+                    {nextStep}
+                  </Text>
+                </Animated.View>
+              ))}
+            </Surface>
+          </Animated.View>
+        )}
+
+        <Animated.View entering={FadeInUp.delay(300).springify()} style={styles.footer}>
+          <View style={styles.navigationWrap}>
+            {backButton}
+
+            <Animated.View layout={LinearTransition} style={styles.actionButton}>
+              <Button
+                mode="contained"
+                onPress={handleResend}
+                disabled={cooldown > 0 || sendMutation.isPending}
+                loading={sendMutation.isPending}
+              >
+                {getResendLabel()}
+              </Button>
+            </Animated.View>
+          </View>
+
+          {cooldown > 0 && (
+            <Animated.View entering={FadeIn} exiting={FadeOut}>
+              <Text
+                variant="bodySmall"
+                style={[styles.centerText, { color: theme.colors.onSurfaceVariant }]}
+              >
+                You can request another email when the countdown ends.
+              </Text>
+            </Animated.View>
+          )}
+        </Animated.View>
+      </>
+    );
+  };
 
   return (
-    <SafeView style={[styles.root, { backgroundColor: theme.colors.background }]}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+    <SafeView>
+      <AppKeyboardAvoidingView>
         <ScrollView
-          contentContainerStyle={[
-            styles.scrollContent,
-            { backgroundColor: theme.colors.background },
-          ]}
+          contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.top}>
-            <LinearGradient
-              colors={[theme.colors.primary, theme.colors.secondary]}
-              start={{ x: 0.1, y: 0 }}
-              end={{ x: 0.9, y: 1 }}
-              style={StyleSheet.absoluteFillObject}
-            />
+          <AppView>
+            <View style={styles.content}>
+              <View style={styles.header}>
+                <Animated.View
+                  entering={ZoomIn.springify().damping(14)}
+                  style={[styles.iconCircle, { backgroundColor: iconCircleColor }]}
+                >
+                  <Animated.View key={iconSource} entering={ZoomIn.springify()}>
+                    <Icon
+                      source={iconSource}
+                      size={ICON_SIZES["4xl"]}
+                      color={iconColor}
+                    />
+                  </Animated.View>
+                </Animated.View>
 
-            <View
-              style={[
-                styles.blob,
-                styles.blobOne,
-                { backgroundColor: blobPrimary, opacity: 0.15 },
-              ]}
-              pointerEvents="none"
-            />
-            <View
-              style={[
-                styles.blob,
-                styles.blobTwo,
-                { backgroundColor: blobSecondary, opacity: 0.14 },
-              ]}
-              pointerEvents="none"
-            />
-
-            <View style={styles.stepIndicatorWrap}>
-              <View
-                style={[
-                  styles.stepIndicator,
-                  { backgroundColor: theme.colors.onPrimary, opacity: 0.12 },
-                ]}
-              />
-              <View style={styles.stepContent}>
-                <Icon
-                  source={stepConfig.icon}
-                  size={ICON_SIZES.md}
-                  color={theme.colors.onPrimary}
-                />
-                <View style={styles.stepTextWrap}>
-                  <Text style={[styles.stepLabel, { color: theme.colors.onPrimary }]}>
-                    Step {user ? step : step + 1} of {maxSteps}
-                  </Text>
-                  <Text
-                    style={[styles.stepTitle, { color: theme.colors.onPrimary }]}
-                    numberOfLines={1}
-                  >
-                    {stepConfig.title}
-                  </Text>
-                </View>
+                {renderHeaderText()}
               </View>
-            </View>
-          </View>
 
-          <View style={styles.waveWrap} pointerEvents="none">
-            <Svg
-              width="100%"
-              height={WAVE_HEIGHT}
-              viewBox="0 0 375 70"
-              preserveAspectRatio="none"
-            >
-              <Path
-                d="M0,35 C 90,0 280,68 375,14 L375,70 L0,70 Z"
-                fill={theme.colors.background}
-              />
-            </Svg>
-          </View>
+              {renderBody()}
 
-          <Animated.View
-            style={[
-              styles.contentSection,
-              {
-                backgroundColor: theme.colors.background,
-                opacity: stepOpacity,
-              },
-            ]}
-          >
-            <View style={[styles.contentWrap, { maxWidth: CONTENT_MAX_WIDTH }]}>
-              {/* Email Step */}
-              {step === 0 && (
-                <emailForm.AppForm>
-                  <View style={styles.fieldsGroup}>
-                    <Text variant="headlineSmall" style={{ marginBottom: 8 }}>
-                      Enter your email address
-                    </Text>
+              {mustVerifyFirst && (
+                <Animated.View
+                  entering={FadeInUp.delay(300).springify()}
+                  style={styles.footer}
+                >
+                  <View style={styles.navigationWrap}>
+                    {backButton}
 
-                    <Text variant="bodyMedium" style={{ marginBottom: 24 }}>
-                      We'll send you a verification code to reset your password.
-                    </Text>
-
-                    <ContactFields form={emailForm} fields={["email"]} />
-
-                    <emailForm.ErrorMessage />
-
-                    {/* Navigation */}
-                    <View style={styles.navigationWrap}>
-                      <Pressable onPress={handlePrev} style={styles.prevButtonWrap}>
-                        <View
-                          style={[
-                            styles.prevButton,
-                            { borderColor: theme.colors.outline },
-                          ]}
-                        >
-                          <Icon
-                            source="chevron-left"
-                            size={ICON_SIZES.md}
-                            color={theme.colors.onSurface}
-                          />
-                        </View>
-                      </Pressable>
-
-                      <emailForm.Submit
-                        submitLabel="Send Code"
-                        submittingLabel="Sending…"
-                        style={styles.submitButton}
-                      />
-                    </View>
-                  </View>
-                </emailForm.AppForm>
-              )}
-
-              {/* OTP Verification Step */}
-              {step === 1 && (
-                <otpForm.AppForm>
-                  <View style={styles.fieldsGroup}>
-                    <Text variant="headlineSmall" style={{ marginBottom: 8 }}>
-                      Enter verification code
-                    </Text>
-
-                    <Text variant="bodyMedium" style={{ marginBottom: 24 }}>
-                      A 6-digit code has been sent to {email || "your email"}.
-                    </Text>
-
-                    <otpForm.AppField name="otp">
-                      {(field) => <field.OTPField mode="edit" />}
-                    </otpForm.AppField>
-
-                    <otpForm.ErrorMessage />
-
-                    <Text
-                      variant="bodySmall"
-                      style={[styles.resendLabel, { color: theme.colors.onBackground }]}
+                    <Button
+                      mode="contained"
+                      onPress={() => router.navigate("/profile/verify-email")}
+                      style={styles.actionButton}
                     >
-                      Didn't receive the code?
-                    </Text>
-
-                    <Pressable
-                      onPress={() => resendMutation.mutate({ email })}
-                      disabled={cooldown > 0 || resendMutation.isPending}
-                    >
-                      <Text
-                        style={[
-                          styles.resendText,
-                          {
-                            color:
-                              cooldown > 0 || resendMutation.isPending
-                                ? theme.colors.outline
-                                : theme.colors.primary,
-                          },
-                        ]}
-                      >
-                        {cooldown > 0
-                          ? `Resend in ${formatCountdown(cooldown)}`
-                          : "Resend code"}
-                      </Text>
-                    </Pressable>
-
-                    {/* Navigation */}
-                    <View style={styles.navigationWrap}>
-                      <Pressable onPress={handlePrev} style={styles.prevButtonWrap}>
-                        <View
-                          style={[
-                            styles.prevButton,
-                            { borderColor: theme.colors.outline },
-                          ]}
-                        >
-                          <Icon
-                            source="chevron-left"
-                            size={ICON_SIZES.md}
-                            color={theme.colors.onSurface}
-                          />
-                        </View>
-                      </Pressable>
-
-                      <otpForm.Submit
-                        submitLabel="Verify"
-                        submittingLabel="Verifying…"
-                        style={styles.submitButton}
-                      />
-                    </View>
+                      Verify email
+                    </Button>
                   </View>
-                </otpForm.AppForm>
-              )}
-
-              {/* Password Reset Step */}
-              {step === 2 && (
-                <resetForm.AppForm>
-                  <View style={styles.fieldsGroup}>
-                    <Text variant="headlineSmall" style={{ marginBottom: 8 }}>
-                      Create a new password
-                    </Text>
-
-                    <Text variant="bodyMedium" style={{ marginBottom: 24 }}>
-                      Enter a strong password to secure your account.
-                    </Text>
-
-                    <ForgotPasswordFields form={resetForm} />
-
-                    <resetForm.Subscribe selector={(state) => state.values.newPassword}>
-                      {(password) => <PasswordStrength password={password ?? ""} />}
-                    </resetForm.Subscribe>
-
-                    <resetForm.ErrorMessage />
-
-                    {/* Navigation */}
-                    <View style={styles.navigationWrap}>
-                      <Pressable onPress={handlePrev} style={styles.prevButtonWrap}>
-                        <View
-                          style={[
-                            styles.prevButton,
-                            { borderColor: theme.colors.outline },
-                          ]}
-                        >
-                          <Icon
-                            source="chevron-left"
-                            size={ICON_SIZES.md}
-                            color={theme.colors.onSurface}
-                          />
-                        </View>
-                      </Pressable>
-
-                      <resetForm.Submit
-                        submitLabel="Reset Password"
-                        submittingLabel="Resetting…"
-                        style={styles.submitButton}
-                      />
-                    </View>
-                  </View>
-                </resetForm.AppForm>
+                </Animated.View>
               )}
             </View>
-          </Animated.View>
+          </AppView>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </AppKeyboardAvoidingView>
     </SafeView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    minHeight: "100%",
-  },
-  flex: {
-    flex: 1,
-  },
   scrollContent: {
     flexGrow: 1,
   },
-  top: {
-    height: TOP_HEIGHT,
+  content: {
+    width: "100%",
+    alignItems: "center",
+    gap: 16,
+    paddingVertical: 24,
+  },
+  header: {
+    width: "100%",
+    alignItems: "center",
+    gap: 12,
+  },
+  iconCircle: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
     alignItems: "center",
     justifyContent: "center",
-    overflow: "hidden",
   },
-  blob: {
-    position: "absolute",
-    borderRadius: 999,
+  centerText: {
+    textAlign: "center",
   },
-  blobOne: {
-    width: 180,
-    height: 180,
-    top: -60,
-    right: -50,
+  formWrap: {
+    width: "100%",
+    maxWidth: CONTENT_MAX_WIDTH,
   },
-  blobTwo: {
-    width: 140,
-    height: 140,
-    bottom: -40,
-    left: -30,
+  cardWrapper: {
+    width: "100%",
+    maxWidth: CONTENT_MAX_WIDTH,
   },
-  stepIndicatorWrap: {
-    position: "relative",
-    width: "85%",
-    maxWidth: 300,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+  card: {
+    width: "100%",
     borderRadius: 32,
+    padding: 20,
+    gap: 12,
   },
-  stepIndicator: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: 32,
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
-  stepContent: {
+  stepRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
   },
-  stepTextWrap: {
-    flex: 1,
-    gap: 2,
-  },
-  stepLabel: {
-    fontSize: 12,
-    fontWeight: "600",
-    opacity: 0.8,
-  },
-  stepTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-  },
-  waveWrap: {
-    marginTop: -WAVE_OVERLAP,
-  },
-  contentSection: {
-    flexGrow: 1,
-    paddingHorizontal: 28,
-    paddingTop: 4,
-    paddingBottom: 32,
+  stepBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     alignItems: "center",
+    justifyContent: "center",
   },
-  contentWrap: {
+  stepText: {
+    flex: 1,
+  },
+  footer: {
     width: "100%",
-    alignSelf: "center",
-  },
-  fieldsGroup: {
-    gap: 4,
-  },
-  resendLabel: {
-    marginTop: 16,
-    marginBottom: 8,
-    fontSize: 13,
-  },
-  resendText: {
-    fontSize: 14,
-    fontWeight: "600",
-    letterSpacing: -0.2,
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignItems: "center",
+    gap: 12,
   },
   navigationWrap: {
     flexDirection: "row",
+    alignSelf: "stretch",
     gap: 12,
-    marginTop: 28,
   },
-  prevButtonWrap: {
+  backButtonWrap: {
     width: 44,
     height: 44,
   },
-  prevButton: {
+  backButton: {
     flex: 1,
     borderWidth: 1.5,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
   },
-  submitButton: {
+  actionButton: {
     flex: 1,
   },
 });

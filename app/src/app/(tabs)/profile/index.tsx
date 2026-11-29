@@ -18,7 +18,7 @@ import { ListSubheader } from "@/components/paper/ListSubheader";
 import { LogoutDialog } from "@/components/ui/LogoutDialog";
 import { SafeView } from "@/components/ui/SafeView";
 
-import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constant";
+import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { useImage } from "@/hooks/useImage";
 import { useRefreshUser } from "@/hooks/useRefreshUser";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   editorOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 100,
   },
 });

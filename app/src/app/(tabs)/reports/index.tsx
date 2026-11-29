@@ -2,7 +2,7 @@ import { api } from "@/api";
 import { Chip } from "@/components/ui/Chip";
 import { EmptyPlaceholder } from "@/components/ui/EmptyPlaceholder";
 import { SafeView } from "@/components/ui/SafeView";
-import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constant";
+import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { useAnimatedFAB } from "@/hooks/ui/useAnimatedFAB";
 import { Report, ReportType, ReportTypeSchema } from "@/schemas/report.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";

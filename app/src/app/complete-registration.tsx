@@ -3,8 +3,6 @@ import {
   Animated,
   Easing,
   Image,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -18,6 +16,7 @@ import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 
 import { api } from "@/api";
+import { AppKeyboardAvoidingView } from "@/components/ui/AppKeyboardAvoidingView";
 import { ContactFields } from "@/components/fields/ContactFields";
 import { EmergencyContactFields } from "@/components/fields/EmergencyContactFields";
 import { IdentityFields } from "@/components/fields/IdentityFields";
@@ -201,10 +200,7 @@ export default function CompleteRegistrationScreen() {
 
   return (
     <SafeView style={[styles.root, { backgroundColor: theme.colors.background }]}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <AppKeyboardAvoidingView>
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
@@ -218,7 +214,7 @@ export default function CompleteRegistrationScreen() {
               colors={[theme.colors.primary, theme.colors.secondary]}
               start={{ x: 0.1, y: 0 }}
               end={{ x: 0.9, y: 1 }}
-              style={StyleSheet.absoluteFillObject}
+              style={StyleSheet.absoluteFill}
             />
 
             <View
@@ -412,7 +408,7 @@ export default function CompleteRegistrationScreen() {
             </View>
           </Animated.View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </AppKeyboardAvoidingView>
     </SafeView>
   );
 }
@@ -464,7 +460,7 @@ const styles = StyleSheet.create({
     borderRadius: 32,
   },
   stepIndicator: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: 32,
   },
   stepContent: {

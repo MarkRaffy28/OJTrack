@@ -32,13 +32,13 @@ class AuthRules {
     ];
   }
 
-  public static function confirmPassword(?bool $required = true): array {
+  public static function confirmPassword(?bool $required = true, string $sameAs = "newPassword"): array {
     return [
       $required ? "required" : "nullable",
       'string',
       "min:8",
       "max:255",
-      "same:newPassword"
+      "same:{$sameAs}"
     ];
   }
 

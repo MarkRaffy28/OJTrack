@@ -2,23 +2,29 @@
 
 namespace App\Http\Controllers\Web;
 
-use App\Enums\ActivityAction;
 use App\Enums\AccountStatus;
+use App\Enums\ActivityAction;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\Auth\LoginRequest;
+use App\Http\Requests\Web\Auth\ResetPasswordRequest;
+use App\Models\PasswordResetToken;
 use App\Models\User;
 use App\Services\ActivityService;
+use App\Services\EmailVerificationTokenService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use LogicException;
 
 class AuthController extends Controller {
   public function __construct(
+    private readonly EmailVerificationTokenService $emailVerificationTokenService,
     private readonly ActivityService $activityService,
   ) {
   }
@@ -146,6 +152,111 @@ class AuthController extends Controller {
       ->with("success", "Registration completed successfully. Welcome to " . config("app.name") . "!");
   }
 
+  public function verifyEmail(int $id, string $token) {
+    $user = User::find($id);
+
+    if (!$user) {
+      return view('auth.email.verification-result', [
+        'status' => 'invalid',
+      ]);
+    }
+
+    if ($user->hasVerifiedEmail()) {
+      return view('auth.email.verification-result', [
+        'status' => 'already-verified',
+      ]);
+    }
+
+    if (!$this->emailVerificationTokenService->consume($user, $token)) {
+      return view('auth.email.verification-result', [
+        'status' => 'invalid-or-expired',
+      ]);
+    }
+
+    $user->markEmailAsVerified();
+
+    return view('auth.email.verification-result', [
+      'status' => 'success',
+    ]);
+  }
+
+  public function showPasswordResetForm(int $id, string $token) {
+    $resetToken = PasswordResetToken::where('user_id', $id)->first();
+
+    $isValid = $resetToken
+      && !$resetToken->getAttribute('expires_at')->isPast()
+      && hash_equals(
+        $resetToken->getAttribute('token'),
+        hash('sha256', $token)
+      );
+
+    if (!$isValid) {
+      return view('auth.email.password-reset', [
+        'status' => 'invalid-or-expired',
+        'id' => $id,
+        'token' => null,
+      ]);
+    }
+
+    return view('auth.email.password-reset', [
+      'status' => 'valid',
+      'id' => $id,
+      'token' => $token,
+    ]);
+  }
+
+  public function resetPassword(ResetPasswordRequest $request) {
+    $validated = $request->validated();
+
+    return DB::transaction(function () use ($validated) {
+      $resetToken = PasswordResetToken::where(
+        'user_id',
+        $validated['id']
+      )->lockForUpdate()->first();
+
+      if (
+        !$resetToken ||
+        $resetToken->getAttribute('expires_at')->isPast() ||
+        !hash_equals(
+          $resetToken->getAttribute('token'),
+          hash('sha256', $validated['token'])
+        )
+      ) {
+        return view('auth.email.password-reset', [
+          'status' => 'invalid-or-expired',
+          'id' => $validated['id'],
+          'token' => null,
+        ]);
+      }
+
+      $user = $resetToken->user;
+
+      if (!$user) {
+        $resetToken->delete();
+
+        return view('auth.email.password-reset', [
+          'status' => 'invalid-or-expired',
+          'id' => $validated['id'],
+          'token' => null,
+        ]);
+      }
+
+      $user->forceFill([
+        'password' => Hash::make($validated['new_password']),
+        'remember_token' => Str::random(60),
+      ])->save();
+
+      $resetToken->delete();
+
+      $this->activityService->log($user, ActivityAction::USER_PASSWORD_RESET, $user);
+
+      return view('auth.email.password-reset', [
+        'status' => 'success',
+        'id' => $validated['id'],
+        'token' => null,
+      ]);
+    });
+  }
   public function logout() {
     $user = Auth::user();
     if ($user) {

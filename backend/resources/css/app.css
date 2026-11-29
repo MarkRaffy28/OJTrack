@@ -86,11 +86,16 @@
     font-size: 1.867rem !important;
     font-variation-settings: "opsz" 28 !important;
   }
+
+  .material-symbols-2xl {
+    font-size: 32px !important;
+    font-variation-settings: "opsz" 32 !important;
+  }
 }
 
 /* ─── Select2: complete CSS (no CDN required) ───────────────────────────────
-   Structural rules (normally from select2.min.css CDN) + visual overrides
-   that match the app design system.
+    Structural rules (normally from select2.min.css CDN) + visual overrides
+    that match the app design system.
    ─────────────────────────────────────────────────────────────────────────── */
 
 /* -- Structure ------------------------------------------------------------ */

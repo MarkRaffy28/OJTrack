@@ -2,7 +2,7 @@ import { api } from "@/api";
 import { Chip } from "@/components/ui/Chip";
 import { EmptyPlaceholder } from "@/components/ui/EmptyPlaceholder";
 import { SafeView } from "@/components/ui/SafeView";
-import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constant";
+import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { AttendanceHistoryItem } from "@/schemas/attendance.schema";
 import { Report } from "@/schemas/report.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";
@@ -148,7 +148,7 @@ export default function TraineeDetailScreen() {
 
   const getSessionStatus = (
     time: string | null | undefined,
-    type: "morning_in" | "morning_out" | "afternoon_in" | "afternoon_out"
+    type: "morning_in" | "morning_out" | "afternoon_in" | "afternoon_out",
   ): { label: string; tone: "error" | "warning" | "success" } => {
     if (!time) {
       return { label: "Absent", tone: "error" };
@@ -194,7 +194,10 @@ export default function TraineeDetailScreen() {
           {/* Student Header Surface */}
           <Surface
             elevation={1}
-            style={[styles.headerCard, { backgroundColor: theme.colors.elevation.level1 }]}
+            style={[
+              styles.headerCard,
+              { backgroundColor: theme.colors.elevation.level1 },
+            ]}
           >
             <View style={styles.studentHeaderRow}>
               {ojt.student?.profilePicture ? (
@@ -210,10 +213,16 @@ export default function TraineeDetailScreen() {
                 <Text variant="headlineSmall" style={{ fontWeight: "700" }}>
                   {ojt.student?.fullName}
                 </Text>
-                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                <Text
+                  variant="bodyMedium"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
                   Student ID: {ojt.student?.userId || "N/A"}
                 </Text>
-                <Text variant="bodySmall" style={{ color: theme.colors.primary, marginTop: 2 }}>
+                <Text
+                  variant="bodySmall"
+                  style={{ color: theme.colors.primary, marginTop: 2 }}
+                >
                   {ojt.office?.name || "Assigned Office"}
                 </Text>
               </View>
@@ -230,7 +239,10 @@ export default function TraineeDetailScreen() {
             {/* OJT Hours Metrics */}
             <View style={styles.metricsRow}>
               <View style={styles.metricCol}>
-                <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                <Text
+                  variant="labelSmall"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
                   REQUIRED
                 </Text>
                 <Text variant="titleMedium" style={{ fontWeight: "700" }}>
@@ -239,16 +251,25 @@ export default function TraineeDetailScreen() {
               </View>
 
               <View style={styles.metricCol}>
-                <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                <Text
+                  variant="labelSmall"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
                   RENDERED
                 </Text>
-                <Text variant="titleMedium" style={{ fontWeight: "700", color: theme.colors.primary }}>
+                <Text
+                  variant="titleMedium"
+                  style={{ fontWeight: "700", color: theme.colors.primary }}
+                >
                   {rendered} hrs
                 </Text>
               </View>
 
               <View style={styles.metricCol}>
-                <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                <Text
+                  variant="labelSmall"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
                   REMAINING
                 </Text>
                 <Text variant="titleMedium" style={{ fontWeight: "700" }}>
@@ -296,14 +317,19 @@ export default function TraineeDetailScreen() {
             <View style={styles.tabSection}>
               <Surface
                 elevation={1}
-                style={[styles.infoCard, { backgroundColor: theme.colors.elevation.level1 }]}
+                style={[
+                  styles.infoCard,
+                  { backgroundColor: theme.colors.elevation.level1 },
+                ]}
               >
                 <Text variant="titleMedium" style={styles.cardTitle}>
                   Academic Information
                 </Text>
                 <Divider style={{ marginVertical: 8 }} />
                 <View style={styles.infoRow}>
-                  <Text style={{ color: theme.colors.onSurfaceVariant }}>Academic Year:</Text>
+                  <Text style={{ color: theme.colors.onSurfaceVariant }}>
+                    Academic Year:
+                  </Text>
                   <Text style={{ fontWeight: "600" }}>{ojt.academicYear}</Text>
                 </View>
                 <View style={styles.infoRow}>
@@ -311,7 +337,9 @@ export default function TraineeDetailScreen() {
                   <Text style={{ fontWeight: "600" }}>{ojt.term} Term</Text>
                 </View>
                 <View style={styles.infoRow}>
-                  <Text style={{ color: theme.colors.onSurfaceVariant }}>Start Date:</Text>
+                  <Text style={{ color: theme.colors.onSurfaceVariant }}>
+                    Start Date:
+                  </Text>
                   <Text style={{ fontWeight: "600" }}>{ojt.startDate || "Not set"}</Text>
                 </View>
                 <View style={styles.infoRow}>
@@ -365,8 +393,12 @@ export default function TraineeDetailScreen() {
                             <Text variant="titleMedium" style={{ fontWeight: "700" }}>
                               {item.date}
                             </Text>
-                            <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                              Total Hours: {item.totalHours || 0} hrs &bull; Tap for details & toggles
+                            <Text
+                              variant="bodySmall"
+                              style={{ color: theme.colors.onSurfaceVariant }}
+                            >
+                              Total Hours: {item.totalHours || 0} hrs &bull; Tap for
+                              details & toggles
                             </Text>
                           </View>
 
@@ -383,46 +415,82 @@ export default function TraineeDetailScreen() {
                         <View style={styles.timeSlotsGrid}>
                           {/* Morning In */}
                           <View style={styles.timeSlot}>
-                            <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                            <Text
+                              variant="labelSmall"
+                              style={{ color: theme.colors.onSurfaceVariant }}
+                            >
                               Morning In
                             </Text>
                             <Text variant="bodyMedium" style={{ fontWeight: "600" }}>
-                              {item.morningIn || "--:--"} {item.morningInVerified ? "✓" : ""}
+                              {item.morningIn || "--:--"}{" "}
+                              {item.morningInVerified ? "✓" : ""}
                             </Text>
-                            <Chip text={mInStatus.label} tone={mInStatus.tone} variant="outlined" size="small" />
+                            <Chip
+                              text={mInStatus.label}
+                              tone={mInStatus.tone}
+                              variant="outlined"
+                              size="small"
+                            />
                           </View>
 
                           {/* Morning Out */}
                           <View style={styles.timeSlot}>
-                            <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                            <Text
+                              variant="labelSmall"
+                              style={{ color: theme.colors.onSurfaceVariant }}
+                            >
                               Morning Out
                             </Text>
                             <Text variant="bodyMedium" style={{ fontWeight: "600" }}>
-                              {item.morningOut || "--:--"} {item.morningOutVerified ? "✓" : ""}
+                              {item.morningOut || "--:--"}{" "}
+                              {item.morningOutVerified ? "✓" : ""}
                             </Text>
-                            <Chip text={mOutStatus.label} tone={mOutStatus.tone} variant="outlined" size="small" />
+                            <Chip
+                              text={mOutStatus.label}
+                              tone={mOutStatus.tone}
+                              variant="outlined"
+                              size="small"
+                            />
                           </View>
 
                           {/* Afternoon In */}
                           <View style={styles.timeSlot}>
-                            <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                            <Text
+                              variant="labelSmall"
+                              style={{ color: theme.colors.onSurfaceVariant }}
+                            >
                               Afternoon In
                             </Text>
                             <Text variant="bodyMedium" style={{ fontWeight: "600" }}>
-                              {item.afternoonIn || "--:--"} {item.afternoonInVerified ? "✓" : ""}
+                              {item.afternoonIn || "--:--"}{" "}
+                              {item.afternoonInVerified ? "✓" : ""}
                             </Text>
-                            <Chip text={aInStatus.label} tone={aInStatus.tone} variant="outlined" size="small" />
+                            <Chip
+                              text={aInStatus.label}
+                              tone={aInStatus.tone}
+                              variant="outlined"
+                              size="small"
+                            />
                           </View>
 
                           {/* Afternoon Out */}
                           <View style={styles.timeSlot}>
-                            <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                            <Text
+                              variant="labelSmall"
+                              style={{ color: theme.colors.onSurfaceVariant }}
+                            >
                               Afternoon Out
                             </Text>
                             <Text variant="bodyMedium" style={{ fontWeight: "600" }}>
-                              {item.afternoonOut || "--:--"} {item.afternoonOutVerified ? "✓" : ""}
+                              {item.afternoonOut || "--:--"}{" "}
+                              {item.afternoonOutVerified ? "✓" : ""}
                             </Text>
-                            <Chip text={aOutStatus.label} tone={aOutStatus.tone} variant="outlined" size="small" />
+                            <Chip
+                              text={aOutStatus.label}
+                              tone={aOutStatus.tone}
+                              variant="outlined"
+                              size="small"
+                            />
                           </View>
                         </View>
 
@@ -473,8 +541,8 @@ export default function TraineeDetailScreen() {
                             report.status === "approved"
                               ? "success"
                               : report.status === "rejected"
-                              ? "error"
-                              : "warning"
+                                ? "error"
+                                : "warning"
                           }
                           variant="filled"
                           size="small"

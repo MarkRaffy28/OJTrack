@@ -3,15 +3,16 @@
 namespace App\Http\Requests\Auth;
 
 use App\Http\Requests\BaseApiRequest;
+use App\Rules\UserRules;
 
-class ForgotPasswordRequest extends BaseApiRequest {
+class SendPasswordResetLinkRequest extends BaseApiRequest {
   public function authorize(): bool {
     return true;
   }
 
   public function rules(): array {
     return [
-      "email" => ["required", "email", "max:100"],
+      "email" => UserRules::email(),
     ];
   }
 }

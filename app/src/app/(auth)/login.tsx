@@ -3,8 +3,6 @@ import {
   Animated,
   Easing,
   Image,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +15,7 @@ import Svg, { Path } from "react-native-svg";
 import { useMutation } from "@tanstack/react-query";
 
 import { api } from "@/api";
+import { AppKeyboardAvoidingView } from "@/components/ui/AppKeyboardAvoidingView";
 import { SafeView } from "@/components/ui/SafeView";
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useAppForm } from "@/form/hook";
@@ -128,10 +127,7 @@ export default function LoginScreen() {
 
   return (
     <SafeView style={[styles.root, { backgroundColor: theme.colors.background }]}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <AppKeyboardAvoidingView>
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
@@ -145,7 +141,7 @@ export default function LoginScreen() {
               colors={[theme.colors.primary, theme.colors.secondary]}
               start={{ x: 0.1, y: 0 }}
               end={{ x: 0.9, y: 1 }}
-              style={StyleSheet.absoluteFillObject}
+              style={StyleSheet.absoluteFill}
             />
 
             <View
@@ -293,7 +289,7 @@ export default function LoginScreen() {
             </View>
           </Animated.View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </AppKeyboardAvoidingView>
 
       <Portal>
         <Dialog visible={settingsVisible} onDismiss={() => setSettingsVisible(false)}>

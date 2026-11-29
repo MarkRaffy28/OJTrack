@@ -23,19 +23,22 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get("/", function () {
-  if (!Auth::check()) {
-    return redirect()->route("login");
+Route::get('/', function () {
+  if (Auth::check()) {
+    $user = Auth::user();
+
+    if (
+      $user->role === UserRole::INSTRUCTOR &&
+      $user->status === AccountStatus::PRE_ACTIVATED
+    ) {
+      return redirect()->route('register');
+    }
+
+    return redirect()->route("{$user->role->value}.dashboard");
   }
 
-  $user = Auth::user();
-
-  if ($user->role === UserRole::INSTRUCTOR && $user->status === AccountStatus::PRE_ACTIVATED) {
-    return redirect()->route("register");
-  }
-
-  return redirect()->route("{$user->role->value}.dashboard");
-});
+  return view('index');
+})->name('home');
 
 // Cohort selection
 Route::post('/cohort/select', function (Request $request) {
@@ -65,6 +68,13 @@ Route::post('/cohort/select', function (Request $request) {
 
   return back();
 })->middleware(['auth', 'throttle:web-sensitive'])->name('cohort.select');
+
+// Email verification & Reset Password
+Route::middleware("throttle:6,1")->group(function () {
+  Route::get('/email/verify/{id}/{token}', [AuthController::class, 'verifyEmail'])->name('verification.verify');
+  Route::get('/password/reset/{id}/{token}', [AuthController::class, 'showPasswordResetForm'])->name('password.reset');
+  Route::post('/password/reset', [AuthController::class, 'resetPassword'])->name('password.reset.submit');
+});
 
 // Guest routes
 Route::middleware("guest")->group(function () {

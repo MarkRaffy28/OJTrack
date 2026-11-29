@@ -270,11 +270,13 @@ jobs:
 
       - name: Deploy Laravel files
         run: |
+          # Excluded paths are neither uploaded nor deleted on the server.
           rsync -avz --delete \
             --exclude='/.env' \
             --exclude='/.env.*' \
-            --exclude='/storage/app/templates/default.docx' \
+            --exclude='/storage/' \
             --exclude='/public/storage' \
+            --exclude='/public/downloads/ojtrack.apk' \
             --exclude='/bootstrap/cache/' \
             --exclude='/.git/' \
             --exclude='/node_modules/' \
@@ -303,10 +305,25 @@ jobs:
             -i ~/.ssh/id_ed25519 \
             -o StrictHostKeyChecking=yes \
             "$HOSTINGER_USER@$HOSTINGER_HOST" \
-            "mkdir -p '$DEPLOY_PATH/public_html/web/storage/app/templates' &&
-             test -f '$DEPLOY_PATH/templates/default.docx' &&
-             cp '$DEPLOY_PATH/templates/default.docx' \
-                '$DEPLOY_PATH/public_html/web/storage/app/templates/default.docx'"
+            "test -f '$DEPLOY_PATH/deployment_artifacts/templates/default.docx' &&
+             mkdir -p '$DEPLOY_PATH/public_html/web/storage/app/templates' &&
+             cp '$DEPLOY_PATH/deployment_artifacts/templates/default.docx' \
+                '$DEPLOY_PATH/public_html/web/storage/app/templates/default.docx' &&
+             echo 'SUCCESS: Default DOCX template copied.'"
+
+      - name: Copy Android APK
+        if: ${{ vars.DEPLOY_LIVE == 'true' }}
+        run: |
+          ssh -p "$HOSTINGER_PORT" \
+            -i ~/.ssh/id_ed25519 \
+            -o StrictHostKeyChecking=yes \
+            "$HOSTINGER_USER@$HOSTINGER_HOST" \
+            "test -s '$DEPLOY_PATH/deployment_artifacts/apk/ojtrack.apk' &&
+             mkdir -p '$DEPLOY_PATH/public_html/web/public/downloads' &&
+             cp '$DEPLOY_PATH/deployment_artifacts/apk/ojtrack.apk' \
+                '$DEPLOY_PATH/public_html/web/public/downloads/ojtrack.apk' &&
+             chmod 644 '$DEPLOY_PATH/public_html/web/public/downloads/ojtrack.apk' &&
+             echo 'SUCCESS: APK copied to public/downloads.'"
 
       - name: Refresh Laravel caches
         if: ${{ vars.DEPLOY_LIVE == 'true' }}

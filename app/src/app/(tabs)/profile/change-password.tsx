@@ -4,6 +4,7 @@ import { Appbar, Button } from "react-native-paper";
 import { useMutation } from "@tanstack/react-query";
 
 import { api } from "@/api";
+import { AppKeyboardAvoidingView } from "@/components/ui/AppKeyboardAvoidingView";
 import { ChangePasswordFields } from "@/components/fields/ChangePasswordFields";
 import { PasswordStrength } from "@/components/fields/PasswordStrength";
 import { AppView } from "@/components/ui/AppView";
@@ -56,7 +57,8 @@ export default function ChangePasswordScreen() {
           <Appbar.Content title="Change Password" />
         </Appbar.Header>
 
-        <ScrollView>
+        <AppKeyboardAvoidingView>
+          <ScrollView keyboardShouldPersistTaps="handled">
           <AppView>
             <ChangePasswordFields form={form} />
 
@@ -82,7 +84,8 @@ export default function ChangePasswordScreen() {
               submittingLabel="Changing Password"
             />
           </AppView>
-        </ScrollView>
+          </ScrollView>
+        </AppKeyboardAvoidingView>
       </form.AppForm>
     </SafeView>
   );
