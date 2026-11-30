@@ -70,7 +70,7 @@ class Setting extends BaseField {
         'name' => 'settings[evaluation_open]',
         'label' => 'Evaluation Open',
         'icon' => 'event',
-        'type' => 'boolean',
+        'type' => 'switch',
         'required' => true,
       ],
       SettingKey::EVALUATION_TRIGGER_DAYS => [

@@ -1,8 +1,7 @@
 <?php
 
-use App\Enums\AccountStatus;
-use App\Enums\UserRole;
 use App\Http\Controllers\Admin\DeveloperConsoleController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Web\Admin\ActivityController;
 use App\Http\Controllers\Web\Admin\BackupController;
 use App\Http\Controllers\Web\Admin\EvaluationCriteriaController;
@@ -20,25 +19,9 @@ use App\Http\Controllers\Web\StudentOjtController;
 use App\Http\Controllers\Web\UserController;
 use App\Models\Ojt;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-  if (Auth::check()) {
-    $user = Auth::user();
-
-    if (
-      $user->role === UserRole::INSTRUCTOR &&
-      $user->status === AccountStatus::PRE_ACTIVATED
-    ) {
-      return redirect()->route('register');
-    }
-
-    return redirect()->route("{$user->role->value}.dashboard");
-  }
-
-  return view('index');
-})->name('home');
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // Cohort selection
 Route::post('/cohort/select', function (Request $request) {

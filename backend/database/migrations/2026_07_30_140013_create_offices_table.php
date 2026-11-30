@@ -22,6 +22,8 @@ return new class extends Migration {
       $table->time('afternoon_in')->default('13:00:00');
       $table->time('afternoon_out')->default('17:00:00');
       $table->time('overtime_cutoff')->default('17:30:00');
+      $table->boolean('allow_saturday_attendance')->default(false);
+      $table->boolean('allow_sunday_attendance')->default(false);
 
       $table->softDeletes();
       $table->timestamps();

@@ -95,6 +95,26 @@ class Office extends BaseField {
         'type' => 'time',
         'required' => true,
       ],
+      OfficeField::ALLOW_SATURDAY_ATTENDANCE => [
+        'id' => 'allow_saturday_attendance',
+        'name' => 'allow_saturday_attendance',
+        'label' => 'Allow Saturday Attendance',
+        'icon' => 'event',
+        'type' => 'switch',
+        'on_label' => 'Allowed',
+        'off_label' => 'Not allowed',
+        'required' => false,
+      ],
+      OfficeField::ALLOW_SUNDAY_ATTENDANCE => [
+        'id' => 'allow_sunday_attendance',
+        'name' => 'allow_sunday_attendance',
+        'label' => 'Allow Sunday Attendance',
+        'icon' => 'event',
+        'type' => 'switch',
+        'on_label' => 'Allowed',
+        'off_label' => 'Not allowed',
+        'required' => false,
+      ],
     };
 
     if ($this->label !== null) {
@@ -130,6 +150,8 @@ class Office extends BaseField {
       OfficeField::AFTERNOON_IN => $this->office->afternoon_in,
       OfficeField::AFTERNOON_OUT => $this->office->afternoon_out,
       OfficeField::OVERTIME_CUTOFF => $this->office->overtime_cutoff ?? '17:30:00',
+      OfficeField::ALLOW_SATURDAY_ATTENDANCE => (bool) $this->office->allow_saturday_attendance,
+      OfficeField::ALLOW_SUNDAY_ATTENDANCE => (bool) $this->office->allow_sunday_attendance,
     };
   }
 

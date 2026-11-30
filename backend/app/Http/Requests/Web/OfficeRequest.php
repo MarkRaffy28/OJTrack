@@ -24,6 +24,8 @@ class OfficeRequest extends FormRequest {
       "afternoon_in" => OfficeRules::afternoonIn(),
       "afternoon_out" => OfficeRules::afternoonOut(),
       "overtime_cutoff" => OfficeRules::overtimeCutoff(),
+      "allow_saturday_attendance" => ["nullable", "boolean"],
+      "allow_sunday_attendance" => ["nullable", "boolean"],
     ];
   }
 }

@@ -8,7 +8,7 @@ enum SettingKey: string {
   case REQUIRED_HOURS = 'required_hours';
   case START_DATE = 'start_date';
   case END_DATE = 'end_date';
-  case ALLOWED_ATTENDANCE_DATES = 'allowed_attendance_dates';
+  case DISABLED_ATTENDANCE_DATES = 'disabled_attendance_dates';
   case EVALUATION_OPEN = 'evaluation_open';
   case EVALUATION_TRIGGER_DAYS = 'evaluation_trigger_days';
   case BACKUP_INTERVAL = 'backup_interval';

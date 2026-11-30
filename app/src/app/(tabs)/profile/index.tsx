@@ -276,6 +276,14 @@ export default function ProfileScreen() {
               <ListSubheader>APP</ListSubheader>
 
               <ProfileItem
+                title="Getting Started"
+                leftIcon="book-open-blank-variant-outline"
+                destination="/onboarding"
+              />
+
+              <Divider />
+
+              <ProfileItem
                 title="Appearance"
                 leftIcon="palette-outline"
                 destination="/profile/appearance"
@@ -286,7 +294,7 @@ export default function ProfileScreen() {
               <ProfileItem
                 title="About OJTrack"
                 leftIcon="information-outline"
-                destination=""
+                destination="/profile/about"
               />
             </Surface>
 

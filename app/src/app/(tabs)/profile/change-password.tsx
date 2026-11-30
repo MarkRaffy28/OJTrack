@@ -58,32 +58,38 @@ export default function ChangePasswordScreen() {
         </Appbar.Header>
 
         <AppKeyboardAvoidingView>
-          <ScrollView keyboardShouldPersistTaps="handled">
-          <AppView>
-            <ChangePasswordFields form={form} />
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.scrollContent}
+          >
+            <AppView>
+              <ChangePasswordFields form={form} />
 
-            <Button
-              mode="text"
-              compact
-              onPress={() => router.navigate("/forgot-password")}
-              style={styles.forgotWrap}
-              labelStyle={styles.forgotText}
-              textColor={theme.colors.primary}
-            >
-              Forgot Password?
-            </Button>
+              <Button
+                mode="text"
+                compact
+                onPress={() => router.navigate("/forgot-password")}
+                style={styles.forgotWrap}
+                labelStyle={styles.forgotText}
+                textColor={theme.colors.primary}
+              >
+                Forgot Password?
+              </Button>
 
-            <form.Subscribe selector={(state) => state.values.newPassword}>
-              {(password) => <PasswordStrength password={password ?? ""} />}
-            </form.Subscribe>
+              <form.Subscribe selector={(state) => state.values.newPassword}>
+                {(password) =>
+                  password ? <PasswordStrength password={password} /> : null
+                }
+              </form.Subscribe>
 
-            <form.ErrorMessage />
+              <form.ErrorMessage />
 
-            <form.Submit
-              submitLabel="Change Password"
-              submittingLabel="Changing Password"
-            />
-          </AppView>
+              <form.Submit
+                submitLabel="Change Password"
+                submittingLabel="Changing Password"
+                style={styles.submitButton}
+              />
+            </AppView>
           </ScrollView>
         </AppKeyboardAvoidingView>
       </form.AppForm>
@@ -92,6 +98,10 @@ export default function ChangePasswordScreen() {
 }
 
 const styles = StyleSheet.create({
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: 20,
+  },
   forgotWrap: {
     alignSelf: "flex-end",
     marginTop: 4,
@@ -100,5 +110,8 @@ const styles = StyleSheet.create({
   forgotText: {
     fontSize: 13,
     fontWeight: "600",
+  },
+  submitButton: {
+    marginTop: "auto",
   },
 });

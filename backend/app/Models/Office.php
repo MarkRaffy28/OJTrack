@@ -22,6 +22,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $afternoon_in
  * @property string $afternoon_out
  * @property string $overtime_cutoff
+ * @property bool $allow_saturday_attendance
+ * @property bool $allow_sunday_attendance
  * @property string|null $deleted_at
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
@@ -65,6 +67,8 @@ class Office extends Model {
       'afternoon_in',
       'afternoon_out',
       'overtime_cutoff',
+      'allow_saturday_attendance',
+      'allow_sunday_attendance',
     ];
   }
 
@@ -92,6 +96,8 @@ class Office extends Model {
       'afternoon_in' => 'datetime:H:i:s',
       'afternoon_out' => 'datetime:H:i:s',
       'overtime_cutoff' => 'datetime:H:i:s',
+      'allow_saturday_attendance' => 'boolean',
+      'allow_sunday_attendance' => 'boolean',
     ];
   }
 

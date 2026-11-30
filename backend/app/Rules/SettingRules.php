@@ -32,29 +32,29 @@ class SettingRules {
         'required',
         'date',
       ],
-      SettingKey::ALLOWED_ATTENDANCE_DATES->value => [
+      SettingKey::DISABLED_ATTENDANCE_DATES->value => [
         'required',
         'json',
         function (string $attribute, mixed $value, \Closure $fail): void {
           $dates = json_decode((string) $value, true);
           if (!is_array($dates) || array_values($dates) !== $dates) {
-            $fail('Allowed attendance dates must be a JSON array.');
+            $fail('Disabled attendance dates must be a JSON array.');
             return;
           }
 
           foreach ($dates as $date) {
             if (!is_string($date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-              $fail('Allowed attendance dates must use the YYYY-MM-DD format.');
+              $fail('Disabled attendance dates must use the YYYY-MM-DD format.');
               return;
             }
             try {
               $parsed = Carbon::createFromFormat('!Y-m-d', $date);
-              if (!$parsed || $parsed->format('Y-m-d') !== $date || $parsed->isWeekend()) {
-                $fail('Allowed attendance dates must be valid weekdays.');
+              if (!$parsed || $parsed->format('Y-m-d') !== $date) {
+                $fail('Disabled attendance dates must be valid dates.');
                 return;
               }
             } catch (\Throwable) {
-              $fail('Allowed attendance dates must be valid weekdays.');
+              $fail('Disabled attendance dates must be valid dates.');
               return;
             }
           }

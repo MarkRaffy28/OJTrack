@@ -23,15 +23,15 @@ class SettingController extends Controller {
       ->get()
       ->keyBy('setting_key');
 
-    $decodedAllowedAttendanceDates = json_decode(
-      $settings->get(SettingKey::ALLOWED_ATTENDANCE_DATES->value)?->setting_value ?? '[]',
+    $decodedDisabledAttendanceDates = json_decode(
+      $settings->get(SettingKey::DISABLED_ATTENDANCE_DATES->value)?->setting_value ?? '[]',
       true,
     );
-    $allowedAttendanceDates = is_array($decodedAllowedAttendanceDates)
-      ? $decodedAllowedAttendanceDates
+    $disabledAttendanceDates = is_array($decodedDisabledAttendanceDates)
+      ? $decodedDisabledAttendanceDates
       : [];
 
-    return view('admin.settings.index', compact('settings', 'allowedAttendanceDates'));
+    return view('admin.settings.index', compact('settings', 'disabledAttendanceDates'));
   }
 
   public function edit(): View {
@@ -42,15 +42,15 @@ class SettingController extends Controller {
       ->orderBy('id')
       ->get()
       ->keyBy('setting_key');
-    $decodedAllowedAttendanceDates = json_decode(
-      $settings->get(SettingKey::ALLOWED_ATTENDANCE_DATES->value)?->setting_value ?? '[]',
+    $decodedDisabledAttendanceDates = json_decode(
+      $settings->get(SettingKey::DISABLED_ATTENDANCE_DATES->value)?->setting_value ?? '[]',
       true,
     );
-    $allowedAttendanceDates = is_array($decodedAllowedAttendanceDates)
-      ? $decodedAllowedAttendanceDates
+    $disabledAttendanceDates = is_array($decodedDisabledAttendanceDates)
+      ? $decodedDisabledAttendanceDates
       : [];
 
-    return view('admin.settings.edit', compact('settings', 'allowedAttendanceDates'));
+    return view('admin.settings.edit', compact('settings', 'disabledAttendanceDates'));
   }
 
   public function update(SettingRequest $request, ActivityService $activityService) {
@@ -60,7 +60,7 @@ class SettingController extends Controller {
       if ($value instanceof UploadedFile) {
         $value = $value->store('report-templates', 'public');
       }
-      if ($key === SettingKey::ALLOWED_ATTENDANCE_DATES->value) {
+      if ($key === SettingKey::DISABLED_ATTENDANCE_DATES->value) {
         $dates = json_decode((string) $value, true);
         sort($dates);
         $value = json_encode(array_values(array_unique($dates)), JSON_THROW_ON_ERROR);

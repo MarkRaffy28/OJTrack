@@ -11,6 +11,7 @@ use App\Models\StudentDetail;
 use App\Models\StudentOjt;
 use App\Models\User;
 use App\Services\Documents\AttendanceDocumentGenerator;
+use App\Services\TimeService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -346,10 +347,11 @@ class AttendanceController extends Controller {
     abort_unless((int) $studentOjt->student_id === (int) $validated['student_id'], 422, 'The attendance student does not match the OJT assignment.');
     Gate::authorize('create', [Attendance::class, $studentOjt]);
 
-    if (\Carbon\Carbon::parse($validated['date'])->isWeekend()) {
+    $studentOjt->load('office');
+    if (!app(TimeService::class)->isAttendanceDateAvailable($validated['date'], $studentOjt->office)) {
       return back()
         ->withInput()
-        ->withErrors(['date' => 'Attendance can only be recorded on weekdays (Monday to Friday).']);
+        ->withErrors(['date' => 'Attendance is not available for this office on the selected date.']);
     }
 
     $validated['morning_in_verified'] = $request->boolean('morning_in_verified');
@@ -388,10 +390,11 @@ class AttendanceController extends Controller {
       'afternoon_out_verified' => ['nullable', 'boolean'],
     ]);
 
-    if (\Carbon\Carbon::parse($validated['date'])->isWeekend()) {
+    $attendance->load('ojt.office');
+    if (!app(TimeService::class)->isAttendanceDateAvailable($validated['date'], $attendance->ojt?->office)) {
       return back()
         ->withInput()
-        ->withErrors(['date' => 'Attendance can only be recorded on weekdays (Monday to Friday).']);
+        ->withErrors(['date' => 'Attendance is not available for this office on the selected date.']);
     }
 
     $validated['morning_in_verified'] = $request->boolean('morning_in_verified');

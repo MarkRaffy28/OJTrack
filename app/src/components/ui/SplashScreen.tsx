@@ -5,7 +5,7 @@ export function SplashScreen() {
     <View style={styles.container}>
       <View style={styles.content}>
         <Image
-          source={require("../../../assets/favicon.png")}
+          source={require("../../../assets/icon.png")}
           style={styles.logo}
           resizeMode="contain"
         />

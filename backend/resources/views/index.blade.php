@@ -1,9 +1,11 @@
 @extends ("layouts.app")
 
-@section ("title", "OJTrack")
-
 @php
-  $loginUrl = route("login");
+  $loginUrl = $authSource === "app"
+    ? "https://ojtrack.online/login"
+    : route("login");
+
+  $loginTarget = $authSource === "app" ? "_top" : "_self";
 
   $apkUrl = asset("downloads/ojtrack.apk");
 
@@ -39,10 +41,14 @@
 
   // [value, label]
   $stats = [
-    ["4", "Attendance slots a day"],
-    ["4", "Report types"],
-    ["5", "Evaluation criteria"],
-    ["2", "Platforms: web and Android"],
+    [$userCount ?? "0", "Registered Users"],
+    [$reportCount ?? "0", "Reports Submitted"],
+    [$approvedReportsCount ?? "0", "Approved Reports"],
+    [$totalHoursRendered ?? "0", "Total Hours Rendered"],
+    [$verifiedAttendanceCount ?? "0", "Verified Attendance Records"],
+    [$averageProgressPercent ?? "0%", "Average OJT Progress"],
+    [$officeCount ?? "0", "Partner Offices"],
+    [$completedStudentOjtsCount ?? "0", "Completed OJT Student"],
   ];
 
   // [title, short, long, icon, points]
@@ -135,7 +141,7 @@
 
   // [icon, title, body]
   $controls = [
-    ["tune", "System settings", "Set OJT defaults, allowed attendance dates, report deadlines, evaluation timing and report templates."],
+    ["tune", "System settings", "Set OJT defaults, disabled attendance dates, report deadlines, evaluation timing and report templates."],
     ["backup", "Backup and restore", "Create, download and restore database backups from Settings."],
     ["history", "Activity log", "Review who did what, with the target and details of each action."],
     ["admin_panel_settings", "Role-aware access", "Students, supervisors, instructors, admins and super-admins each see only their own scope."],
@@ -298,6 +304,7 @@
         <div class="flex items-center gap-3">
           <a
             href="{{ $loginUrl }}"
+            target="{{ $loginTarget }}"
             class="bg-primary-600 hover:bg-primary-700 focus-visible:outline-primary-600 shadow-primary-600/30 rounded-full px-7 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             Login
@@ -392,9 +399,10 @@
           <div class="mt-8 flex flex-wrap gap-4">
             <a
               href="{{ $loginUrl }}"
+              target="{{ $loginTarget }}"
               class="bg-primary-600 hover:bg-primary-700 shadow-primary-600/30 group inline-flex items-center gap-2 rounded-full px-8 py-3.5 font-semibold text-white shadow-lg transition hover:-translate-y-0.5"
             >
-              Get Started
+              Login
               <span class="material-symbols-outlined material-symbols-md transition-transform group-hover:translate-x-1" aria-hidden="true">
                 arrow_forward
               </span>
@@ -851,6 +859,7 @@
 
               <a
                 href="{{ $loginUrl }}"
+                target="{{ $loginTarget }}"
                 class="text-primary-600 hover:text-primary-700 mt-auto inline-flex items-center gap-2 pt-6 text-sm font-semibold"
               >
                 Open the portal
@@ -1147,6 +1156,7 @@
           <div class="mt-8 flex flex-wrap justify-center gap-4">
             <a
               href="{{ $loginUrl }}"
+              target="{{ $loginTarget }}"
               class="text-primary-700 hover:bg-primary-50 inline-flex items-center rounded-full bg-white px-8 py-3.5 font-semibold shadow-lg transition hover:-translate-y-0.5"
             >
               Log in

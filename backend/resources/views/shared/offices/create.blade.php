@@ -96,6 +96,12 @@
               <div class="min-w-0 sm:col-span-2">
                 <x-fields.office field="overtime_cutoff" label="Overtime Cutoff (latest checkout)" />
               </div>
+              <div class="min-w-0">
+                <x-fields.office field="allow_saturday_attendance" />
+              </div>
+              <div class="min-w-0">
+                <x-fields.office field="allow_sunday_attendance" />
+              </div>
             </div>
           </section>
         </div>

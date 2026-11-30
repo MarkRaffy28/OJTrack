@@ -10,7 +10,7 @@ abstract class Controller {
   public ?UserRole $viewer;
 
   public function __construct() {
-    $this->viewer = Auth::user()->role;
+    $this->viewer = Auth::check() ? Auth::user()->role : null;
   }
 
   /**
@@ -25,7 +25,7 @@ abstract class Controller {
     return $query->when(
       is_array($cohort) && isset($cohort['academic_year'], $cohort['term']),
 
-      fn (Builder $query) => $query->whereHas($relation, fn (Builder $ojt) => $ojt
+      fn(Builder $query) => $query->whereHas($relation, fn(Builder $ojt) => $ojt
         ->where('academic_year', $cohort['academic_year'])
         ->where('term', $cohort['term']))
     );

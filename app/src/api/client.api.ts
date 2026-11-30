@@ -36,19 +36,21 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (axios.isAxiosError(error)) {
-      console.group();
+    if (__DEV__) {
+      if (axios.isAxiosError(error)) {
+        console.group();
 
-      console.log("Status:", error.response?.status);
-      console.log("Method:", error.config?.method?.toUpperCase());
-      console.log("URL:", process.env.EXPO_PUBLIC_API_URL, error.config?.url);
-      console.log("Headers:", error.config?.headers);
-      console.log("Request:", error.config?.data);
-      console.log("Response:", error.response?.data);
+        console.log("Status:", error.response?.status);
+        console.log("Method:", error.config?.method?.toUpperCase());
+        console.log("URL:", process.env.EXPO_PUBLIC_API_URL, error.config?.url);
+        console.log("Headers:", error.config?.headers);
+        console.log("Request:", error.config?.data);
+        console.log("Response:", error.response?.data);
 
-      console.groupEnd();
-    } else {
-      console.error(error);
+        console.groupEnd();
+      } else {
+        console.error(error);
+      }
     }
 
     return Promise.reject(error);

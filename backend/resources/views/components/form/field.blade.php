@@ -25,7 +25,7 @@
         :searchable="$config['searchable'] ?? false"
       />
       @break
-      {{-- File Field --}}
+    {{-- File Field --}}
     @case ('file')
       <x-form.file
         :id="$config['id']"
@@ -41,15 +41,18 @@
         :readonly="$isReadonly"
       />
       @break
-      {{-- Textarea Field --}}
-      @case ('textarea')
+    {{-- Textarea Field --}}
+    @case ('textarea')
       @php
         $dotName = rtrim(str_replace(["[", "]"], [".", ""], $config['name']), ".");
         $hasError = $errors->has($dotName);
         $textareaValue = $errors->any() ? old($dotName, $fieldValue) : ($fieldValue ?? "");
       @endphp
       <div>
-        <label class="text-text-muted mb-2 block text-xs font-bold tracking-wider uppercase" for="{{ $config['id'] }}">
+        <label
+          class="text-text-muted mb-2 block text-xs font-bold tracking-wider uppercase"
+          for="{{ $config['id'] }}"
+        >
           {{ $config['label'] }}
           @if ($required)<span class="text-danger-500">*</span>@endif
         </label>
@@ -63,24 +66,30 @@
           class="border-border bg-background text-text focus:border-primary-500 w-full rounded-md border-2 px-3 py-2 text-sm"
         >{{ $textareaValue }}</textarea>
         @if ($hasError)
-          <p class="text-danger-500 mt-1 text-sm">{{ $errors->first($dotName) }}</p>
+          <p class="text-danger-500 mt-1 text-sm">
+            {{ $errors->first($dotName) }}
+          </p>
         @endif
       </div>
       @break
 
-      {{-- TODO: Boolean Field --}}
-      {{-- @case('boolean')
-      <x-form.checkbox
+    {{-- Switch / Boolean Field --}}
+    @case ('switch')
+      <x-form.switch
         :id="$config['id']"
         :name="$config['name']"
         :label="$config['label']"
-        :checked="(bool) $fieldValue"
+        :icon="$config['icon'] ?? null"
+        :value="(bool) $fieldValue"
+        :on-label="$config['on_label'] ?? 'Enabled'"
+        :off-label="$config['off_label'] ?? 'Disabled'"
+        :required="$required"
         :disabled="$isDisabled"
         :readonly="$isReadonly"
       />
-      @break --}}
+      @break
 
-      {{-- Password Field --}}
+    {{-- Password Field --}}
     @case ('password')
       <x-form.input
         :id="$config['id']"
@@ -95,7 +104,7 @@
         :readonly="$isReadonly"
       />
       @break
-      {{-- Default: Text Input (includes text, email, tel, number, date, datetime-local, time, etc) --}}
+    {{-- Default: Text Input (includes text, email, tel, number, date, datetime-local, time, etc) --}}
     @default
       <x-form.input
         :id="$config['id']"

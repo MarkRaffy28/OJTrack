@@ -72,21 +72,19 @@
         for (let day = 1; day <= new Date(year, monthIndex + 1, 0).getDate(); day++) {
           const date = new Date(year, monthIndex, day),
             key = dateKey(date);
-          const weekend = date.getDay() === 0 || date.getDay() === 6;
           const button = document.createElement("button");
           button.type = "button";
           button.disabled = true;
           button.textContent = day;
           button.className = "mx-auto h-9 w-9 rounded-full text-sm";
-          if (weekend) button.className += " bg-gray-50 text-red-600";
-          else if (!inBounds(date)) button.className += " text-gray-300";
+          if (!inBounds(date)) button.className += " text-gray-300";
           else if (selected.has(key)) button.className += " bg-primary-600 text-white";
           else button.className += " border border-gray-200 text-gray-700";
           grid.appendChild(button);
         }
         selectedLabel.textContent = selected.size
-          ? selected.size + " weekday" + (selected.size === 1 ? "" : "s") + " enabled."
-          : "No attendance dates selected.";
+          ? selected.size + " date" + (selected.size === 1 ? "" : "s") + " disabled."
+          : "No attendance dates disabled.";
       }
 
       document
@@ -143,16 +141,16 @@
         <div class="bg-background mt-8 mb-6 flex items-center gap-3 rounded-lg px-4 py-3">
           <span class="material-symbols-outlined material-symbols-md">event_available</span>
           <div>
-            <div class="text-text font-semibold">Allowed Attendance Dates</div>
+            <div class="text-text font-semibold">Disabled Attendance Dates</div>
             <div class="text-text-muted text-xs">
-              Weekdays enabled for mobile attendance API logging.
+              Selected dates are disabled for mobile attendance API logging.
             </div>
           </div>
         </div>
         <div
           id="attendance-calendar"
           class="rounded-lg border border-gray-200 p-3"
-          data-selected-dates='@json(array_values($allowedAttendanceDates))'
+          data-selected-dates='@json(array_values($disabledAttendanceDates))'
           data-min-date="{{ $settings->get('start_date')?->setting_value }}"
           data-max-date="{{ $settings->get('end_date')?->setting_value }}"
         >
@@ -178,9 +176,9 @@
           <div
             class="mb-2 grid grid-cols-7 text-center text-xs font-semibold text-gray-500"
           >
-            <span class="text-red-600">Sun</span><span>Mon</span><span>Tue</span
+            <span>Sun</span><span>Mon</span><span>Tue</span
             ><span>Wed</span><span>Thu</span><span>Fri</span
-            ><span class="text-red-600">Sat</span>
+            ><span>Sat</span>
           </div>
           <div id="attendance-calendar-grid" class="grid grid-cols-7 gap-1"></div>
           <p id="attendance-calendar-selected" class="mt-4 text-sm text-gray-700"></p>

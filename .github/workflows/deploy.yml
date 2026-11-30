@@ -181,6 +181,7 @@ jobs:
 
           rsync -avz --delete \
             --exclude='/web/' \
+            --exclude='/team-images/' \
             --exclude='/index.php' \
             --exclude='/default.php' \
             --exclude='/.htaccess' \

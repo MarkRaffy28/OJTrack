@@ -24,10 +24,12 @@
       <div class="p-6">
         {{-- Section label --}}
         <div class="bg-primary-50 mb-6 flex items-center gap-2 rounded-lg px-4 py-3">
-          <span class="material-symbols-outlined material-symbols-md text-primary-700"
-            >school</span
-          >
-          <span class="text-primary-700 font-semibold">Academic Information</span>
+          <span class="material-symbols-outlined material-symbols-md text-primary-700">
+            school
+          </span>
+          <span class="text-primary-700 font-semibold">
+            Academic Information
+          </span>
         </div>
 
         @php ($academicKeys = [ "academic_year", "term", "required_hours", "start_date", "end_date" ])
@@ -43,23 +45,25 @@
         </div>
 
         <div class="bg-primary-50 mt-8 mb-6 flex items-center gap-2 rounded-lg px-4 py-3">
-          <span class="material-symbols-outlined material-symbols-md text-primary-700"
-            >event_available</span
-          >
-          <span class="text-primary-700 font-semibold">Allowed Attendance Dates</span>
+          <span class="material-symbols-outlined material-symbols-md text-primary-700">
+            event_available
+          </span>
+          <span class="text-primary-700 font-semibold">
+            Disabled Attendance Dates
+          </span>
         </div>
         <div
           id="attendance-calendar"
           class="rounded-lg border border-gray-200 p-3"
-          data-selected-dates='@json(array_values($allowedAttendanceDates))'
+          data-selected-dates='@json(array_values($disabledAttendanceDates))'
           data-min-date="{{ $settings->get('start_date')?->setting_value }}"
           data-max-date="{{ $settings->get('end_date')?->setting_value }}"
         >
           <input
             type="hidden"
-            name="settings[allowed_attendance_dates]"
-            id="allowed-attendance-dates"
-            value='@json(array_values($allowedAttendanceDates))'
+            name="settings[disabled_attendance_dates]"
+            id="disabled-attendance-dates"
+            value='@json(array_values($disabledAttendanceDates))'
           />
           <div class="mb-4 flex items-center justify-between">
             <button
@@ -80,21 +84,21 @@
               &rarr;
             </button>
           </div>
-          <div
-            class="mb-2 grid grid-cols-7 text-center text-xs font-semibold text-gray-500"
-          >
-            <span class="text-red-600">Sun</span><span>Mon</span><span>Tue</span
-            ><span>Wed</span><span>Thu</span><span>Fri</span
-            ><span class="text-red-600">Sat</span>
+          <div class="mb-2 grid grid-cols-7 text-center text-xs font-semibold text-gray-500">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
           </div>
           <div id="attendance-calendar-grid" class="grid grid-cols-7 gap-1"></div>
-          <p class="mt-4 text-xs text-gray-500">Select weekdays when attendance may be logged. Weekends are disabled and shown in red.</p>
-          <p id="attendance-calendar-selected" class="mt-2 text-sm text-gray-700"></p>
+          <p class="mt-4 text-xs text-gray-500">
+            Select dates when attendance should be disabled.
+          </p>
+          <p
+            id="attendance-calendar-selected"
+            class="mt-2 text-sm text-gray-700"
+          ></p>
         </div>
 
         <div class="bg-primary-50 mt-8 mb-6 flex items-center gap-2 rounded-lg px-4 py-3">
-          <span class="material-symbols-outlined material-symbols-md text-primary-700">rule</span
-          ><span class="text-primary-700 font-semibold">Evaluation</span>
+          <span class="material-symbols-outlined material-symbols-md text-primary-700">rule</span><span class="text-primary-700 font-semibold">Evaluation</span>
         </div>
         <div class="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
           @foreach ($settings as $setting)
@@ -102,6 +106,7 @@
                 "evaluation_open",
                 "evaluation_trigger_days"
               ]))
+              
               <x-fields.setting
                 :field="$setting->setting_key->value"
                 :value="$setting->setting_value"
@@ -111,8 +116,7 @@
         </div>
 
         <div class="bg-primary-50 mt-8 mb-6 flex items-center gap-2 rounded-lg px-4 py-3">
-          <span class="material-symbols-outlined material-symbols-md text-primary-700">backup</span
-          ><span class="text-primary-700 font-semibold">Backups</span>
+          <span class="material-symbols-outlined material-symbols-md text-primary-700">backup</span><span class="text-primary-700 font-semibold">Backups</span>
         </div>
         <div class="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
           @foreach ($settings as $setting)
@@ -126,12 +130,14 @@
         </div>
 
         <div class="bg-primary-50 mt-8 mb-6 flex items-center gap-2 rounded-lg px-4 py-3">
-          <span class="material-symbols-outlined material-symbols-md text-primary-700"
-            >description</span
-          >
+          <span class="material-symbols-outlined material-symbols-md text-primary-700">
+            description
+          </span>
           <span class="text-primary-700 font-semibold">Report Templates</span>
         </div>
-        <p class="text-text-muted mb-4 text-sm">Upload optional .doc or .docx templates. Students will see the template for the selected report type.</p>
+        <p class="text-text-muted mb-4 text-sm">
+          Upload optional .doc or .docx templates. Students will see the template for the selected report type.
+        </p>
         <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
           @foreach ([
               "daily" => "Daily",
@@ -142,9 +148,9 @@
             as $type => $label)
             @php ($template = $settings->get("report_template_{$type}"))
             <div>
-              <label class="block text-sm font-medium"
-                >{{ $label }} Report Template</label
-              >
+              <label class="block text-sm font-medium">
+                {{ $label }} Report Template
+              </label>
               <input
                 type="file"
                 name="settings[report_template_{{ $type }}]"
@@ -152,7 +158,9 @@
                 class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
               />
               @if ($template?->setting_value)
-                <p class="mt-1 text-xs text-gray-500">Current: {{ basename($template->setting_value) }}</p>
+                <p class="mt-1 text-xs text-gray-500">
+                  Current: {{ basename($template->setting_value) }}
+                </p>
               @endif
             </div>
           @endforeach
@@ -160,25 +168,27 @@
       </div>
 
       {{-- Footer --}}
-      <div
-        class="border-border bg-background flex items-center justify-between border-t px-6 py-4"
-      >
+      <div class="border-border bg-background flex items-center justify-between border-t px-6 py-4">
         <button
           type="reset"
           class="border-border bg-surface text-text hover:bg-background inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium"
         >
-          <span class="material-symbols-outlined material-symbols-md">restart_alt</span>
+          <span class="material-symbols-outlined material-symbols-md">
+            restart_alt
+          </span>
           Reset
         </button>
 
         <x-form.submit>
-          <span class="material-symbols-outlined material-symbols-md">send</span>
+          <span class="material-symbols-outlined material-symbols-md">
+            send
+          </span>
           Submit
         </x-form.submit>
       </div>
     </x-form.form>
   </div>
-  </div>
+</div>
 @endsection
 
 @push ("scripts")
@@ -187,7 +197,7 @@
       const calendar = document.getElementById("attendance-calendar");
       if (!calendar) return;
       const selected = new Set(JSON.parse(calendar.dataset.selectedDates || "[]"));
-      const hidden = document.getElementById("allowed-attendance-dates");
+      const hidden = document.getElementById("disabled-attendance-dates");
       const grid = document.getElementById("attendance-calendar-grid");
       const label = document.getElementById("attendance-calendar-label");
       const selectedLabel = document.getElementById("attendance-calendar-selected");
@@ -220,15 +230,11 @@
         for (let day = 1; day <= new Date(year, monthIndex + 1, 0).getDate(); day++) {
           const date = new Date(year, monthIndex, day),
             key = dateKey(date);
-          const weekend = date.getDay() === 0 || date.getDay() === 6;
           const button = document.createElement("button");
           button.type = "button";
           button.textContent = day;
           button.className = "mx-auto h-9 w-9 rounded-full text-sm transition-colors";
-          if (weekend) {
-            button.disabled = true;
-            button.className += " cursor-not-allowed bg-gray-50 text-red-600";
-          } else if (!inBounds(date)) {
+          if (!inBounds(date)) {
             button.disabled = true;
             button.className += " cursor-not-allowed text-gray-300";
           } else {
@@ -246,8 +252,8 @@
         const dates = [...selected].sort();
         hidden.value = JSON.stringify(dates);
         selectedLabel.textContent = dates.length
-          ? dates.length + " weekday" + (dates.length === 1 ? "" : "s") + " selected."
-          : "No attendance dates selected.";
+          ? dates.length + " date" + (dates.length === 1 ? "" : "s") + " disabled."
+          : "No attendance dates disabled.";
       }
       document
         .getElementById("attendance-calendar-prev")

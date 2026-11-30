@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Attendance;
+use App\Models\Office;
 use App\Models\Setting;
 use Carbon\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -21,7 +22,10 @@ class TimeService {
   public function logNextSlot(Attendance $attendance, ?Carbon $now = null, bool $isVerified = false): Attendance {
     $now = ($now ?? Carbon::now(self::TIMEZONE))->setTimezone(self::TIMEZONE);
 
-    if (!$this->isAllowedAttendanceDate($now)) {
+    $attendance->loadMissing('ojt.office');
+    $office = $attendance->ojt?->office;
+
+    if (!$this->isAttendanceDateAvailable($now, $office)) {
       throw ValidationException::withMessages([
         'attendance' => ['Attendance logging is not allowed on this date. Please contact an administrator if this is unexpected.'],
       ]);
@@ -34,9 +38,7 @@ class TimeService {
     $onePm         = Carbon::today(self::TIMEZONE)->setTime(13, 0, 0);
 
     // Resolve office schedule (always eager-loaded via Attendance::getWith)
-    $office = $attendance->relationLoaded('ojt') && $attendance->ojt?->relationLoaded('office')
-      ? $attendance->ojt?->office
-      : null;
+    $office = $attendance->ojt?->office;
 
     // Earliest allowed check-in: office morning_in if set, otherwise 07:30
     $earliestMorningIn = ($office?->morning_in)
@@ -78,15 +80,18 @@ class TimeService {
         }
 
         $attendance->morning_in = $timeString;
+
         if ($isVerified) {
           $attendance->morning_in_verified = true;
         }
+
         return $attendance;
       }
 
       if (!$attendance->morning_out) {
         // Enforce 1-minute gap from morning_in
         $morningInTime = Carbon::parse($attendance->morning_in, self::TIMEZONE);
+
         if ($now->lessThan($morningInTime->copy()->addMinute())) {
           throw ValidationException::withMessages([
             'morningOut' => ['Morning check-out must be at least 1 minute after morning check-in.'],
@@ -119,6 +124,7 @@ class TimeService {
     if (!$attendance->afternoon_out) {
       // Enforce 1-minute gap from afternoon_in
       $afternoonInTime = Carbon::parse($attendance->afternoon_in, self::TIMEZONE);
+
       if ($now->lessThan($afternoonInTime->copy()->addMinute())) {
         throw ValidationException::withMessages([
           'afternoonOut' => ['Afternoon check-out must be at least 1 minute after afternoon check-in.'],
@@ -126,9 +132,11 @@ class TimeService {
       }
 
       $attendance->afternoon_out = $timeString;
+
       if ($isVerified) {
         $attendance->afternoon_out_verified = true;
       }
+
       return $attendance;
     }
 
@@ -137,22 +145,27 @@ class TimeService {
     ]);
   }
 
-  /** Return whether the administrator has enabled attendance for this date. */
-  public function isAllowedAttendanceDate(Carbon|string $date): bool {
+  /** Return whether attendance is available on this date. */
+  public function isAttendanceDateAvailable(Carbon|string $date, ?Office $office = null): bool {
     $date = $date instanceof Carbon
       ? $date->copy()->setTimezone(self::TIMEZONE)
       : Carbon::parse($date, self::TIMEZONE);
 
-    if ($date->isWeekend()) {
+    if ($office && $date->isSaturday() && !$office->allow_saturday_attendance) {
+      return false;
+    }
+
+    if ($office && $date->isSunday() && !$office->allow_sunday_attendance) {
       return false;
     }
 
     $rawDates = Setting::query()
-      ->where('setting_key', 'allowed_attendance_dates')
+      ->where('setting_key', 'disabled_attendance_dates')
       ->value('setting_value');
-    $allowedDates = json_decode((string) $rawDates, true);
 
-    return is_array($allowedDates) && in_array($date->toDateString(), $allowedDates, true);
+    $disabledDates = json_decode((string) $rawDates, true);
+
+    return !is_array($disabledDates) || !in_array($date->toDateString(), $disabledDates, true);
   }
 
   /**
@@ -193,5 +206,4 @@ class TimeService {
 
     return round($morningHours + $afternoonHours, 2);
   }
-
 }

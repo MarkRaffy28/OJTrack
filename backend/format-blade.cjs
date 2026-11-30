@@ -45,7 +45,10 @@ const OPEN_TAG = new RegExp(
 );
 
 // Opening tag that ends its line, or is immediately followed by its own close tag
-const LINE_END_TAG = new RegExp(`${OPEN_TAG.source}(?=[ \\t]*$|<\\/\\2\\s*>[ \\t]*$)`, "gm");
+const LINE_END_TAG = new RegExp(
+  `${OPEN_TAG.source}(?=[ \\t]*$|<\\/\\2\\s*>[ \\t]*$)`,
+  "gm",
+);
 
 // Open tag ending its line, then a content line that also ends with the matching close tag
 const TRAILING_CLOSE = new RegExp(
@@ -81,31 +84,98 @@ const PRINT_WIDTH = 80;
 const MAX_INLINE_ATTRS = 2;
 
 const VOID_TAGS = new Set([
-  "area", "base", "br", "col", "embed", "hr", "img", "input",
-  "link", "meta", "param", "source", "track", "wbr",
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
 ]);
 
 // Block directives that open a level (their @end* pair closes it)
 const BLOCK_OPEN = new Set([
-  "if", "unless", "isset", "foreach", "forelse", "for", "while", "switch",
-  "auth", "guest", "can", "cannot", "canany", "error", "once", "push",
-  "pushOnce", "pushIf", "prepend", "prependOnce", "component", "env",
-  "production", "session", "fragment", "hasSection", "sectionMissing",
-  "section", "empty", "slot", "teleport",
+  "if",
+  "unless",
+  "isset",
+  "foreach",
+  "forelse",
+  "for",
+  "while",
+  "switch",
+  "auth",
+  "guest",
+  "can",
+  "cannot",
+  "canany",
+  "error",
+  "once",
+  "push",
+  "pushOnce",
+  "pushIf",
+  "prepend",
+  "prependOnce",
+  "component",
+  "env",
+  "production",
+  "session",
+  "fragment",
+  "hasSection",
+  "sectionMissing",
+  "section",
+  "empty",
+  "slot",
+  "teleport",
 ]);
 
 const BLOCK_CLOSE = new Set([
-  "endif", "endunless", "endisset", "endforeach", "endforelse", "endfor",
-  "endwhile", "endswitch", "endauth", "endguest", "endcan", "endcannot",
-  "endcanany", "enderror", "endonce", "endpush", "endPushOnce", "endPushIf",
-  "endprepend", "endPrependOnce", "endcomponent", "endenv", "endproduction",
-  "endsession", "endfragment", "endhasSection", "endsectionMissing",
-  "endsection", "endempty", "endslot", "endteleport",
-  "show", "stop", "append", "overwrite",
+  "endif",
+  "endunless",
+  "endisset",
+  "endforeach",
+  "endforelse",
+  "endfor",
+  "endwhile",
+  "endswitch",
+  "endauth",
+  "endguest",
+  "endcan",
+  "endcannot",
+  "endcanany",
+  "enderror",
+  "endonce",
+  "endpush",
+  "endPushOnce",
+  "endPushIf",
+  "endprepend",
+  "endPrependOnce",
+  "endcomponent",
+  "endenv",
+  "endproduction",
+  "endsession",
+  "endfragment",
+  "endhasSection",
+  "endsectionMissing",
+  "endsection",
+  "endempty",
+  "endslot",
+  "endteleport",
+  "show",
+  "stop",
+  "append",
+  "overwrite",
 ]);
 
 // Directives that close and reopen a level (@else, @elseif, ...)
-const BLOCK_MIDDLE = new Set(["else", "elseif", "case", "default"]);
+// @case and @default are handled separately (see "case" events and switchStack)
+const BLOCK_MIDDLE = new Set(["else", "elseif"]);
 
 const TOKEN = new RegExp(
   String.raw`<\/([a-zA-Z][\w:.-]*)\s*>|<([a-zA-Z][\w:.-]*)((?:\s+${ATTR})*)\s*(\/?)>|(?<![\w@])@(\w+)`,
@@ -178,11 +248,13 @@ function parenDelta(text) {
   return delta;
 }
 
-// Finds open / close / middle events on one trimmed line.
+// Finds open / close / middle / case events on one trimmed line.
 // events.continuation is set when a directive's "(" is not closed on this line.
 function lineEvents(line) {
   // Mask echoes so "<" or ">" inside {{ }} is ignored
-  const text = line.replace(/\{\{[\s\S]*?\}\}|\{!![\s\S]*?!!\}/g, (m) => "\u0001".repeat(m.length));
+  const text = line.replace(/\{\{[\s\S]*?\}\}|\{!![\s\S]*?!!\}/g, (m) =>
+    "\u0001".repeat(m.length),
+  );
   const events = [];
   events.continuation = 0;
   TOKEN.lastIndex = 0;
@@ -199,7 +271,8 @@ function lineEvents(line) {
     } else {
       const name = match[5];
       const argsEnd = findArgsEnd(text, TOKEN.lastIndex);
-      let args = argsEnd === -1 ? "" : text.slice(text.indexOf("(", TOKEN.lastIndex), argsEnd);
+      let args =
+        argsEnd === -1 ? "" : text.slice(text.indexOf("(", TOKEN.lastIndex), argsEnd);
       let end = argsEnd === -1 ? TOKEN.lastIndex : argsEnd;
       const opened = /^[ \t]*\(/.exec(text.slice(TOKEN.lastIndex));
       let type = null;
@@ -219,7 +292,9 @@ function lineEvents(line) {
       else if (BLOCK_OPEN.has(name)) type = "open";
 
       if (name === "empty" && !args) type = "middle";
-      if (type) events.push({ type, start, end });
+      if (name === "case" || name === "default") type = "case";
+
+      if (type) events.push({ type, name, start, end });
       if (argsEnd !== -1) TOKEN.lastIndex = argsEnd;
       else if (events.continuation > 0) TOKEN.lastIndex = text.length;
     }
@@ -274,6 +349,8 @@ const leadingSpaces = (text) => text.match(/^[ \t]*/)[0].length;
 
 function reindent(code, measure) {
   let depth = 0;
+  // Case-level depth of each open @switch (one level inside the @switch line)
+  const switchStack = [];
   const lines = code.split("\n");
   const out = [];
 
@@ -285,6 +362,34 @@ function reindent(code, measure) {
     }
 
     const events = lineEvents(line);
+
+    const first = events[0];
+    const atStart = first && line.slice(0, first.start).trim() === "";
+
+    // @case / @default: one level inside @switch, body one level deeper
+    if (switchStack.length && atStart && first.type === "case") {
+      const base = switchStack[switchStack.length - 1];
+      out.push(INDENT.repeat(base) + line);
+      depth = base + 1;
+      continue;
+    }
+
+    // @endswitch: back to the level of @switch
+    if (switchStack.length && atStart && first.name === "endswitch") {
+      const base = switchStack.pop();
+      out.push(INDENT.repeat(base - 1) + line);
+      depth = base - 1;
+      continue;
+    }
+
+    // @break at body level; lines after it (comments, next @case) return to case level
+    if (switchStack.length && /^@break\b/.test(line)) {
+      const base = switchStack[switchStack.length - 1];
+      out.push(INDENT.repeat(depth) + line);
+      if (depth === base + 1) depth = base;
+      continue;
+    }
+
     let cursor = 0;
     let leading = 0;
     for (const event of events) {
@@ -302,6 +407,11 @@ function reindent(code, measure) {
 
     const printDepth = Math.max(depth - leading, 0);
     depth = Math.max(depth + net, 0);
+
+    for (const event of events) {
+      if (event.type === "open" && event.name === "switch") switchStack.push(depth);
+    }
+
     const indent = INDENT.repeat(printDepth);
     out.push(wrapInlineElement(indent, line, measure) ?? indent + line);
 
@@ -320,7 +430,10 @@ function reindent(code, measure) {
       for (const raw of block) {
         out.push(
           raw.trim()
-            ? indent + INDENT + " ".repeat(Math.max(leadingSpaces(raw) - min, 0)) + raw.trim()
+            ? indent +
+                INDENT +
+                " ".repeat(Math.max(leadingSpaces(raw) - min, 0)) +
+                raw.trim()
             : "",
         );
       }

@@ -25,7 +25,7 @@ class DatabaseSeeder extends Seeder {
       'required_hours' => '600',
       'start_date' => '2026-09-01',
       'end_date' => '2027-05-31',
-      'allowed_attendance_dates' => '[]',
+      'disabled_attendance_dates' => '[]',
       'evaluation_open' => 'true',
       'evaluation_trigger_days' => '7',
       'backup_interval' => 'disabled',

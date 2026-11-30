@@ -54,14 +54,16 @@ class AttendanceController extends Controller {
    */
   public function today(Request $request): JsonResponse {
     $now = Carbon::now(TimeService::TIMEZONE);
-    if (!$this->timeService->isAllowedAttendanceDate($now)) {
+
+    $user = $request->user();
+    $ojt = $this->getOngoingOjt($user);
+    $ojt->load('office');
+
+    if (!$this->timeService->isAttendanceDateAvailable($now, $ojt->office)) {
       return response()->json([
         'message' => 'Attendance is not available on this date.',
       ], 400);
     }
-
-    $user = $request->user();
-    $ojt = $this->getOngoingOjt($user);
 
     $today = $now->toDateString();
 

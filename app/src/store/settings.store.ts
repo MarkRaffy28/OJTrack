@@ -74,15 +74,17 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   },
 
   hydrate: async () => {
-    const [mode, storedApiUrl] = await Promise.all([
+    const [mode, storedApiUrl, hasSeenOnboarding] = await Promise.all([
       SettingsStorage.getThemeMode(),
       SettingsStorage.getApiUrl(),
+      SettingsStorage.getHasSeenOnboarding(),
     ]);
 
     set({
       mode,
       theme: createTheme(resolveMode(mode)),
       apiUrl: storedApiUrl ?? DEFAULT_API_URL,
+      hasSeenOnboarding,
     });
   },
 

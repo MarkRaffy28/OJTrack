@@ -12,4 +12,6 @@ enum OfficeField: string {
   case AFTERNOON_IN = 'afternoon_in';
   case AFTERNOON_OUT = 'afternoon_out';
   case OVERTIME_CUTOFF = 'overtime_cutoff';
+  case ALLOW_SATURDAY_ATTENDANCE = 'allow_saturday_attendance';
+  case ALLOW_SUNDAY_ATTENDANCE = 'allow_sunday_attendance';
 }
