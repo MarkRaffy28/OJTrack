@@ -1,7 +1,7 @@
 import { api } from "@/api";
 import { Chip } from "@/components/ui/Chip";
-import { EmptyPlaceholder } from "@/components/ui/EmptyPlaceholder";
 import { SafeView } from "@/components/ui/SafeView";
+import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { OJT, OJTStatus } from "@/schemas/ojt.schema";
 import { capitalize } from "@/utils/string.util";
@@ -169,7 +169,7 @@ export default function TraineesScreen() {
           </View>
         ) : isError ? (
           <View style={styles.centeredFill}>
-            <EmptyPlaceholder
+            <StatusPlaceholder
               title="Failed to load trainees"
               description="Please pull down to refresh."
             />
@@ -182,10 +182,17 @@ export default function TraineesScreen() {
             contentContainerStyle={
               filteredOJTs.length === 0 ? styles.emptyList : styles.listContent
             }
-            refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refetch} />}
+            refreshControl={
+              <RefreshControl
+                refreshing={isLoading}
+                onRefresh={() => {
+                  void refetch();
+                }}
+              />
+            }
             ListEmptyComponent={
               <View style={styles.centeredFill}>
-                <EmptyPlaceholder
+                <StatusPlaceholder
                   title="No trainees found"
                   description="No trainees match the selected filters."
                 />

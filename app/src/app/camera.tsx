@@ -1,18 +1,21 @@
 import { useCallback, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { Redirect, router } from "expo-router";
+import { Redirect } from "expo-router";
 import { IconButton, Portal, Surface } from "react-native-paper";
 
 import { Dialog } from "@/components/ui/Dialog";
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useCamera } from "@/hooks/useCamera";
+import { useRouterBack } from "@/hooks/useRouterBack";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useSetCameraImage } from "@/store/camera.store";
 import { useTheme } from "@/store/settings.store";
 
 export default function CameraScreen() {
-  if (!router.canGoBack()) {
+  const { canGoBack, goBack } = useRouterBack();
+
+  if (!canGoBack()) {
     return <Redirect href="(tabs)/home" />;
   }
 
@@ -32,13 +35,13 @@ export default function CameraScreen() {
 
     if (image) {
       setImage(image);
-      router.back();
+      goBack("/(tabs)/home");
     }
   }, [takePhoto, setImage]);
 
   const handleCancel = useCallback(() => {
-    router.back();
-  }, []);
+    goBack("/(tabs)/home");
+  }, [goBack]);
 
   if (!permission) {
     return (

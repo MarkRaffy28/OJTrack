@@ -7,6 +7,7 @@ import { IconButton, Portal, Surface, Text } from "react-native-paper";
 import { Dialog } from "@/components/ui/Dialog";
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
+import { useRouterBack } from "@/hooks/useRouterBack";
 import { useTheme } from "@/store/settings.store";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api";
@@ -18,6 +19,8 @@ export default function QRScannerScreen() {
   const isDesktop = useIsDesktop();
   const queryClient = useQueryClient();
   const showSnackbar = useShowSnackbar();
+
+  const { goBack } = useRouterBack();
 
   const [permission, requestPermission] = useCameraPermissions();
   const [scanning, setScanning] = useState(true);
@@ -46,7 +49,7 @@ export default function QRScannerScreen() {
       try {
         await qrAttendanceMutation.mutateAsync(data);
         showSnackbar("Attendance logged successfully!");
-        router.back();
+        goBack("/(tabs)/qr");
       } catch (error) {
         showSnackbar(getApiErrorMessage(error), "error");
 
@@ -59,7 +62,7 @@ export default function QRScannerScreen() {
   );
 
   const handleCancel = useCallback(() => {
-    router.back();
+    goBack("/(tabs)/qr");
   }, []);
 
   if (!router.canGoBack()) {

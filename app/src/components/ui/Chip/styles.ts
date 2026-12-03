@@ -64,9 +64,7 @@ export const useChipStyles = ({
       ? theme.colors.surfaceDisabled
       : toneColors.accent;
 
-  const textColor = disabled
-    ? theme.colors.onSurfaceDisabled
-    : toneColors.onContainer;
+  const textColor = disabled ? theme.colors.onSurfaceDisabled : toneColors.onContainer;
 
   const contentOpacity = disabled ? DISABLED_OPACITY : 1;
 
@@ -75,7 +73,7 @@ export const useChipStyles = ({
       flexDirection: "row",
       alignItems: "center",
       alignSelf: "flex-start",
-      flexShrink: 0,
+      flexShrink: 1,
       gap: 6,
       minHeight: size === "small" ? 24 : 32,
       paddingHorizontal: size === "small" ? 8 : 12,
@@ -88,6 +86,7 @@ export const useChipStyles = ({
     },
 
     text: {
+      flexShrink: 1,
       color: textColor,
       opacity: contentOpacity,
     },

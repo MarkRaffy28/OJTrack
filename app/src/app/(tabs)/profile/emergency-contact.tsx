@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { RefreshControl, ScrollView } from "react-native";
-import { router } from "expo-router";
 import { Appbar, Tooltip } from "react-native-paper";
 import { useMutation } from "@tanstack/react-query";
 
@@ -11,6 +10,7 @@ import { EmergencyContactFields } from "@/components/fields/EmergencyContactFiel
 import { SafeView } from "@/components/ui/SafeView";
 import { useAppForm } from "@/form/hook";
 import { useRefreshUser } from "@/hooks/useRefreshUser";
+import { useRouterBack } from "@/hooks/useRouterBack";
 import { UpdateEmergencyContactRequestSchema } from "@/schemas/user.schema";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
@@ -18,6 +18,7 @@ import { getApiErrorMessage } from "@/utils/api.util";
 
 export default function EmergencyContactScreen() {
   const showSnackbar = useShowSnackbar();
+  const { goBack } = useRouterBack();
 
   const user = useAuthUser();
   const updateUser = useUpdateUser();
@@ -87,7 +88,7 @@ export default function EmergencyContactScreen() {
     <SafeView>
       <form.AppForm>
         <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => router.back()} />
+          <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
           <Appbar.Content title="Emergency Contact" />
 
           {isEditing ? (

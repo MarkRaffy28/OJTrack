@@ -1,7 +1,7 @@
 import { api } from "@/api";
 import { Chip } from "@/components/ui/Chip";
-import { EmptyPlaceholder } from "@/components/ui/EmptyPlaceholder";
 import { SafeView } from "@/components/ui/SafeView";
+import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { useAnimatedFAB } from "@/hooks/ui/useAnimatedFAB";
 import { Report, ReportType, ReportTypeSchema } from "@/schemas/report.schema";
@@ -231,7 +231,7 @@ export default function ReportsScreen() {
           </View>
         ) : isError ? (
           <View style={styles.centeredFill}>
-            <EmptyPlaceholder
+            <StatusPlaceholder
               title="Failed to fetch reports"
               description="Please try again later."
             />
@@ -252,7 +252,7 @@ export default function ReportsScreen() {
             onRefresh={refresh}
             ListEmptyComponent={
               <View style={styles.centeredFill}>
-                <EmptyPlaceholder
+                <StatusPlaceholder
                   title="No reports found"
                   description={
                     selectedFilter === "all"

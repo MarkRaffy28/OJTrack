@@ -1,5 +1,10 @@
 import { useRef } from "react";
-import { StyleSheet, View, TextInput as RNTextInput } from "react-native";
+import {
+  StyleSheet,
+  View,
+  TextInput as RNTextInput,
+  type TextInputInstance,
+} from "react-native";
 import { HelperText, Text } from "react-native-paper";
 
 import { useFieldContext } from "@/form/context";
@@ -13,7 +18,7 @@ interface Props {
 export function FormOTPField({ mode = "edit", onComplete }: Props) {
   const field = useFieldContext();
   const theme = useTheme();
-  const inputRefs = useRef<(RNTextInput | null)[]>([]);
+  const inputRefs = useRef<(TextInputInstance | null)[]>([]);
 
   if (!field) {
     throw new Error("useFieldContext must be used within a Form");

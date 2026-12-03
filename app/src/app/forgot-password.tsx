@@ -20,6 +20,7 @@ import { SafeView } from "@/components/ui/SafeView";
 
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useAppForm } from "@/form/hook";
+import { useRouterBack } from "@/hooks/useRouterBack";
 import {
   ForgotPasswordRequest,
   ForgotPasswordRequestSchema,
@@ -50,8 +51,10 @@ export default function ForgotPasswordScreen() {
 
   const showSnackbar = useShowSnackbar();
   const user = useAuthUser();
-
+  
   const hasSentOnOpen = useRef(false);
+
+  const { goBack } = useRouterBack();
 
   const [email, setEmail] = useState<string>(user?.email ?? "");
   const [step, setStep] = useState<number>(user ? 1 : 0);
@@ -159,7 +162,7 @@ export default function ForgotPasswordScreen() {
 
   const backButton = (
     <Pressable
-      onPress={() => router.back()}
+      onPress={() => goBack("/(auth)/login")}
       style={styles.backButtonWrap}
       accessibilityRole="button"
       accessibilityLabel="Go back"

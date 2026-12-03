@@ -3,12 +3,18 @@
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
-use App\Http\Controllers\Api\EmailVerificationController;
 use App\Http\Controllers\Api\EvaluationController;
 use App\Http\Controllers\Api\OjtController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReportController;
 use Illuminate\Support\Facades\Route;
+
+// App version
+Route::get('/app/version', function () {
+  return response()->json(
+    config('app_version')
+  );
+});
 
 // Authentication
 Route::prefix('auth')->group(function () {

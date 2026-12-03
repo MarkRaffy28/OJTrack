@@ -48,7 +48,7 @@
     [$verifiedAttendanceCount ?? "0", "Verified Attendance Records"],
     [$averageProgressPercent ?? "0%", "Average OJT Progress"],
     [$officeCount ?? "0", "Partner Offices"],
-    [$completedStudentOjtsCount ?? "0", "Completed OJT Student"],
+    [$completedStudentOjtsCount ?? "0", "Completed OJT Students"],
   ];
 
   // [title, short, long, icon, points]
@@ -205,7 +205,7 @@
       animation-delay: 1.5s;
     }
 
-    .float-y-late-1: {
+    .float-y-late-1 {
       animation-delay: 3s;
     }
 
@@ -267,7 +267,7 @@
     {{-- ===================== NAVBAR ===================== --}}
     <header
       id="site-header"
-      class="data-[scrolled=true]:bg-surface/80 data-[scrolled=true]:shadow-primary-900/5 fixed inset-x-0 top-0 z-40 transition-all duration-300 data-[scrolled=true]:shadow-md data-[scrolled=true]:backdrop-blur-lg"
+      class="data-[scrolled=true]:bg-surface/80 data-[scrolled=true]:shadow-primary-900/5 fixed inset-x-0 top-0 z-40 transition-all duration-300 data-[scrolled=true]:shadow-md data-[scrolled=true]:backdrop-blur-lg max-lg:data-[menu-open=true]:bg-surface/80 max-lg:data-[menu-open=true]:shadow-md max-lg:data-[menu-open=true]:shadow-primary-900/5 max-lg:data-[menu-open=true]:backdrop-blur-lg"
     >
       <nav
         class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-8"
@@ -318,12 +318,8 @@
             aria-expanded="false"
             aria-controls="mobile-menu"
           >
-            <span id="menu-icon-open" class="material-symbols-outlined material-symbols-lg" aria-hidden="true">
+            <span id="menu-icon" class="material-symbols-outlined material-symbols-lg transition duration-150 ease-out motion-reduce:transition-none" aria-hidden="true">
               menu
-            </span>
-
-            <span id="menu-icon-close" class="material-symbols-outlined material-symbols-lg hidden" aria-hidden="true">
-              close
             </span>
           </button>
         </div>
@@ -332,21 +328,30 @@
       {{-- Mobile menu --}}
       <div
         id="mobile-menu"
-        class="bg-surface/95 border-border hidden border-t px-6 py-4 shadow-lg backdrop-blur-lg lg:hidden"
+        data-open="false"
+        inert
+        class="group grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none data-[open=true]:grid-rows-[1fr] lg:hidden"
       >
-        <ul class="space-y-1 text-sm font-medium">
-          @foreach ($navLinks as [$id, $label])
-            <li>
-              <a
-                href="#{{ $id }}"
-                data-nav="{{ $id }}"
-                class="text-text-muted hover:bg-primary-50 hover:text-primary-600 aria-[current=true]:bg-primary-50 aria-[current=true]:text-primary-600 block rounded-lg px-3 py-2.5"
-              >
-                {{ $label }}
-              </a>
-            </li>
-          @endforeach
-        </ul>
+        <div class="overflow-hidden">
+          <div class="border-border border-t px-6 py-4">
+            <ul class="space-y-1 text-sm font-medium">
+              @foreach ($navLinks as $i => [$id, $label])
+                <li
+                  style="--d: {{ $i * 40 }}ms"
+                  class="translate-y-2 opacity-0 transition duration-300 motion-reduce:transition-none group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100 group-data-[open=true]:delay-(--d)"
+                >
+                  <a
+                    href="#{{ $id }}"
+                    data-nav="{{ $id }}"
+                    class="text-text-muted hover:bg-primary-50 hover:text-primary-600 aria-[current=true]:bg-primary-50 aria-[current=true]:text-primary-600 block rounded-lg px-3 py-2.5"
+                  >
+                    {{ $label }}
+                  </a>
+                </li>
+              @endforeach
+            </ul>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -420,31 +425,59 @@
             </a>
           </div>
 
-          <p class="text-text-muted mt-4 text-sm">
+          <p class=" text-text-muted mt-4 max-w-[50vw] text-sm sm:max-w-none">
             Android app for students and supervisors.
           </p>
         </div>
 
         {{-- Device images --}}
         <div class="relative mx-auto w-full max-w-xl pb-10 lg:max-w-none">
-          <div class="lg:pr-16">
-            <img
-              src="{{ asset('images/desktop.png') }}"
-              alt="OJTrack web dashboard on a desktop screen"
-              class="border-border shadow-primary-900/30 w-full rounded-2xl border shadow-2xl"
-              decoding="async"
-            />
+          <div class="pr-12 sm:pr-16 lg:pr-24">
+            <div class="shadow-primary-900/30 relative rounded-t-2xl bg-black p-1 pb-1.5 shadow-2xl sm:p-1.5 sm:pb-2">
+              <span
+                class="bg-text-muted absolute top-0.5 left-1/2 size-0.5 -translate-x-1/2 rounded-full"
+                aria-hidden="true"
+              ></span>
+
+              <img
+                src="{{ asset('images/desktop.png') }}"
+                alt="OJTrack web dashboard on a laptop screen"
+                class="block w-full rounded-t-md"
+                decoding="async"
+              />
+            </div>
+
+            <div
+              class="shadow-primary-900/30 relative -mx-3 h-3 rounded-b-2xl bg-black shadow-2xl sm:-mx-5"
+              aria-hidden="true"
+            >
+              <span class="bg-text-subtle absolute top-0 left-1/2 h-1 w-20 -translate-x-1/2 rounded-b-md"></span>
+            </div>
           </div>
 
-          <img
-            src="{{ asset('images/app.png') }}"
-            alt="OJTrack mobile app on a phone"
-            class="float-y shadow-primary-900/30 absolute -right-2 -bottom-2 w-36 rounded-4xl shadow-2xl sm:w-44"
-            decoding="async"
-          />
+          <div class="float-y shadow-primary-900/30 absolute -right-2 -bottom-2 w-32 rounded-3xl shadow-2xl sm:w-40">
+            <div class="relative rounded-3xl bg-black p-1.5">
+              <span
+                class="absolute top-3.5 left-1/2 z-10 size-2.5 -translate-x-1/2 rounded-full bg-black"
+                aria-hidden="true"
+              ></span>
+
+              <img
+                src="{{ asset('images/app.png') }}"
+                alt="OJTrack Android app on a phone"
+                class="block w-full rounded-2xl"
+                decoding="async"
+              />
+            </div>
+
+            <span
+              class="absolute top-20 -right-0.5 h-10 w-0.5 rounded-r bg-black"
+              aria-hidden="true"
+            ></span>
+          </div>
 
           {{-- Floating badges --}}
-          <div class="float-y float-y-late-1 bg-surface/90 border-border absolute top-4 -left-2 hidden items-center gap-3 rounded-2xl border px-4 py-3 shadow-xl backdrop-blur sm:flex lg:-left-8">
+          <div class="float-y float-y-late-1 bg-surface/90 border-border absolute -top-8 -left-2 hidden items-center gap-3 rounded-2xl border px-4 py-3 shadow-xl backdrop-blur sm:flex lg:-left-8">
             <span class="bg-success-50 text-success-600 flex rounded-xl p-2">
               <span class="material-symbols-outlined material-symbols-md" aria-hidden="true">
                 qr_code_scanner
@@ -524,7 +557,10 @@
         >
           @foreach ($stats as [$value, $label])
             <div class="text-center">
-              <dt class="from-primary-600 to-primary-400 bg-linear-to-r bg-clip-text text-5xl font-extrabold text-transparent">
+              <dt
+                data-count
+                class="from-primary-600 to-primary-400 bg-linear-to-r bg-clip-text text-5xl font-extrabold text-transparent tabular-nums"
+              >
                 {{ $value }}
               </dt>
 
@@ -842,13 +878,20 @@
             class="bg-surface border-border flex flex-col overflow-hidden rounded-3xl border shadow-sm"
           >
             <div class="from-primary-100 to-primary-50 bg-linear-to-br px-8 pt-8">
-              <img
-                src="{{ asset('images/desktop.png') }}"
-                alt="OJTrack web portal"
-                class="border-border w-full rounded-t-xl border border-b-0 shadow-xl"
-                loading="lazy"
-                decoding="async"
-              />
+              <div class="relative rounded-t-2xl bg-black p-1.5 pb-0 shadow-xl">
+                <span
+                  class="bg-text-muted absolute top-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full"
+                  aria-hidden="true"
+                ></span>
+
+                <img
+                  src="{{ asset('images/desktop.png') }}"
+                  alt="OJTrack web portal on a laptop screen"
+                  class="block w-full rounded-t-md"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
             </div>
             <div class="flex flex-1 flex-col p-8">
               <h3 class="text-xl font-semibold">Web portal</h3>
@@ -877,13 +920,20 @@
             class="bg-surface border-border flex flex-col overflow-hidden rounded-3xl border shadow-sm"
           >
             <div class="from-primary-100 to-primary-50 flex justify-center bg-linear-to-br px-8 pt-8">
-              <img
-                src="{{ asset('images/app.png') }}"
-                alt="OJTrack mobile app"
-                class="w-48 rounded-t-4xl shadow-xl"
-                loading="lazy"
-                decoding="async"
-              />
+              <div class="relative w-48 rounded-t-3xl bg-black p-1.5 pb-0 shadow-xl">
+                <span
+                  class="absolute top-3.5 left-1/2 z-10 size-2.5 -translate-x-1/2 rounded-full bg-black"
+                  aria-hidden="true"
+                ></span>
+
+                <img
+                  src="{{ asset('images/app.png') }}"
+                  alt="OJTrack Android app"
+                  class="block w-full rounded-t-2xl"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
             </div>
             <div class="flex flex-1 flex-col p-8">
               <h3 class="text-xl font-semibold">Android app</h3>
@@ -1219,14 +1269,28 @@
       const toggle = $('#menu-toggle');
       const menu = $('#mobile-menu');
 
-      const setMenu = (open) => {
-        menu.classList.toggle('hidden', !open);
-        toggle.setAttribute('aria-expanded', open);
-        $('#menu-icon-open').classList.toggle('hidden', open);
-        $('#menu-icon-close').classList.toggle('hidden', !open);
+      const icon = $('#menu-icon');
+      let iconTimer;
+
+      const setIcon = (name) => {
+        icon.classList.add('rotate-90', 'scale-50', 'opacity-0');
+        clearTimeout(iconTimer);
+        iconTimer = setTimeout(() => {
+          icon.textContent = name;
+          icon.classList.remove('rotate-90', 'scale-50', 'opacity-0');
+        }, 120);
       };
 
-      toggle.addEventListener('click', () => setMenu(menu.classList.contains('hidden')));
+      const setMenu = (open) => {
+        menu.dataset.open = open;
+        menu.inert = !open;
+        toggle.setAttribute('aria-expanded', open);
+        toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        header.dataset.menuOpen = open;
+        setIcon(open ? 'close' : 'menu');
+      };
+
+      toggle.addEventListener('click', () => setMenu(menu.dataset.open !== 'true'));
 
       $$('a', menu).forEach((a) => a.addEventListener('click', () => setMenu(false)));
 
@@ -1240,6 +1304,66 @@
           panels.forEach((p) => p.classList.toggle('hidden', p.dataset.panel !== tab.dataset.tab));
         }));
       });
+
+      /* ---------- Stats counter ---------- */
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const parse = (text) => {
+          const match = text.trim().match(/^([^\d-]*)(\d[\d,]*(?:\.\d+)?)(.*)$/);
+
+          if (!match) return null;
+
+          const [, prefix, number, suffix] = match;
+          const decimals = number.includes('.') ? number.split('.')[1].length : 0;
+
+          return {
+            prefix,
+            suffix,
+            decimals,
+            grouped: number.includes(','),
+            target: parseFloat(number.replace(/,/g, '')),
+          };
+        };
+
+        const format = (c, value) => c.prefix + value.toLocaleString('en-US', {
+          useGrouping: c.grouped,
+          minimumFractionDigits: c.decimals,
+          maximumFractionDigits: c.decimals,
+        }) + c.suffix;
+
+        const run = (el, c) => {
+          const duration = 1600;
+          const start = performance.now();
+
+          const tick = (now) => {
+            const t = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - t, 3);
+
+            el.textContent = format(c, c.target * eased);
+
+            if (t < 1) requestAnimationFrame(tick);
+          };
+
+          requestAnimationFrame(tick);
+        };
+
+        const counter = new IntersectionObserver((entries, observer) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            run(entry.target, entry.target._count);
+            observer.unobserve(entry.target);
+          });
+        }, { threshold: 0.6 });
+
+        $$('[data-count]').forEach((el) => {
+          const c = parse(el.textContent);
+
+          if (!c || c.target === 0) return;
+
+          el._count = c;
+          el.textContent = format(c, 0);
+          counter.observe(el);
+        });
+      }
 
       /* ---------- Scroll reveal ---------- */
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {

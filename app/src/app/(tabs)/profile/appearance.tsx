@@ -1,13 +1,14 @@
 import { ScrollView } from "react-native";
-import { router } from "expo-router";
 import { Appbar, List, Switch, Tooltip } from "react-native-paper";
 
 import { AppView } from "@/components/ui/AppView";
 import { SafeView } from "@/components/ui/SafeView";
+import { useRouterBack } from "@/hooks/useRouterBack";
 import { useMode, useResetTheme, useSetMode } from "@/store/settings.store";
 
 export default function AppearanceScreen() {
   const mode = useMode();
+  const { goBack } = useRouterBack();
 
   const setMode = useSetMode();
   const resetTheme = useResetTheme();
@@ -15,7 +16,7 @@ export default function AppearanceScreen() {
   return (
     <SafeView>
       <Appbar.Header statusBarHeight={0}>
-        <Appbar.BackAction onPress={() => router.back()} />
+        <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
         <Appbar.Content title="Appearance" />
 
         <Tooltip title="Reset Theme">

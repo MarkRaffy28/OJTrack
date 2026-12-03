@@ -1,11 +1,12 @@
 import { api } from "@/api";
-import { EmptyPlaceholder } from "@/components/ui/EmptyPlaceholder";
 import { SafeView } from "@/components/ui/SafeView";
+import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { EvaluationInput } from "@/api/evaluation.api";
 import { getApiErrorMessage } from "@/utils/api.util";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
+import { useRouterBack } from "@/hooks/useRouterBack";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import {
@@ -23,6 +24,7 @@ import { AppKeyboardAvoidingView } from "@/components/ui/AppKeyboardAvoidingView
 import { useShowSnackbar } from "@/store/snackbar.store";
 
 export default function EvaluationScreen() {
+  const { goBack } = useRouterBack();
   const { id } = useLocalSearchParams<{ id: string }>();
   const ojtId = Number(id);
   const theme = useTheme();
@@ -71,7 +73,7 @@ export default function EvaluationScreen() {
       snackbar(
         submit ? "Evaluation submitted successfully" : "Evaluation saved as draft",
       );
-      if (submit) router.back();
+      if (submit) goBack("/(tabs)/evaluations");
     },
     onError: (error) => snackbar(getApiErrorMessage(error), "error"),
   });
@@ -96,10 +98,10 @@ export default function EvaluationScreen() {
     return (
       <SafeView style={{ backgroundColor: theme.colors.background }}>
         <Appbar.Header statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => router.back()} />
+          <Appbar.BackAction onPress={() => goBack("/(tabs)/evaluations")} />
           <Appbar.Content title="Evaluation" />
         </Appbar.Header>
-        <EmptyPlaceholder
+        <StatusPlaceholder
           title="Evaluation unavailable"
           description="The evaluation record could not be loaded."
         />
@@ -109,10 +111,10 @@ export default function EvaluationScreen() {
     return (
       <SafeView style={{ backgroundColor: theme.colors.background }}>
         <Appbar.Header statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => router.back()} />
+          <Appbar.BackAction onPress={() => goBack("/(tabs)/evaluations")} />
           <Appbar.Content title="Evaluation" />
         </Appbar.Header>
-        <EmptyPlaceholder
+        <StatusPlaceholder
           title="Evaluation not open"
           description={`Evaluation opens ${data.triggerDays} day(s) before the OJT end date. An administrator may also open it manually.`}
         />
@@ -124,7 +126,7 @@ export default function EvaluationScreen() {
     <SafeView style={{ backgroundColor: theme.colors.background }}>
       <View style={styles.wrapper}>
         <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => router.back()} />
+          <Appbar.BackAction onPress={() => goBack("/(tabs)/evaluations")} />
           <Appbar.Content title="Evaluate Trainee" />
         </Appbar.Header>
         <AppKeyboardAvoidingView>

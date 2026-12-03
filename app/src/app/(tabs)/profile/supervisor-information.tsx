@@ -1,19 +1,21 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect } from "react";
 import { RefreshControl, ScrollView } from "react-native";
-import { router } from "expo-router";
-import { Appbar, Card, Text, ActivityIndicator } from "react-native-paper";
+import { Appbar, Card, Text } from "react-native-paper";
 
 import { AppView } from "@/components/ui/AppView";
 import { SupervisorFields } from "@/components/fields/SupervisorFields";
 import { OfficeFields } from "@/components/fields/OfficeFields";
 import { SafeView } from "@/components/ui/SafeView";
 import { useAppForm } from "@/form/hook";
+import { useRouterBack } from "@/hooks/useRouterBack";
 import { useAuthUser } from "@/store/auth.store";
 import { useRefreshUser } from "@/hooks/useRefreshUser";
 import { SupervisorUser } from "@/schemas/user.schema";
 
 export default function SupervisorInformationScreen() {
   const user = useAuthUser() as SupervisorUser | null;
+  
+  const { goBack } = useRouterBack();
   const { refreshing, refreshUser } = useRefreshUser();
 
   const supervisorDetail = user?.supervisorDetail;
@@ -64,7 +66,7 @@ export default function SupervisorInformationScreen() {
   return (
     <SafeView>
       <Appbar.Header elevated statusBarHeight={0}>
-        <Appbar.BackAction onPress={() => router.back()} />
+        <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
         <Appbar.Content title="Supervisor Information" />
       </Appbar.Header>
 

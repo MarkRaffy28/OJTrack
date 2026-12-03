@@ -1,10 +1,13 @@
 import { StyleSheet, TextStyle, ViewStyle } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/store/settings.store";
+import { SnackbarPosition } from ".";
 
 type SnackbarType = "success" | "error" | "warning" | "info";
 
 export const useSnackbarStyles = () => {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
 
   const colorMap = {
     success: {
@@ -40,6 +43,11 @@ export const useSnackbarStyles = () => {
   return {
     innerContainer: styles.innerContainer,
 
+    wrapper: (position: SnackbarPosition): ViewStyle =>
+      position === "top"
+        ? { top: insets.top, bottom: undefined }
+        : { bottom: insets.bottom, top: undefined },
+
     container: (type: SnackbarType): ViewStyle => ({
       backgroundColor: colorMap[type].background,
     }),
@@ -50,6 +58,12 @@ export const useSnackbarStyles = () => {
     }),
 
     iconColor: (type: SnackbarType): string => colorMap[type].text,
+
+    snackbarTheme: (type: SnackbarType) => ({
+      colors: {
+        inverseOnSurface: colorMap[type].text,
+      },
+    }),
 
     children: (type: SnackbarType): TextStyle => ({
       color: colorMap[type].text,

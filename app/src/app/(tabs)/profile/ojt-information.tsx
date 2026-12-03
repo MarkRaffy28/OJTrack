@@ -1,22 +1,37 @@
-import { useState, useCallback, useEffect } from "react";
-import { RefreshControl, ScrollView } from "react-native";
-import { router } from "expo-router";
-import { Appbar, Text, Card, ActivityIndicator } from "react-native-paper";
+import { useEffect } from "react";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import {
+  Appbar,
+  Avatar,
+  Text,
+  Card,
+  ActivityIndicator,
+  Icon,
+} from "react-native-paper";
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/api";
 import { AppView } from "@/components/ui/AppView";
-import { Dialog } from "@/components/ui/Dialog";
 import { OJTDetailFields } from "@/components/fields/OJTDetailFields";
 import { SupervisorFields } from "@/components/fields/SupervisorFields";
 import { OfficeFields } from "@/components/fields/OfficeFields";
+import { RefreshButton } from "@/components/ui/RefreshButton";
 import { SafeView } from "@/components/ui/SafeView";
+import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
+
+import { ICON_SIZES } from "@/constants/icons.constants";
+import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { useAppForm } from "@/form/hook";
+import { useRefresh } from "@/hooks/useRefresh";
+import { useRouterBack } from "@/hooks/useRouterBack";
 import { OJT } from "@/schemas/ojt.schema";
+import { useTheme } from "@/store/settings.store";
 import { getApiErrorMessage } from "@/utils/api.util";
-import { EmptyPlaceholder } from "@/components/ui/EmptyPlaceholder";
 
 export default function OJTInformationScreen() {
+  const theme = useTheme();
+  const { goBack } = useRouterBack();
+
   const {
     data: ojt,
     isLoading,
@@ -32,13 +47,11 @@ export default function OJTInformationScreen() {
     staleTime: 1000 * 60 * 5,
   });
 
-  const [refreshing, setRefreshing] = useState(false);
-
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await refetch();
-    setRefreshing(false);
-  }, [refetch]);
+  const { refreshing, refresh } = useRefresh({
+    onRefresh: async () => {
+      await refetch();
+    },
+  });
 
   const ojtForm = useAppForm({
     defaultValues: {
@@ -106,28 +119,39 @@ export default function OJTInformationScreen() {
     });
   }, [ojt, ojtForm, officeForm, supervisorForm]);
 
+  const sectionIcon = (icon: string) => () => (
+    <Avatar.Icon
+      icon={icon}
+      size={ICON_SIZES["2xl"]}
+      color={theme.colors.onPrimaryContainer}
+      style={{ backgroundColor: theme.colors.primaryContainer }}
+    />
+  );
+
   if (isError) {
     return (
       <SafeView>
         <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => router.back()} />
+          <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
           <Appbar.Content title="OJT Information" />
+
+          <RefreshButton refreshing={refreshing} onPress={refresh} />
         </Appbar.Header>
 
         <ScrollView
+          contentContainerStyle={styles.scrollContent}
           refreshControl={
             <RefreshControl
               refreshing={refreshing || isRefetching}
-              onRefresh={onRefresh}
+              onRefresh={refresh}
             />
           }
         >
-          <AppView>
-            <EmptyPlaceholder
-              title="Failed to fetch OJT information"
-              description={getApiErrorMessage(error)}
-            />
-          </AppView>
+          <StatusPlaceholder
+            type="error"
+            title="Failed to fetch OJT Information"
+            description={getApiErrorMessage(error)}
+          />
         </ScrollView>
       </SafeView>
     );
@@ -136,69 +160,127 @@ export default function OJTInformationScreen() {
   return (
     <SafeView>
       <Appbar.Header elevated statusBarHeight={0}>
-        <Appbar.BackAction onPress={() => router.back()} />
+        <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
         <Appbar.Content title="OJT Information" />
       </Appbar.Header>
 
       <ScrollView
+        contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing || isRefetching} onRefresh={onRefresh} />
+          <RefreshControl
+            refreshing={refreshing || isRefetching}
+            onRefresh={refresh}
+          />
         }
       >
         <AppView>
-          {isLoading ? (
-            <ActivityIndicator style={{ marginVertical: 32 }} />
-          ) : (
-            <>
-              {/* OJT Details Section */}
-              <Card style={{ marginBottom: 16 }}>
-                <Card.Title title="OJT Details" />
-                <Card.Content>
-                  <ojtForm.AppForm>
-                    <OJTDetailFields form={ojtForm} editable={false} />
-                  </ojtForm.AppForm>
-                </Card.Content>
-              </Card>
+          <View style={styles.content}>
+            {isLoading ? (
+              <ActivityIndicator style={styles.loader} />
+            ) : (
+              <>
+                {/* OJT Details Section */}
+                <Card style={styles.card}>
+                  <Card.Title
+                    title="OJT Details"
+                    left={sectionIcon("briefcase-outline")}
+                  />
+                  <Card.Content>
+                    <ojtForm.AppForm>
+                      <OJTDetailFields form={ojtForm} editable={false} />
+                    </ojtForm.AppForm>
+                  </Card.Content>
+                </Card>
 
-              {/* Office Details Section */}
-              <Card style={{ marginBottom: 16 }}>
-                <Card.Title title="Office Details" />
-                <Card.Content>
-                  {ojt?.office ? (
-                    <officeForm.AppForm>
-                      <OfficeFields form={officeForm} editable={false} />
-                    </officeForm.AppForm>
-                  ) : (
-                    <Text variant="bodyMedium" style={{ opacity: 0.7 }}>
-                      Not assigned yet
-                    </Text>
-                  )}
-                </Card.Content>
-              </Card>
+                {/* Office Details Section */}
+                <Card style={styles.card}>
+                  <Card.Title
+                    title="Office Details"
+                    left={sectionIcon("domain")}
+                  />
+                  <Card.Content>
+                    {ojt?.office ? (
+                      <officeForm.AppForm>
+                        <OfficeFields form={officeForm} editable={false} />
+                      </officeForm.AppForm>
+                    ) : (
+                      <StatusPlaceholder
+                        compact
+                        type="info"
+                        title="No Office Assigned"
+                        description="Your OJT does not have an assigned office yet."
+                      />
+                    )}
+                  </Card.Content>
+                </Card>
 
-              {/* Supervisor Details Section */}
-              <Card style={{ marginBottom: 16 }}>
-                <Card.Title title="Supervisor Details" />
-                <Card.Content>
-                  {ojt?.supervisor ? (
-                    <supervisorForm.AppForm>
-                      <SupervisorFields form={supervisorForm} editable={false} />
-                    </supervisorForm.AppForm>
-                  ) : (
-                    <Text variant="bodyMedium" style={{ opacity: 0.7 }}>
-                      Not assigned yet
-                    </Text>
-                  )}
-                </Card.Content>
-              </Card>
+                {/* Supervisor Details Section */}
+                <Card style={styles.card}>
+                  <Card.Title
+                    title="Supervisor Details"
+                    left={sectionIcon("account-tie-outline")}
+                  />
+                  <Card.Content>
+                    {ojt?.supervisor ? (
+                      <supervisorForm.AppForm>
+                        <SupervisorFields
+                          form={supervisorForm}
+                          editable={false}
+                        />
+                      </supervisorForm.AppForm>
+                    ) : (
+                      <StatusPlaceholder
+                        compact
+                        type="info"
+                        title="No Supervisor Assigned"
+                        description="Your OJT does not have an assigned supervisor yet."
+                      />
+                    )}
+                  </Card.Content>
+                </Card>
 
-              <Text style={{ textAlign: "center", marginVertical: 8, opacity: 0.7 }}>
-                Academic & OJT information are managed by the institution
-              </Text>
-            </>
-          )}
+                <View style={styles.footer}>
+                  <Icon
+                    source="information-outline"
+                    size={ICON_SIZES.sm}
+                    color={theme.colors.onSurfaceVariant}
+                  />
+                  <Text
+                    variant="bodySmall"
+                    style={{ color: theme.colors.onSurfaceVariant }}
+                  >
+                    Academic & OJT information are managed by the institution
+                  </Text>
+                </View>
+              </>
+            )}
+          </View>
         </AppView>
       </ScrollView>
     </SafeView>
   );
 }
+
+const styles = StyleSheet.create({
+  scrollContent: {
+    flexGrow: 1,
+  },
+  content: {
+    width: "100%",
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignSelf: "center",
+  },
+  loader: {
+    marginVertical: 32,
+  },
+  card: {
+    marginBottom: 16,
+  },
+  footer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginVertical: 8,
+  },
+});

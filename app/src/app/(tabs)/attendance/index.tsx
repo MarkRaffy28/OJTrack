@@ -1,7 +1,7 @@
 import { api } from "@/api";
 import { Chip } from "@/components/ui/Chip";
-import { EmptyPlaceholder } from "@/components/ui/EmptyPlaceholder";
 import { SafeView } from "@/components/ui/SafeView";
+import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { useRefresh } from "@/hooks/useRefresh";
 import { AttendanceHistoryItem } from "@/schemas/attendance.schema";
@@ -89,7 +89,7 @@ export default function AttendanceScreen() {
           </View>
         ) : isError ? (
           <View style={styles.centeredContainer}>
-            <EmptyPlaceholder
+            <StatusPlaceholder
               title="Failed to fetch attendance history"
               description="Please try again later."
             />
@@ -108,7 +108,7 @@ export default function AttendanceScreen() {
             onRefresh={refresh}
             ListEmptyComponent={
               <View style={styles.centeredContainer}>
-                <EmptyPlaceholder
+                <StatusPlaceholder
                   title="No attendance records found"
                   description="You haven't logged any attendance records yet."
                 />

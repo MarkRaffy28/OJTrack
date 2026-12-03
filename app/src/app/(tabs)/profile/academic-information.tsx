@@ -8,10 +8,12 @@ import { SafeView } from "@/components/ui/SafeView";
 import { StudentFields } from "@/components/fields/StudentFields";
 import { useAppForm } from "@/form/hook";
 import { useRefreshUser } from "@/hooks/useRefreshUser";
+import { useRouterBack } from "@/hooks/useRouterBack";
 import { useAuthUser } from "@/store/auth.store";
 
 export default function AcademicInformationScreen() {
   const user = useAuthUser();
+  const { goBack } = useRouterBack();
 
   const { refreshing, refreshUser } = useRefreshUser();
 
@@ -30,7 +32,7 @@ export default function AcademicInformationScreen() {
   return (
     <SafeView>
       <Appbar.Header elevated statusBarHeight={0}>
-        <Appbar.BackAction onPress={() => router.back()} />
+        <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
         <Appbar.Content title="Academic Information" />
       </Appbar.Header>
 

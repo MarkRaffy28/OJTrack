@@ -14,6 +14,11 @@ export interface ImageEditorResult {
 export interface ImageEditorProps {
   uri: string;
 
+  imageSize?: {
+    width: number;
+    height: number;
+  };
+
   cropSize?: number;
   outputSize?: number;
   compression?: number;
@@ -36,6 +41,7 @@ const DEFAULT_ZOOM_STEP = 0.05;
 
 export function ImageEditor({
   uri,
+  imageSize: providedImageSize,
 
   cropSize = DEFAULT_CROP_SIZE,
   outputSize = DEFAULT_OUTPUT_SIZE,
@@ -52,7 +58,7 @@ export function ImageEditor({
   const theme = useTheme();
   const context = useImageManipulator(uri);
 
-  const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
+  const [imageSize, setImageSize] = useState(providedImageSize ?? { width: 0, height: 0 });
 
   const [zoom, setZoom] = useState(minZoom);
   const [rotation, setRotation] = useState(0);
@@ -60,12 +66,17 @@ export function ImageEditor({
   const [offset, setOffset] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
+    if (providedImageSize?.width && providedImageSize?.height) {
+      setImageSize(providedImageSize);
+      return;
+    }
+
     Image.getSize(
       uri,
       (width, height) => setImageSize({ width, height }),
       () => setImageSize({ width: cropSize, height: cropSize }),
     );
-  }, [uri, cropSize]);
+  }, [uri, cropSize, providedImageSize]);
 
   useEffect(() => {
     context.reset();

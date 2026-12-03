@@ -21,7 +21,8 @@ import { ICON_SIZES } from "@/constants/icons.constants";
 import { useAppForm } from "@/form/hook";
 import { LoginRequestSchema } from "@/schemas/auth.schema";
 import { useLogin } from "@/store/auth.store";
-import { useApiUrl, useSetApiUrl, useTheme } from "@/store/settings.store";
+import { useApiUrl, useSetApiUrl } from "@/store/app.store";
+import { useTheme } from "@/store/settings.store";
 import { getApiErrorMessage } from "@/utils/api.util";
 import { getMaterialColor } from "@/utils/color.util";
 

@@ -7,15 +7,21 @@ import {
 } from "react-native-paper";
 import { useSnackbarStyles } from "./styles";
 
+export type SnackbarPosition = "top" | "bottom";
+
 export interface Props extends Omit<PaperSnackbarProps, "children"> {
   type: "success" | "error" | "warning" | "info";
   message: string;
+  position?: SnackbarPosition;
 }
 
 export function Snackbar({
   type = "success",
   message,
   duration = 3000,
+  position = "bottom",
+  style,
+  wrapperStyle,
   contentStyle,
   ...props
 }: Props) {
@@ -32,8 +38,11 @@ export function Snackbar({
     <Portal>
       <PaperSnackbar
         duration={duration}
-        style={styles.container(type)}
+        wrapperStyle={[styles.wrapper(position), wrapperStyle]}
+        style={[styles.container(type), style]}
         contentStyle={[styles.content(type), contentStyle]}
+        onIconPress={props.onDismiss}
+        theme={styles.snackbarTheme(type)}
         {...props}
       >
         <View style={styles.innerContainer}>

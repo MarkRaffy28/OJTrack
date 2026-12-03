@@ -22,6 +22,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "@/api";
 import { AppView } from "@/components/ui/AppView";
 import { SafeView } from "@/components/ui/SafeView";
+import { useRouterBack } from "@/hooks/useRouterBack";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useTheme } from "@/store/settings.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
@@ -37,6 +38,7 @@ const NEXT_STEPS = [
 ];
 
 export default function VerifyEmailScreen() {
+  const { goBack } = useRouterBack();
   const theme = useTheme();
   const showSnackbar = useShowSnackbar();
 
@@ -135,7 +137,7 @@ export default function VerifyEmailScreen() {
   return (
     <SafeView>
       <Appbar.Header elevated statusBarHeight={0}>
-        <Appbar.BackAction onPress={() => router.back()} />
+        <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
         <Appbar.Content title="Verify Email" />
       </Appbar.Header>
 

@@ -14,8 +14,10 @@ import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { ActivityIndicator, Appbar, Button, Card, Icon, Text, useTheme } from "react-native-paper";
 import * as Linking from "expo-linking";
 import { formatNamedDate } from "@/utils/date.util";
+import { useRouterBack } from "@/hooks/useRouterBack";
 
 export default function NewReportScreen() {
+  const { goBack } = useRouterBack();
   const showSnackbar = useShowSnackbar();
   const templates = useReportTemplates();
   const theme = useTheme();
@@ -27,7 +29,7 @@ export default function NewReportScreen() {
 
   const mutation = useMutation({
     mutationFn: api.createReport,
-    onSuccess: () => { showSnackbar("Report created successfully"); router.back(); },
+    onSuccess: () => { showSnackbar("Report created successfully"); goBack("/(tabs)/reports"); },
   });
 
   const form = useAppForm({
@@ -56,7 +58,7 @@ export default function NewReportScreen() {
   return (
     <SafeView>
       <Appbar.Header elevated statusBarHeight={0}>
-        <Appbar.BackAction onPress={() => router.back()} />
+        <Appbar.BackAction onPress={() => goBack("/(tabs)/reports")} />
         <Appbar.Content title={step === 1 ? "Select Assignment" : "Upload Files"} />
       </Appbar.Header>
       <ScrollView>

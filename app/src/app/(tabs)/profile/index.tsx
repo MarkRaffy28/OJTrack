@@ -1,8 +1,10 @@
+import Constants from "expo-constants";
+
 import { ComponentProps, useCallback, useEffect, useRef, useState } from "react";
 import { Platform, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { Button, Divider, List, Surface, Text } from "react-native-paper";
+import { Button, Divider, Icon, List, Surface, Text } from "react-native-paper";
 import { IconSource } from "react-native-paper/lib/typescript/components/Icon";
 import { useMutation } from "@tanstack/react-query";
 
@@ -18,28 +20,39 @@ import { ListSubheader } from "@/components/paper/ListSubheader";
 import { LogoutDialog } from "@/components/ui/LogoutDialog";
 import { SafeView } from "@/components/ui/SafeView";
 
+import { ICON_SIZES } from "@/constants/icons.constants";
 import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
+import { useAppUpdate } from "@/hooks/useAppUpdate";
 import { useImage } from "@/hooks/useImage";
 import { useRefreshUser } from "@/hooks/useRefreshUser";
+
+import { useAppStore } from "@/store/app.store";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useCameraImage, useClearCameraImage } from "@/store/camera.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useTheme } from "@/store/settings.store";
+import { ImagePickerResult } from "@/types/media.types";
 import { getApiErrorMessage } from "@/utils/api.util";
 import { getInitials } from "@/utils/string.util";
 
 interface ProfileItemProps extends ComponentProps<typeof List.Item> {
   leftIcon: IconSource;
-  destination: string;
+  destination?: string;
+  onPress?: () => void;
 }
 
-function ProfileItem({ leftIcon, destination, ...props }: ProfileItemProps) {
+function ProfileItem({
+  leftIcon,
+  destination = "",
+  onPress,
+  ...props
+}: ProfileItemProps) {
   return (
     <List.Item
       {...props}
       left={(props) => <List.Icon {...props} icon={leftIcon} />}
       right={(props) => <List.Icon {...props} icon="chevron-right" />}
-      onPress={() => router.push(destination)}
+      onPress={onPress ?? (() => router.push(destination))}
     />
   );
 }
@@ -56,13 +69,20 @@ export default function ProfileScreen() {
   const user = useAuthUser();
   const updateUser = useUpdateUser();
 
+  const { latestVersion, latestBuild, buildNumber } = useAppStore();
+  const { openUpdateDialog } = useAppUpdate();
   const { refreshing, refreshUser } = useRefreshUser();
 
+  
   const {
     image: editingImage,
     setImage: setEditingImage,
     clearImage: clearEditingImage,
   } = useImage();
+
+  const [editingImageSize, setEditingImageSize] = useState<
+    Pick<ImagePickerResult, "width" | "height"> | undefined
+  >();
 
   const imageOptionsSheetRef = useRef<ImageOptionsSheetRef>(null);
 
@@ -71,12 +91,15 @@ export default function ProfileScreen() {
   const isStudent = user?.role === "student";
   const isSupervisor = user?.role === "supervisor";
 
+  const hasUpdate = buildNumber !== null && latestBuild !== null && buildNumber < latestBuild;
+
   useEffect(() => {
     if (!cameraImage) {
       return;
     }
 
     setEditingImage(cameraImage.uri);
+    setEditingImageSize({ width: cameraImage.width, height: cameraImage.height });
     clearCameraImage();
   }, [cameraImage]);
 
@@ -95,6 +118,7 @@ export default function ProfileScreen() {
     onSuccess: ({ user }) => {
       updateUser(user);
       clearEditingImage();
+      setEditingImageSize(undefined);
 
       showSnackbar("Profile picture updated successfully");
     },
@@ -296,6 +320,42 @@ export default function ProfileScreen() {
                 leftIcon="information-outline"
                 destination="/profile/about"
               />
+
+              <Divider style={styles.rowDivider} />
+
+              {Platform.OS !== "web" && hasUpdate && (
+                <ProfileItem
+                  title="Update App"
+                  leftIcon="download"
+                  descriptionStyle={styles.updateAppVersionRow}
+                  description={
+                    <>
+                      <Chip
+                        text={"v" + (Constants.expoConfig?.version || "1.0.0")}
+                        variant="filled"
+                        tone="warning"
+                        selected
+                      />
+
+                      <View style={styles.updateAppVersionSeparator}>
+                        <Icon
+                          source="arrow-right-thick"
+                          size={ICON_SIZES.sm}
+                          color={theme.colors.onSurfaceVariant}
+                        />
+                      </View>
+
+                      <Chip
+                        text={"v" + (latestVersion || "1.0.0")}
+                        variant="filled"
+                        tone="success"
+                        selected
+                      />
+                    </>
+                  }
+                  onPress={openUpdateDialog}
+                />
+              )}
             </Surface>
 
             <Button
@@ -312,7 +372,10 @@ export default function ProfileScreen() {
 
       <ImageOptionsSheet
         ref={imageOptionsSheetRef}
-        onImageSelected={(image) => setEditingImage(image.uri)}
+        onImageSelected={(image) => {
+          setEditingImage(image.uri);
+          setEditingImageSize({ width: image.width, height: image.height });
+        }}
         onTakePhoto={handleTakePhoto}
       />
 
@@ -329,6 +392,7 @@ export default function ProfileScreen() {
         >
           <ImageEditor
             uri={editingImage}
+            imageSize={editingImageSize}
             cropSize={320}
             outputSize={512}
             compression={0.8}
@@ -336,7 +400,10 @@ export default function ProfileScreen() {
             maxZoom={3}
             zoomStep={0.05}
             isSaving={mutation.isPending}
-            onCancel={clearEditingImage}
+            onCancel={() => {
+              clearEditingImage();
+              setEditingImageSize(undefined);
+            }}
             onComplete={handleImageComplete}
           />
         </View>
@@ -398,6 +465,12 @@ const styles = StyleSheet.create({
   },
   rowDivider: {
     marginHorizontal: 16,
+  },
+  updateAppVersionRow: {
+    marginTop: 4,
+  },
+  updateAppVersionSeparator: {
+    paddingHorizontal: 2,
   },
   logoutButton: {
     borderRadius: 12,

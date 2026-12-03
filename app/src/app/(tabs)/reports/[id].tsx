@@ -2,8 +2,8 @@ import { api } from "@/api";
 import { AppKeyboardAvoidingView } from "@/components/ui/AppKeyboardAvoidingView";
 import { ReportFields } from "@/components/fields/ReportsFields";
 import { AppView } from "@/components/ui/AppView";
-import { EmptyPlaceholder } from "@/components/ui/EmptyPlaceholder";
 import { SafeView } from "@/components/ui/SafeView";
+import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 import { useAppForm } from "@/form/hook";
 import {
   FileData,
@@ -19,6 +19,7 @@ import { getApiErrorMessage } from "@/utils/api.util";
 import { formatDateOnly } from "@/utils/date.util";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
+import { useRouterBack } from "@/hooks/useRouterBack";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from "react-native";
 import {
@@ -36,6 +37,7 @@ import {
 } from "react-native-paper";
 
 export default function ReportDetailScreen() {
+  const { goBack } = useRouterBack();
   const { id } = useLocalSearchParams<{ id: string }>();
   const reportId = Number(id);
 
@@ -50,13 +52,13 @@ export default function ReportDetailScreen() {
 
   const defaultValues: UpdateReportForm = {
     id: reportId || 0,
-        type: "daily",
-        reportAssignmentId: 0,
+    type: "daily",
+    reportAssignmentId: 0,
     reportDate: formatDateOnly(new Date()),
     deadline: null,
     documents: [],
-        status: "pending",
-        isLate: false,
+    status: "pending",
+    isLate: false,
     feedback: "",
     reviewedBy: null,
     reviewedAt: null,
@@ -97,7 +99,6 @@ export default function ReportDetailScreen() {
       showSnackbar(getApiErrorMessage(err), "error");
     },
   });
-
 
   const form = useAppForm({
     defaultValues,
@@ -168,7 +169,11 @@ export default function ReportDetailScreen() {
         reviewedByLabel = "You";
       }
     }
-    if (isSupervisor && report.status !== "pending" && (!reviewedByLabel || reviewedByLabel === user?.fullName)) {
+    if (
+      isSupervisor &&
+      report.status !== "pending" &&
+      (!reviewedByLabel || reviewedByLabel === user?.fullName)
+    ) {
       reviewedByLabel = "You";
     }
 
@@ -202,10 +207,10 @@ export default function ReportDetailScreen() {
     return (
       <SafeView>
         <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => router.back()} />
+          <Appbar.BackAction onPress={() => goBack("/(tabs)/reports")} />
           <Appbar.Content title="Report Details" />
         </Appbar.Header>
-        <EmptyPlaceholder
+        <StatusPlaceholder
           title="No report record found"
           description="The report record you are looking for does not exist."
         />
@@ -217,11 +222,11 @@ export default function ReportDetailScreen() {
     <SafeView>
       <form.AppForm>
         <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => router.back()} />
+          <Appbar.BackAction onPress={() => goBack("/(tabs)/reports")} />
           <Appbar.Content title="Report Details" />
 
-          {!isSupervisor && (
-            isEditing ? (
+          {!isSupervisor &&
+            (isEditing ? (
               <>
                 <Tooltip title="Cancel">
                   <Appbar.Action
@@ -249,134 +254,148 @@ export default function ReportDetailScreen() {
                   }}
                 />
               </Tooltip>
-            )
-          )}
+            ))}
         </Appbar.Header>
 
         <AppKeyboardAvoidingView>
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          <AppView>
-            {/* Trainee Info Header Card for Supervisors */}
-            {isSupervisor && report.student && (
-              <Surface
-                elevation={1}
-                style={[
-                  styles.studentCard,
-                  { backgroundColor: theme.colors.elevation.level1 },
-                ]}
-              >
-                <View style={styles.studentRow}>
-                  {report.student.profilePicture ? (
-                    <Avatar.Image
-                      size={48}
-                      source={{ uri: `data:image/jpeg;base64,${report.student.profilePicture}` }}
-                    />
-                  ) : (
-                    <Avatar.Icon size={48} icon="account" />
-                  )}
-                  <View style={{ flex: 1 }}>
-                    <Text variant="titleMedium" style={{ fontWeight: "700" }}>
-                      {report.student.fullName}
-                    </Text>
-                    <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                      {report.student.email}
-                    </Text>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            <AppView>
+              {/* Trainee Info Header Card for Supervisors */}
+              {isSupervisor && report.student && (
+                <Surface
+                  elevation={1}
+                  style={[
+                    styles.studentCard,
+                    { backgroundColor: theme.colors.elevation.level1 },
+                  ]}
+                >
+                  <View style={styles.studentRow}>
+                    {report.student.profilePicture ? (
+                      <Avatar.Image
+                        size={48}
+                        source={{
+                          uri: `data:image/jpeg;base64,${report.student.profilePicture}`,
+                        }}
+                      />
+                    ) : (
+                      <Avatar.Icon size={48} icon="account" />
+                    )}
+                    <View style={{ flex: 1 }}>
+                      <Text variant="titleMedium" style={{ fontWeight: "700" }}>
+                        {report.student.fullName}
+                      </Text>
+                      <Text
+                        variant="bodySmall"
+                        style={{ color: theme.colors.onSurfaceVariant }}
+                      >
+                        {report.student.email}
+                      </Text>
+                    </View>
                   </View>
+                </Surface>
+              )}
+
+              <ReportFields
+                form={form}
+                fields={
+                  isSupervisor
+                    ? [
+                        "type",
+                        "reportDate",
+                        "deadline",
+                        "documents",
+                        "status",
+                        "reviewedBy",
+                        "reviewedAt",
+                      ]
+                    : undefined
+                }
+                readOnlyFields={["status", "reviewedBy", "reviewedAt", "feedback"]}
+                editable={!isSupervisor && isEditing}
+              />
+
+              {/* Direct Inline Supervisor Feedback Card */}
+              {isSupervisor && (
+                <Card
+                  style={[
+                    styles.feedbackCard,
+                    { backgroundColor: theme.colors.elevation.level1 },
+                  ]}
+                >
+                  <Card.Content style={{ gap: 12 }}>
+                    <Text variant="titleSmall" style={{ fontWeight: "700" }}>
+                      Supervisor Feedback
+                    </Text>
+                    <TextInput
+                      mode="outlined"
+                      label="Feedback Notes"
+                      placeholder="Type feedback or comments for trainee..."
+                      multiline
+                      numberOfLines={3}
+                      value={feedbackText}
+                      onChangeText={setFeedbackText}
+                      style={{ backgroundColor: theme.colors.surface }}
+                    />
+                    {report.status !== "pending" && (
+                      <Button
+                        mode="contained"
+                        icon="content-save-outline"
+                        loading={reviewMutation.isPending}
+                        onPress={() =>
+                          reviewMutation.mutate({
+                            status: report.status as any,
+                            feedback: feedbackText.trim() || undefined,
+                          })
+                        }
+                        style={{ alignSelf: "flex-end" }}
+                      >
+                        Save Feedback
+                      </Button>
+                    )}
+                  </Card.Content>
+                </Card>
+              )}
+
+              {/* Supervisor Action Bar */}
+              {isSupervisor && report.status === "pending" && (
+                <View style={styles.supervisorActions}>
+                  <Button
+                    mode="contained"
+                    buttonColor={theme.colors.primary}
+                    icon="check-circle"
+                    style={{ flex: 1 }}
+                    loading={reviewMutation.isPending}
+                    onPress={() =>
+                      reviewMutation.mutate({
+                        status: "approved",
+                        feedback: feedbackText.trim() || undefined,
+                      })
+                    }
+                  >
+                    Approve Report
+                  </Button>
+                  <Button
+                    mode="contained"
+                    buttonColor={theme.colors.error}
+                    icon="close-circle"
+                    style={{ flex: 1 }}
+                    loading={reviewMutation.isPending}
+                    onPress={() =>
+                      reviewMutation.mutate({
+                        status: "rejected",
+                        feedback: feedbackText.trim() || undefined,
+                      })
+                    }
+                  >
+                    Reject Report
+                  </Button>
                 </View>
-              </Surface>
-            )}
+              )}
 
-            <ReportFields
-              form={form}
-              fields={
-                isSupervisor
-                  ? ["type", "reportDate", "deadline", "documents", "status", "reviewedBy", "reviewedAt"]
-                  : undefined
-              }
-              readOnlyFields={["status", "reviewedBy", "reviewedAt", "feedback"]}
-              editable={!isSupervisor && isEditing}
-            />
-
-
-            {/* Direct Inline Supervisor Feedback Card */}
-            {isSupervisor && (
-              <Card
-                style={[
-                  styles.feedbackCard,
-                  { backgroundColor: theme.colors.elevation.level1 },
-                ]}
-              >
-                <Card.Content style={{ gap: 12 }}>
-                  <Text variant="titleSmall" style={{ fontWeight: "700" }}>
-                    Supervisor Feedback
-                  </Text>
-                  <TextInput
-                    mode="outlined"
-                    label="Feedback Notes"
-                    placeholder="Type feedback or comments for trainee..."
-                    multiline
-                    numberOfLines={3}
-                    value={feedbackText}
-                    onChangeText={setFeedbackText}
-                    style={{ backgroundColor: theme.colors.surface }}
-                  />
-                  {report.status !== "pending" && (
-                    <Button
-                      mode="contained"
-                      icon="content-save-outline"
-                      loading={reviewMutation.isPending}
-                      onPress={() =>
-                        reviewMutation.mutate({
-                          status: report.status as any,
-                          feedback: feedbackText.trim() || undefined,
-                        })
-                      }
-                      style={{ alignSelf: "flex-end" }}
-                    >
-                      Save Feedback
-                    </Button>
-                  )}
-                </Card.Content>
-              </Card>
-            )}
-
-            {/* Supervisor Action Bar */}
-            {isSupervisor && report.status === "pending" && (
-              <View style={styles.supervisorActions}>
-                <Button
-                  mode="contained"
-                  buttonColor={theme.colors.primary}
-                  icon="check-circle"
-                  style={{ flex: 1 }}
-                  loading={reviewMutation.isPending}
-                  onPress={() =>
-                    reviewMutation.mutate({
-                      status: "approved",
-                      feedback: feedbackText.trim() || undefined,
-                    })
-                  }
-                >
-                  Approve Report
-                </Button>
-                <Button
-                  mode="contained"
-                  buttonColor={theme.colors.error}
-                  icon="close-circle"
-                  style={{ flex: 1 }}
-                  loading={reviewMutation.isPending}
-                  onPress={() =>
-                    reviewMutation.mutate({
-                      status: "rejected",
-                      feedback: feedbackText.trim() || undefined,
-                    })
-                  }
-                >
-                  Reject Report
-                </Button>
-              </View>
-            )}
-
-            <form.ErrorMessage />
+              <form.ErrorMessage />
             </AppView>
           </ScrollView>
         </AppKeyboardAvoidingView>

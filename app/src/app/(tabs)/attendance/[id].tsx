@@ -1,17 +1,19 @@
 import { api } from "@/api";
 import { Chip } from "@/components/ui/Chip";
-import { EmptyPlaceholder } from "@/components/ui/EmptyPlaceholder";
 import { SafeView } from "@/components/ui/SafeView";
+import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 import { useAuthUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { getApiErrorMessage } from "@/utils/api.util";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
+import { useRouterBack } from "@/hooks/useRouterBack";
 import { useEffect } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { Appbar, Button, Card, Surface, Text, useTheme } from "react-native-paper";
 
 export default function AttendanceDetailScreen() {
+  const { goBack } = useRouterBack();
   const theme = useTheme();
   const queryClient = useQueryClient();
   const showSnackbar = useShowSnackbar();
@@ -33,7 +35,8 @@ export default function AttendanceDetailScreen() {
   });
 
   const toggleMutation = useMutation({
-    mutationFn: ({ slot }: { slot?: string }) => api.approveAttendance(attendanceId, slot),
+    mutationFn: ({ slot }: { slot?: string }) =>
+      api.approveAttendance(attendanceId, slot),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["attendance"] });
       queryClient.invalidateQueries({ queryKey: ["ojt"] });
@@ -65,10 +68,10 @@ export default function AttendanceDetailScreen() {
     return (
       <SafeView>
         <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => router.back()} />
+          <Appbar.BackAction onPress={() => goBack("/(tabs)/attendance")} />
           <Appbar.Content title="Attendance Details" />
         </Appbar.Header>
-        <EmptyPlaceholder
+        <StatusPlaceholder
           title="Attendance record not found"
           description="The requested attendance record could not be loaded."
         />
@@ -78,7 +81,7 @@ export default function AttendanceDetailScreen() {
 
   const getSessionStatus = (
     time: string | null | undefined,
-    type: "morning_in" | "morning_out" | "afternoon_in" | "afternoon_out"
+    type: "morning_in" | "morning_out" | "afternoon_in" | "afternoon_out",
   ): { label: string; tone: "error" | "warning" | "success" } => {
     if (!time) {
       return { label: "Absent", tone: "error" };
@@ -113,22 +116,52 @@ export default function AttendanceDetailScreen() {
     attendance.afternoonOutVerified;
 
   const slots = [
-    { key: "morning_in", label: "Morning Check In", time: attendance.morningIn, verified: attendance.morningInVerified, type: "morning_in" as const },
-    { key: "morning_out", label: "Morning Check Out", time: attendance.morningOut, verified: attendance.morningOutVerified, type: "morning_out" as const },
-    { key: "afternoon_in", label: "Afternoon Check In", time: attendance.afternoonIn, verified: attendance.afternoonInVerified, type: "afternoon_in" as const },
-    { key: "afternoon_out", label: "Afternoon Check Out", time: attendance.afternoonOut, verified: attendance.afternoonOutVerified, type: "afternoon_out" as const },
+    {
+      key: "morning_in",
+      label: "Morning Check In",
+      time: attendance.morningIn,
+      verified: attendance.morningInVerified,
+      type: "morning_in" as const,
+    },
+    {
+      key: "morning_out",
+      label: "Morning Check Out",
+      time: attendance.morningOut,
+      verified: attendance.morningOutVerified,
+      type: "morning_out" as const,
+    },
+    {
+      key: "afternoon_in",
+      label: "Afternoon Check In",
+      time: attendance.afternoonIn,
+      verified: attendance.afternoonInVerified,
+      type: "afternoon_in" as const,
+    },
+    {
+      key: "afternoon_out",
+      label: "Afternoon Check Out",
+      time: attendance.afternoonOut,
+      verified: attendance.afternoonOutVerified,
+      type: "afternoon_out" as const,
+    },
   ];
 
   return (
     <SafeView style={{ backgroundColor: theme.colors.background }}>
       <Appbar.Header elevated statusBarHeight={0}>
-        <Appbar.BackAction onPress={() => router.back()} />
+        <Appbar.BackAction onPress={() => goBack("/(tabs)/attendance")} />
         <Appbar.Content title="Attendance Details" titleStyle={{ fontWeight: "700" }} />
       </Appbar.Header>
 
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+      >
         {/* Header Summary */}
-        <Surface elevation={1} style={[styles.card, { backgroundColor: theme.colors.elevation.level1 }]}>
+        <Surface
+          elevation={1}
+          style={[styles.card, { backgroundColor: theme.colors.elevation.level1 }]}
+        >
           <View style={styles.rowBetween}>
             <View style={{ flex: 1 }}>
               <Text variant="titleLarge" style={{ fontWeight: "700" }}>
@@ -155,7 +188,9 @@ export default function AttendanceDetailScreen() {
               buttonColor={isAllApproved ? theme.colors.secondary : theme.colors.primary}
               onPress={() => toggleMutation.mutate({})}
             >
-              {isAllApproved ? "Unapprove All 4 Slots" : "Toggle All 4 Slots (Approve All)"}
+              {isAllApproved
+                ? "Unapprove All 4 Slots"
+                : "Toggle All 4 Slots (Approve All)"}
             </Button>
           )}
         </Surface>
@@ -169,7 +204,13 @@ export default function AttendanceDetailScreen() {
           const status = getSessionStatus(slot.time, slot.type);
 
           return (
-            <Card key={slot.key} style={[styles.slotCard, { backgroundColor: theme.colors.elevation.level1 }]}>
+            <Card
+              key={slot.key}
+              style={[
+                styles.slotCard,
+                { backgroundColor: theme.colors.elevation.level1 },
+              ]}
+            >
               <Card.Content style={{ gap: 8 }}>
                 <View style={styles.rowBetween}>
                   <View style={{ flex: 1 }}>
@@ -182,7 +223,12 @@ export default function AttendanceDetailScreen() {
                   </View>
 
                   <View style={{ alignItems: "flex-end", gap: 4 }}>
-                    <Chip text={status.label} tone={status.tone} variant="filled" size="small" />
+                    <Chip
+                      text={status.label}
+                      tone={status.tone}
+                      variant="filled"
+                      size="small"
+                    />
                     <Chip
                       text={slot.verified ? "Approved ✓" : "Unapproved"}
                       tone={slot.verified ? "success" : "warning"}

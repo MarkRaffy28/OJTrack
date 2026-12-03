@@ -1,6 +1,6 @@
-import { useAuthStore } from "@/store/auth.store";
-import { useSettingsStore } from "@/store/settings.store";
 import axios from "axios";
+import { useAppStore } from "@/store/app.store";
+import { useAuthStore } from "@/store/auth.store";
 
 export const api = axios.create({
   baseURL: process.env.EXPO_PUBLIC_API_URL,
@@ -13,7 +13,7 @@ export const api = axios.create({
 
 api.interceptors.request.use((config) => {
   const session = useAuthStore.getState().session;
-  const apiUrl = useSettingsStore.getState().apiUrl;
+  const apiUrl = useAppStore.getState().apiUrl;
 
   if (apiUrl) config.baseURL = apiUrl;
 

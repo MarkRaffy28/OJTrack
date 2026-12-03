@@ -10,6 +10,7 @@ import { PasswordStrength } from "@/components/fields/PasswordStrength";
 import { AppView } from "@/components/ui/AppView";
 import { SafeView } from "@/components/ui/SafeView";
 import { useAppForm } from "@/form/hook";
+import { useRouterBack } from "@/hooks/useRouterBack";
 import { ChangePasswordRequestSchema } from "@/schemas/auth.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useTheme } from "@/store/settings.store";
@@ -18,6 +19,7 @@ import { changePasswordValidator } from "@/validators/auth.validator";
 
 export default function ChangePasswordScreen() {
   const theme = useTheme();
+  const { goBack } = useRouterBack();
 
   const showSnackbar = useShowSnackbar();
 
@@ -25,7 +27,7 @@ export default function ChangePasswordScreen() {
     mutationFn: api.changePassword,
     onSuccess: () => {
       showSnackbar("Password changed successfully");
-      router.back();
+      goBack("/(tabs)/profile");
     },
   });
 
@@ -53,7 +55,7 @@ export default function ChangePasswordScreen() {
     <SafeView>
       <form.AppForm>
         <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => router.back()} />
+          <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
           <Appbar.Content title="Change Password" />
         </Appbar.Header>
 

@@ -1,14 +1,19 @@
 import "react-native-gesture-handler";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { PaperProvider } from "react-native-paper";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+import { api } from "@/api";
+import { AppUpdateDialog } from "@/components/ui/AppUpdateDialog";
 import { Snackbar } from "@/components/ui/Snackbar";
 import { SplashScreen } from "@/components/ui/SplashScreen";
+import { useAppUpdate } from "@/hooks/useAppUpdate";
+import { useAppStore } from "@/store/app.store";
 import { useAuthSession, useAuthStore, useIsHydrated } from "@/store/auth.store";
 import {
   useSnackbarVisible,
@@ -19,8 +24,6 @@ import {
 } from "@/store/snackbar.store";
 import { useSettingsStore, useTheme } from "@/store/settings.store";
 import { useRootLayoutStyles } from "@/styles/rootLayout.styles";
-import { api } from "@/api";
-import { SafeAreaProvider } from "react-native-safe-area-context";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -44,18 +47,34 @@ export default function RootLayout() {
   const snackbarDuration = useSnackbarDuration();
   const hideSnackbar = useHideSnackbar();
 
+  const {
+    optionalUpdate,
+    requiredUpdate,
+    manualUpdateDialog,
+    checkForUpdate,
+    openWebUrl,
+    updateApp,
+    closeUpdateDialog,
+    dismissOptionalUpdate,
+  } = useAppUpdate();
+
   useEffect(() => {
-    const hydrate = async () => {
+    const initialize = async () => {
+      await useAppStore.getState().hydrate();
       await useSettingsStore.getState().hydrate();
       await useAuthStore.getState().hydrate();
+
+      await checkForUpdate();
     };
 
-    hydrate();
+    initialize();
   }, []);
 
   useEffect(() => {
     if (!isAuthHydrated || !session) return;
-    api.getReportTemplates()
+
+    api
+      .getReportTemplates()
       .then((templates) => useSettingsStore.getState().setReportTemplates(templates))
       .catch(() => undefined);
   }, [isAuthHydrated, session]);
@@ -95,6 +114,28 @@ export default function RootLayout() {
                     />
                   </Stack.Protected>
                 </Stack>
+
+                <AppUpdateDialog
+                  visible={requiredUpdate || manualUpdateDialog}
+                  required={requiredUpdate}
+                  onOpenWeb={openWebUrl}
+                  onUpdate={updateApp}
+                  onDismiss={closeUpdateDialog}
+                />
+
+                <Snackbar
+                  visible={optionalUpdate}
+                  type="info"
+                  message="A new update is available."
+                  position="top"
+                  duration={10000}
+                  onDismiss={dismissOptionalUpdate}
+                  action={{
+                    label: "UPDATE",
+                    textColor: "#FFFFFF",
+                    onPress: updateApp,
+                  }}
+                />
 
                 <Snackbar
                   visible={snackbarVisible}

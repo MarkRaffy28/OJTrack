@@ -1,7 +1,7 @@
 import { api } from "@/api";
 import { Chip } from "@/components/ui/Chip";
-import { EmptyPlaceholder } from "@/components/ui/EmptyPlaceholder";
 import { SafeView } from "@/components/ui/SafeView";
+import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { AttendanceHistoryItem } from "@/schemas/attendance.schema";
 import { Report } from "@/schemas/report.schema";
@@ -10,6 +10,7 @@ import { getApiErrorMessage } from "@/utils/api.util";
 import { capitalize } from "@/utils/string.util";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useRouterBack } from "@/hooks/useRouterBack";
 import { useCallback, useState } from "react";
 import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import {
@@ -30,6 +31,7 @@ import {
 } from "react-native-paper";
 
 export default function TraineeDetailScreen() {
+  const { goBack } = useRouterBack();
   const { id } = useLocalSearchParams<{ id: string }>();
   const ojtId = Number(id);
 
@@ -130,10 +132,10 @@ export default function TraineeDetailScreen() {
     return (
       <SafeView style={{ backgroundColor: theme.colors.background }}>
         <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => router.back()} />
+          <Appbar.BackAction onPress={() => goBack("/(tabs)/trainees")} />
           <Appbar.Content title="Trainee Details" />
         </Appbar.Header>
-        <EmptyPlaceholder
+        <StatusPlaceholder
           title="Trainee record not found"
           description="The requested OJT record could not be found."
         />
@@ -180,7 +182,7 @@ export default function TraineeDetailScreen() {
     <SafeView style={{ backgroundColor: theme.colors.background }}>
       <View style={styles.webWrapper}>
         <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => router.back()} />
+          <Appbar.BackAction onPress={() => goBack("/(tabs)/trainees")} />
           <Appbar.Content title="Trainee Profile" titleStyle={{ fontWeight: "700" }} />
         </Appbar.Header>
 
@@ -356,7 +358,7 @@ export default function TraineeDetailScreen() {
               {isLoadingAttendance ? (
                 <ActivityIndicator size="small" color={theme.colors.primary} />
               ) : !attendanceHistory || attendanceHistory.length === 0 ? (
-                <EmptyPlaceholder
+                <StatusPlaceholder
                   title="No attendance records"
                   description="This trainee has not logged any attendance entries yet."
                 />
@@ -523,7 +525,7 @@ export default function TraineeDetailScreen() {
               {isLoadingReports ? (
                 <ActivityIndicator size="small" color={theme.colors.primary} />
               ) : traineeReports.length === 0 ? (
-                <EmptyPlaceholder
+                <StatusPlaceholder
                   title="No reports submitted"
                   description="This trainee has not submitted any reports yet."
                 />

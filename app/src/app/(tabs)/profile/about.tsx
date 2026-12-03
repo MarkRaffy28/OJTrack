@@ -3,10 +3,10 @@ import Constants from "expo-constants";
 import { useState } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { Appbar, Avatar, Divider, Icon, Surface, Text } from "react-native-paper";
-import { router } from "expo-router";
 
 import { SafeView } from "@/components/ui/SafeView";
 import { ICON_SIZES } from "@/constants/icons.constants";
+import { useRouterBack } from "@/hooks/useRouterBack";
 import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { useTheme } from "@/store/settings.store";
 import { getInitials } from "@/utils/string.util";
@@ -173,10 +173,12 @@ function LabelValueRow({ label, value }: LabelValueRowProps) {
 export default function About() {
   const theme = useTheme();
 
+  const { goBack } = useRouterBack();
+
   return (
     <SafeView>
       <Appbar.Header elevated statusBarHeight={0}>
-        <Appbar.BackAction onPress={() => router.back()} />
+        <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
         <Appbar.Content title="About OJTrack" />
       </Appbar.Header>
 
