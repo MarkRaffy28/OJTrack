@@ -27,12 +27,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @mixin \Eloquent
  */
 class InstructorDetail extends Model {
-  protected $fillable = [
-    'user_id',
-    'program',
-    'department',
-    'section',
-  ];
+  public function getFillable(): array {
+    return [
+      'user_id',
+      'program',
+      'department',
+      'section',
+    ];
+  }
 
   protected function casts(): array {
     return [

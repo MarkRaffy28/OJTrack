@@ -31,14 +31,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @mixin \Eloquent
  */
 class EmergencyContact extends Model {
-  protected $fillable = [
-    'user_id',
-    'name',
-    'relationship',
-    'contact_number',
-    'address',
-    'is_primary',
-  ];
+  public function getFillable(): array {
+    return [
+      'user_id',
+      'name',
+      'relationship',
+      'contact_number',
+      'address',
+      'is_primary',
+    ];
+  }
 
   protected function casts(): array {
     return [

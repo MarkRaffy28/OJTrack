@@ -38,17 +38,19 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @mixin \Eloquent
  */
 class Activity extends Model {
-  protected $fillable = [
-    'user_id',
-    'ojt_id',
-    'action',
-    'subject_id',
-    'subject_type',
-    'description',
-    'properties',
-    'ip_address',
-    'user_agent',
-  ];
+  public function getFillable(): array {
+    return [
+      'user_id',
+      'ojt_id',
+      'action',
+      'subject_id',
+      'subject_type',
+      'description',
+      'properties',
+      'ip_address',
+      'user_agent',
+    ];
+  }
 
   protected function casts(): array {
     return [

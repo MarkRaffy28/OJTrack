@@ -22,12 +22,16 @@ use Illuminate\Database\Eloquent\Model;
  * @mixin \Eloquent
  */
 class Setting extends Model {
-  protected $fillable = [
-    'setting_key',
-    'setting_value',
-  ];
+  public function getFillable(): array {
+    return [
+      'setting_key',
+      'setting_value',
+    ];
+  }
 
-  protected $casts = [
-    'setting_key' => SettingKey::class,
-  ];
+  protected function casts(): array {
+    return [
+      'setting_key' => SettingKey::class,
+    ];
+  }
 }

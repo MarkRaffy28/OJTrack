@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Web\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppVersion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -70,6 +71,7 @@ class DeveloperConsoleController extends Controller {
       ]);
     }
   }
+
   public function logs() {
     $path = storage_path('logs/laravel.log');
     $entries = [];
@@ -103,7 +105,7 @@ class DeveloperConsoleController extends Controller {
           2
         );
 
-        $cleanMessage = trim($parts[0]);
+        $cleanMessage = trim(substr($message, 0, strlen($parts[0])));
 
         // Preserve the original details for the expandable section.
         $stackTrace = trim(substr($message, strlen($cleanMessage)));
@@ -138,5 +140,81 @@ class DeveloperConsoleController extends Controller {
     return redirect()
       ->route($request->user()->role->value . '.developer-console.logs')
       ->with('status', 'Log file cleared.');
+  }
+
+  public function versions() {
+    $versions = AppVersion::latest('id')->get();
+    $activeVersion = AppVersion::current();
+
+    return view('admin.developer-console.versions', compact('versions', 'activeVersion'));
+  }
+
+  public function storeVersion(Request $request) {
+    $validated = $this->validateVersion($request);
+
+    $version = AppVersion::create($validated);
+
+    Log::info('App version created via developer console.', [
+      'user_id' => $request->user()->id,
+      'app_version_id' => $version->id,
+      'latest_version' => $version->latest_version,
+    ]);
+
+    return redirect()
+      ->route($request->user()->role->value . '.developer-console.versions')
+      ->with('status', "Version {$version->latest_version} (Build {$version->latest_build}) added.");
+  }
+
+  public function updateVersion(Request $request, AppVersion $appVersion) {
+    $validated = $this->validateVersion($request);
+
+    $appVersion->update($validated);
+
+    Log::info('App version updated via developer console.', [
+      'user_id' => $request->user()->id,
+      'app_version_id' => $appVersion->id,
+      'latest_version' => $appVersion->latest_version,
+    ]);
+
+    return redirect()
+      ->route($request->user()->role->value . '.developer-console.versions')
+      ->with('status', "Version {$appVersion->latest_version} updated.");
+  }
+
+  public function destroyVersion(Request $request, AppVersion $appVersion) {
+    if ($appVersion->is_active) {
+      return back()->withErrors([
+        'version' => 'Cannot delete the currently active release. Activate another version first.',
+      ]);
+    }
+
+    $label = "{$appVersion->latest_version} (Build {$appVersion->latest_build})";
+    $appVersion->delete();
+
+    Log::info('App version deleted via developer console.', [
+      'user_id' => $request->user()->id,
+      'deleted_version' => $label,
+    ]);
+
+    return redirect()
+      ->route($request->user()->role->value . '.developer-console.versions')
+      ->with('status', "Version {$label} deleted.");
+  }
+
+  private function validateVersion(Request $request): array {
+    $validated = $request->validate([
+      'latest_version' => ['required', 'string', 'max:20'],
+      'latest_build' => ['required', 'integer', 'min:1'],
+      'minimum_version' => ['required', 'string', 'max:20'],
+      'minimum_build' => ['required', 'integer', 'min:1', 'lte:latest_build'],
+      'web_url' => ['required', 'url', 'max:255'],
+      'download_url' => ['required', 'url', 'max:255'],
+      'release_notes' => ['nullable', 'string', 'max:5000'],
+      'is_active' => ['sometimes', 'boolean'],
+    ]);
+
+    $validated['is_active'] = $request->boolean('is_active');
+
+    return $validated;
   }
 }

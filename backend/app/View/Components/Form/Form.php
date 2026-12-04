@@ -13,7 +13,8 @@ class Form extends BaseComponent {
   public function __construct(
     public string $method = "POST",
     public ?string $action = null,
-  ) {}
+  ) {
+  }
 
   /**
    * Get the view / contents that represent the component.

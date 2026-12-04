@@ -7,12 +7,13 @@ use App\Http\Controllers\Api\EvaluationController;
 use App\Http\Controllers\Api\OjtController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReportController;
+use App\Models\AppVersion;
 use Illuminate\Support\Facades\Route;
 
 // App version
 Route::get('/app/version', function () {
   return response()->json(
-    config('app_version')
+    AppVersion::current()
   );
 });
 

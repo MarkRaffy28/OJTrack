@@ -24,10 +24,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -64,7 +64,7 @@ jobs:
           test -d expo-deploy/_expo
 
       - name: Upload Expo artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: expo-deploy
           path: expo-deploy/
@@ -80,7 +80,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -89,12 +89,24 @@ jobs:
           extensions: mbstring, bcmath, ctype, fileinfo, openssl, pdo, pdo_mysql, tokenizer, xml, curl, zip
           coverage: none
 
+      - name: Get Composer cache directory
+        id: composer-cache
+        working-directory: backend
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer
+        uses: actions/cache@v5
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
       - name: Install Composer dependencies
         working-directory: backend
         run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -123,7 +135,7 @@ jobs:
           test -f laravel-deploy/public/build/manifest.json
 
       - name: Upload Laravel artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: laravel-production
           path: laravel-deploy/
@@ -149,7 +161,7 @@ jobs:
 
     steps:
       - name: Download Expo artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: expo-deploy
           path: expo-deploy
@@ -238,7 +250,7 @@ jobs:
 
     steps:
       - name: Download Laravel artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: laravel-production
           path: laravel-deploy
@@ -277,7 +289,6 @@ jobs:
             --exclude='/.env.*' \
             --exclude='/storage/' \
             --exclude='/public/storage' \
-            --exclude='/public/downloads/ojtrack.apk' \
             --exclude='/bootstrap/cache/' \
             --exclude='/.git/' \
             --exclude='/node_modules/' \
@@ -311,20 +322,6 @@ jobs:
              cp '$DEPLOY_PATH/deployment_artifacts/templates/default.docx' \
                 '$DEPLOY_PATH/public_html/web/storage/app/templates/default.docx' &&
              echo 'SUCCESS: Default DOCX template copied.'"
-
-      - name: Copy Android APK
-        if: ${{ vars.DEPLOY_LIVE == 'true' }}
-        run: |
-          ssh -p "$HOSTINGER_PORT" \
-            -i ~/.ssh/id_ed25519 \
-            -o StrictHostKeyChecking=yes \
-            "$HOSTINGER_USER@$HOSTINGER_HOST" \
-            "test -s '$DEPLOY_PATH/deployment_artifacts/apk/ojtrack.apk' &&
-             mkdir -p '$DEPLOY_PATH/public_html/web/public/downloads' &&
-             cp '$DEPLOY_PATH/deployment_artifacts/apk/ojtrack.apk' \
-                '$DEPLOY_PATH/public_html/web/public/downloads/ojtrack.apk' &&
-             chmod 644 '$DEPLOY_PATH/public_html/web/public/downloads/ojtrack.apk' &&
-             echo 'SUCCESS: APK copied to public/downloads.'"
 
       - name: Refresh Laravel caches
         if: ${{ vars.DEPLOY_LIVE == 'true' }}

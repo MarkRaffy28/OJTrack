@@ -21,7 +21,11 @@ use Illuminate\Database\Eloquent\Model;
 class EvaluationCriteriaConfig extends Model {
   protected $table = 'evaluation_criteria';
 
-  protected $fillable = ['criteria'];
+  public function getFillable(): array {
+    return ['criteria'];
+  }
 
-  protected $casts = ['criteria' => 'array'];
+  protected function casts(): array {
+    return ['criteria' => 'array'];
+  }
 }

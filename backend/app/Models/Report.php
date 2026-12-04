@@ -55,12 +55,14 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Report extends Model {
   use HasFactory, SoftDeletes;
 
-  protected $with = [
-    'student',
-    'ojt',
-    'reviewer',
-    'reportAssignment',
-  ];
+  public function getWith(): array {
+    return [
+      'student',
+      'ojt',
+      'reviewer',
+      'reportAssignment',
+    ];
+  }
 
   /**
    * Get the fillable attributes for the model.

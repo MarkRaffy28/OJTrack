@@ -14,10 +14,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class ReportAssignment extends Model {
   use HasFactory, SoftDeletes;
 
-  protected $with = [
-    'ojt',
-    'creator',
-  ];
+  public function getWith(): array {
+    return [
+      'ojt',
+      'creator',
+    ];
+  }
 
   public function getFillable(): array {
     return [

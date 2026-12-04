@@ -27,11 +27,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @mixin \Eloquent
  */
 class SupervisorDetail extends Model {
-  protected $fillable = [
-    'user_id',
-    'office_id',
-    'position',
-  ];
+  public function getFillable(): array {
+    return [
+      'user_id',
+      'office_id',
+      'position',
+    ];
+  }
 
   public function user(): BelongsTo {
     return $this->belongsTo(User::class);

@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\EvaluationStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -30,9 +29,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @mixin \Eloquent
  */
 class Evaluation extends Model {
-  protected $fillable = [
-    'student_ojt_id',
-  ];
+  public function getFillable(): array {
+    return [
+      'student_ojt_id',
+    ];
+  }
 
   public function studentOjt(): BelongsTo {
     return $this->belongsTo(StudentOjt::class);

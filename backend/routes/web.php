@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Admin\DeveloperConsoleController;
+use App\Http\Controllers\Web\Admin\DeveloperConsoleController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Web\Admin\ActivityController;
 use App\Http\Controllers\Web\Admin\BackupController;
@@ -399,6 +399,15 @@ Route::middleware("auth")->group(function () {
               Route::delete('/logs', [DeveloperConsoleController::class, 'deleteLogs'])
                 ->middleware('throttle:web-sensitive')
                 ->name('logs.delete');
+
+              Route::get('/versions', [DeveloperConsoleController::class, 'versions'])
+                ->name('versions');
+              Route::post('/versions', [DeveloperConsoleController::class, 'storeVersion'])
+                ->name('versions.store');
+              Route::put('/versions/{appVersion}', [DeveloperConsoleController::class, 'updateVersion'])
+                ->name('versions.update');
+              Route::delete('/versions/{appVersion}', [DeveloperConsoleController::class, 'destroyVersion'])
+                ->name('versions.destroy');
             });
         }
       });
