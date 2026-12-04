@@ -7,8 +7,6 @@
 
   $loginTarget = $authSource === "app" ? "_top" : "_self";
 
-  $apkUrl = asset("downloads/ojtrack.apk");
-
   $navLinks = [
     ["home", "Home"],
     ["features", "Features"],

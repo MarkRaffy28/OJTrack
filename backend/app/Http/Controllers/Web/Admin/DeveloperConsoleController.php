@@ -98,17 +98,16 @@ class DeveloperConsoleController extends Controller {
 
         $message = $match[3];
 
-        // Extract the readable message, stopping before the stack trace.
-        $parts = preg_split(
-          '/\s+(?:Stack trace:|#\d+\s|Next\s|Previous\s)/i',
-          $message,
-          2
-        );
+        $marker = '[stacktrace]';
+        $position = strpos($message, $marker);
 
-        $cleanMessage = trim(substr($message, 0, strlen($parts[0])));
-
-        // Preserve the original details for the expandable section.
-        $stackTrace = trim(substr($message, strlen($cleanMessage)));
+        if ($position !== false) {
+          $cleanMessage = trim(substr($message, 0, $position));
+          $stackTrace = trim(substr($message, $position));
+        } else {
+          $cleanMessage = trim($message);
+          $stackTrace = '';
+        }
 
         $entries[] = [
           'date' => $match[1],

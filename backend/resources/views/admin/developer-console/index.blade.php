@@ -48,9 +48,7 @@
         }}
       </strong>
 
-      <pre class="border-border-muted bg-background text-text mt-3 overflow-x-auto rounded-md border p-3 font-mono text-xs [overflow-wrap:anywhere] whitespace-pre-wrap">
-        {{ $resultOutput }}
-      </pre>
+      <pre class="border-border-muted bg-background text-text mt-3 overflow-x-auto rounded-md border p-3 font-mono text-xs [overflow-wrap:anywhere] whitespace-pre-wrap">{{ $resultOutput }}</pre>
     </div>
   @endif
 

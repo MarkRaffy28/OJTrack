@@ -121,7 +121,7 @@ class DashboardController extends Controller {
 
     $recentReports = Report::query()
       ->without(['ojt', 'reviewer'])
-      ->with("student")
+      ->with(['student', 'reportAssignment'])
       ->tap(fn($q) => $this->selectedCohortQuery($q, 'ojt.ojt'))
       ->whereHas('student', fn($q) => $q->visibleTo($viewer))
       ->latest("report_date")

@@ -53,6 +53,7 @@ class DatabaseBackupService {
       '--port=' . $database['port'],
       '--user=' . $database['username'],
       '--single-transaction',
+      '--complete-insert',
       '--routines',
       '--triggers',
       '--result-file=' . $temporaryPath,

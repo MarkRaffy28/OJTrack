@@ -6,6 +6,7 @@ use App\Enums\AccountStatus;
 use App\Enums\OjtStatus;
 use App\Enums\ReportStatus;
 use App\Enums\UserRole;
+use App\Models\AppVersion;
 use App\Models\Attendance;
 use App\Models\Office;
 use App\Models\Report;
@@ -53,12 +54,14 @@ class HomeController extends Controller {
     $averageProgressPercent = $studentOjts->isNotEmpty()
       ? round($studentOjts->avg('progress_percent'), 1)
       : 0;
-      
+
     $officeCount = Office::count();
     $completedStudentOjtsCount = StudentOjt::where('status', OjtStatus::COMPLETED)->count();
+    $apkUrl = AppVersion::current()?->download_url ?: config('app_version.download_url');
 
     return view('index', [
       'authSource' => $authSource,
+      'apkUrl' => $apkUrl,
       'userCount' => number_format($userCount),
       'reportCount' => number_format($reportCount),
       'approvedReportsCount' => number_format($approvedReportsCount),
