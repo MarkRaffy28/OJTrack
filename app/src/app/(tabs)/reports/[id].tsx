@@ -18,8 +18,8 @@ import { useShowSnackbar } from "@/store/snackbar.store";
 import { getApiErrorMessage } from "@/utils/api.util";
 import { formatDateOnly } from "@/utils/date.util";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { router, useLocalSearchParams } from "expo-router";
-import { useRouterBack } from "@/hooks/useRouterBack";
+import { useLocalSearchParams } from "expo-router";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from "react-native";
 import {
@@ -27,8 +27,6 @@ import {
   Avatar,
   Button,
   Card,
-  Dialog,
-  Portal,
   Surface,
   Text,
   TextInput,
@@ -37,7 +35,7 @@ import {
 } from "react-native-paper";
 
 export default function ReportDetailScreen() {
-  const { goBack } = useRouterBack();
+  const { goBack } = useBackNavigation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const reportId = Number(id);
 

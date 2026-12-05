@@ -7,10 +7,12 @@ import { api } from "@/api";
 import { AppKeyboardAvoidingView } from "@/components/ui/AppKeyboardAvoidingView";
 import { AppView } from "@/components/ui/AppView";
 import { EmergencyContactFields } from "@/components/fields/EmergencyContactFields";
+import { RefreshButton } from "@/components/ui/RefreshButton";
 import { SafeView } from "@/components/ui/SafeView";
+
 import { useAppForm } from "@/form/hook";
 import { useRefreshUser } from "@/hooks/useRefreshUser";
-import { useRouterBack } from "@/hooks/useRouterBack";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { UpdateEmergencyContactRequestSchema } from "@/schemas/user.schema";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
@@ -18,7 +20,7 @@ import { getApiErrorMessage } from "@/utils/api.util";
 
 export default function EmergencyContactScreen() {
   const showSnackbar = useShowSnackbar();
-  const { goBack } = useRouterBack();
+  const { goBack } = useBackNavigation();
 
   const user = useAuthUser();
   const updateUser = useUpdateUser();
@@ -91,21 +93,17 @@ export default function EmergencyContactScreen() {
           <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
           <Appbar.Content title="Emergency Contact" />
 
-          {isEditing ? (
-            <Tooltip title="Save Changes">
-              <Appbar.Action
-                icon="check"
-                onPress={handleSubmit}
-                disabled={mutation.isPending}
-              />
-            </Tooltip>
-          ) : (
-            <Tooltip title="Edit">
-              <Appbar.Action icon="pencil" onPress={() => setIsEditing(true)} />
-            </Tooltip>
-          )}
+          <RefreshButton refreshing={refreshing} onPress={refreshUser} />
+
+          <Tooltip title={isEditing ? "Save Changes" : "Edit"}>
+            <Appbar.Action
+              icon={isEditing ? "check" : "pencil"}
+              onPress={isEditing ? handleSubmit : () => setIsEditing(true)}
+              disabled={isEditing && mutation.isPending}
+            />
+          </Tooltip>
         </Appbar.Header>
-        
+
         <AppKeyboardAvoidingView>
           <ScrollView
             keyboardShouldPersistTaps="handled"
@@ -113,10 +111,10 @@ export default function EmergencyContactScreen() {
               <RefreshControl refreshing={refreshing} onRefresh={refreshUser} />
             }
           >
-          <AppView>
-            <EmergencyContactFields form={form} editable={isEditing} />
+            <AppView>
+              <EmergencyContactFields form={form} editable={isEditing} />
 
-            <form.ErrorMessage />
+              <form.ErrorMessage />
             </AppView>
           </ScrollView>
         </AppKeyboardAvoidingView>

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { StyleSheet } from "react-native";
 
+import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { useTheme } from "@/store/settings.store";
 
 export const useAppStyles = () => {
@@ -17,6 +18,11 @@ export const useAppStyles = () => {
         appView: {
           flex: 1,
           paddingHorizontal: 12,
+          paddingTop: 12,
+          paddingBottom: 16,
+          width: "100%",
+          maxWidth: CONTENT_MAX_WIDTH,
+          alignSelf: "center",
         },
 
         fab: {

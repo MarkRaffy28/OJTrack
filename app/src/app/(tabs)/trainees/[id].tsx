@@ -2,7 +2,7 @@ import { api } from "@/api";
 import { Chip } from "@/components/ui/Chip";
 import { SafeView } from "@/components/ui/SafeView";
 import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
-import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
+import { AppView } from "@/components/ui/AppView";
 import { AttendanceHistoryItem } from "@/schemas/attendance.schema";
 import { Report } from "@/schemas/report.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";
@@ -10,7 +10,7 @@ import { getApiErrorMessage } from "@/utils/api.util";
 import { capitalize } from "@/utils/string.util";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useRouterBack } from "@/hooks/useRouterBack";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useCallback, useState } from "react";
 import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import {
@@ -20,18 +20,16 @@ import {
   Button,
   Card,
   Divider,
-  Icon,
   List,
   ProgressBar,
   SegmentedButtons,
   Surface,
   Text,
-  TextInput,
   useTheme,
 } from "react-native-paper";
 
 export default function TraineeDetailScreen() {
-  const { goBack } = useRouterBack();
+  const { goBack } = useBackNavigation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const ojtId = Number(id);
 
@@ -180,7 +178,7 @@ export default function TraineeDetailScreen() {
 
   return (
     <SafeView style={{ backgroundColor: theme.colors.background }}>
-      <View style={styles.webWrapper}>
+      <AppView>
         <Appbar.Header elevated statusBarHeight={0}>
           <Appbar.BackAction onPress={() => goBack("/(tabs)/trainees")} />
           <Appbar.Content title="Trainee Profile" titleStyle={{ fontWeight: "700" }} />
@@ -575,18 +573,12 @@ export default function TraineeDetailScreen() {
             </View>
           )}
         </ScrollView>
-      </View>
+      </AppView>
     </SafeView>
   );
 }
 
 const styles = StyleSheet.create({
-  webWrapper: {
-    flex: 1,
-    width: "100%",
-    maxWidth: CONTENT_MAX_WIDTH,
-    alignSelf: "center",
-  },
   centeredFill: {
     flex: 1,
     justifyContent: "center",

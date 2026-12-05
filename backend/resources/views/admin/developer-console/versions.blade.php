@@ -10,8 +10,9 @@
   ]);
 
   $editingId = old("editing_id");
-  $defaultWebUrl = $activeVersion?->web_url ?? config("app_version.web_url");
-  $defaultDownloadUrl = $activeVersion?->download_url ?? config("app_version.download_url");
+  $lastVersion = $versions->first() ?? $activeVersion;
+  $defaultWebUrl = $lastVersion?->web_url ?? config("app_version.web_url");
+  $defaultDownloadUrl = $lastVersion?->download_url ?? config("app_version.download_url");
 @endphp
 
 @section ("content")
@@ -353,8 +354,13 @@
       };
 
       const defaultValues = {
+        latest_version: @json($lastVersion?->latest_version ?? ""),
+        latest_build: @json($lastVersion?->latest_build ?? ""),
+        minimum_version: @json($lastVersion?->minimum_version ?? ""),
+        minimum_build: @json($lastVersion?->minimum_build ?? ""),
         web_url: @json($defaultWebUrl),
         download_url: @json($defaultDownloadUrl),
+        release_notes: @json($lastVersion?->release_notes ?? ""),
         is_active: true,
       };
 

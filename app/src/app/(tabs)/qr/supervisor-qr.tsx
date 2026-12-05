@@ -1,6 +1,6 @@
 import { api } from "@/api";
 import { SafeView } from "@/components/ui/SafeView";
-import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
+import { AppView } from "@/components/ui/AppView";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Animated, StyleSheet, View } from "react-native";
@@ -56,7 +56,7 @@ export default function SupervisorQRScreen() {
       edges={["top", "left", "right"]}
       style={{ backgroundColor: theme.colors.background }}
     >
-      <View style={styles.webWrapper}>
+      <AppView>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
@@ -221,18 +221,12 @@ export default function SupervisorQRScreen() {
             </View>
           </Surface>
         </ScrollView>
-      </View>
+      </AppView>
     </SafeView>
   );
 }
 
 const styles = StyleSheet.create({
-  webWrapper: {
-    flex: 1,
-    width: "100%",
-    maxWidth: CONTENT_MAX_WIDTH,
-    alignSelf: "center",
-  },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 24,

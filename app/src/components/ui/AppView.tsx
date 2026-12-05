@@ -7,11 +7,11 @@ type Props = ViewProps & {
   children: ReactNode;
 };
 
-export function AppView({ children, ...props }: Props) {
+export function AppView({ children, style, ...props }: Props) {
   const styles = useAppStyles();
 
   return (
-    <View style={styles.appView} {...props}>
+    <View {...props} style={[styles.appView, style]}>
       {children}
     </View>
   );

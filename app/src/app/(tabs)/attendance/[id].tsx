@@ -1,19 +1,21 @@
 import { api } from "@/api";
 import { Chip } from "@/components/ui/Chip";
+import { AppView } from "@/components/ui/AppView";
 import { SafeView } from "@/components/ui/SafeView";
 import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 import { useAuthUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { getApiErrorMessage } from "@/utils/api.util";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { router, useLocalSearchParams } from "expo-router";
-import { useRouterBack } from "@/hooks/useRouterBack";
+import { useLocalSearchParams } from "expo-router";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useEffect } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { Appbar, Button, Card, Surface, Text, useTheme } from "react-native-paper";
 
 export default function AttendanceDetailScreen() {
-  const { goBack } = useRouterBack();
+  const { goBack } = useBackNavigation();
+
   const theme = useTheme();
   const queryClient = useQueryClient();
   const showSnackbar = useShowSnackbar();
@@ -157,6 +159,7 @@ export default function AttendanceDetailScreen() {
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
+        <AppView>
         {/* Header Summary */}
         <Surface
           elevation={1}
@@ -253,6 +256,7 @@ export default function AttendanceDetailScreen() {
             </Card>
           );
         })}
+        </AppView>
       </ScrollView>
     </SafeView>
   );

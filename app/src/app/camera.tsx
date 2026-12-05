@@ -7,13 +7,13 @@ import { IconButton, Portal, Surface } from "react-native-paper";
 import { Dialog } from "@/components/ui/Dialog";
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useCamera } from "@/hooks/useCamera";
-import { useRouterBack } from "@/hooks/useRouterBack";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useSetCameraImage } from "@/store/camera.store";
 import { useTheme } from "@/store/settings.store";
 
 export default function CameraScreen() {
-  const { canGoBack, goBack } = useRouterBack();
+  const { canGoBack, goBack } = useBackNavigation();
 
   if (!canGoBack()) {
     return <Redirect href="(tabs)/home" />;
@@ -90,10 +90,7 @@ export default function CameraScreen() {
       {!isDesktop && (
         <View style={styles.topControls}>
           <Surface
-            style={[
-              styles.controlPill,
-              { backgroundColor: theme.colors.surfaceVariant },
-            ]}
+            style={[styles.controlPill, { backgroundColor: theme.colors.surfaceVariant }]}
             elevation={2}
           >
             <IconButton

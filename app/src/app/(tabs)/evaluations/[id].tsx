@@ -1,12 +1,12 @@
 import { api } from "@/api";
+import { AppView } from "@/components/ui/AppView";
 import { SafeView } from "@/components/ui/SafeView";
 import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
-import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { EvaluationInput } from "@/api/evaluation.api";
 import { getApiErrorMessage } from "@/utils/api.util";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { router, useLocalSearchParams } from "expo-router";
-import { useRouterBack } from "@/hooks/useRouterBack";
+import { useLocalSearchParams } from "expo-router";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import {
@@ -24,7 +24,7 @@ import { AppKeyboardAvoidingView } from "@/components/ui/AppKeyboardAvoidingView
 import { useShowSnackbar } from "@/store/snackbar.store";
 
 export default function EvaluationScreen() {
-  const { goBack } = useRouterBack();
+  const { goBack } = useBackNavigation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const ojtId = Number(id);
   const theme = useTheme();
@@ -124,7 +124,7 @@ export default function EvaluationScreen() {
   const disabled = !data.canEdit || mutation.isPending;
   return (
     <SafeView style={{ backgroundColor: theme.colors.background }}>
-      <View style={styles.wrapper}>
+      <AppView>
         <Appbar.Header elevated statusBarHeight={0}>
           <Appbar.BackAction onPress={() => goBack("/(tabs)/evaluations")} />
           <Appbar.Content title="Evaluate Trainee" />
@@ -232,13 +232,12 @@ export default function EvaluationScreen() {
             )}
           </ScrollView>
         </AppKeyboardAvoidingView>
-      </View>
+      </AppView>
     </SafeView>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: { flex: 1, width: "100%", maxWidth: CONTENT_MAX_WIDTH, alignSelf: "center" },
   content: { padding: 16, gap: 14 },
   intro: { borderRadius: 18, padding: 16 },
   card: { borderRadius: 16 },

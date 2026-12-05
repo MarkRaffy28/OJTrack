@@ -51,9 +51,14 @@
     ]);
 
     $homeRoute = collect([
-    "{$currentRole}.developer-console.index",
-    "{$currentRole}.developer-console",
-    ])->first(fn($name) => Route::has($name));
+      "{$currentRole}.developer-console.index",
+      "{$currentRole}.developer-console",
+    ])->first(Route::has(...));
+
+    $appHome = collect([
+      "{$currentRole}.dashboard",
+      "{$currentRole}.index", "home"
+    ])->first(Route::has(...));
 
     $navItems = [
       [
@@ -99,16 +104,28 @@
 
     <header class="border-border bg-surface/80 relative border-b backdrop-blur">
       <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
-        <a
-          href="{{ $homeRoute ? route($homeRoute) : '#' }}"
-          class="text-primary-400 hover:text-primary-400/80 inline-flex items-center gap-2 font-mono text-sm font-semibold tracking-wide transition"
-        >
-          <span class="material-symbols-outlined material-symbols-md" aria-hidden="true">
-            terminal
-          </span>
+        <div class="flex items-center gap-3">
+          <a
+            href="{{ $appHome ? route($appHome) : url('/') }}"
+            aria-label="Home"
+            class="text-text-muted hover:text-text inline-flex shrink-0 items-center transition"
+          >
+            <span class="material-symbols-outlined material-symbols-md" aria-hidden="true">
+              home
+            </span>
+          </a>
 
-          <span>dev<span class="text-text-subtle">/</span>console</span>
-        </a>
+          <a
+            href="{{ $homeRoute ? route($homeRoute) : '#' }}"
+            class="text-primary-400 hover:text-primary-400/80 inline-flex items-center gap-2 font-mono text-sm font-semibold tracking-wide transition"
+          >
+            <span class="material-symbols-outlined material-symbols-md" aria-hidden="true">
+              terminal
+            </span>
+
+            <span>dev<span class="text-text-subtle">/</span>console</span>
+          </a>
+        </div>
 
         <nav class="flex items-center gap-1">
           @foreach ($navItems as $item)

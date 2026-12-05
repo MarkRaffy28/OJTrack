@@ -1,6 +1,5 @@
 import { StyleSheet, ViewStyle } from "react-native";
 import { useTheme } from "@/store/settings.store";
-import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { PlaceholderType } from "./index";
 
@@ -11,8 +10,6 @@ const iconMap = {
   info: "information-outline",
   success: "check-circle-outline",
 };
-
-const BADGE_SIZE = 80;
 
 export const useStatusPlaceholderStyles = (compact = false) => {
   const theme = useTheme();
@@ -65,7 +62,6 @@ export const useStatusPlaceholderStyles = (compact = false) => {
     description: {
       marginTop: 8,
       width: "100%",
-      maxWidth: CONTENT_MAX_WIDTH,
       textAlign: "center",
       color: theme.colors.onSurfaceVariant,
     },

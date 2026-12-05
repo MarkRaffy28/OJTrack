@@ -1,15 +1,17 @@
 import Constants from "expo-constants";
 
 import { useState } from "react";
-import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { Appbar, Avatar, Divider, Icon, Surface, Text } from "react-native-paper";
 
 import { SafeView } from "@/components/ui/SafeView";
+import { AppView } from "@/components/ui/AppView";
 import { ICON_SIZES } from "@/constants/icons.constants";
-import { useRouterBack } from "@/hooks/useRouterBack";
-import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useTheme } from "@/store/settings.store";
 import { getInitials } from "@/utils/string.util";
+
+const IMAGE_BASE_URL = "https://ojtrack.online/team-images";
 
 const OBJECTIVES = [
   "Simplify OJT activity tracking and documentation",
@@ -20,17 +22,26 @@ const OBJECTIVES = [
 
 type Person = {
   name: string;
+  role: string;
   image?: string;
 };
 
-type Thanks = Person & {
-  role: string;
-};
-
 const DEVELOPERS: Person[] = [
-  { name: "Mark Raffy D. Romero", image: "https://ojtrack.online/team-images/romero.jpg" },
-  { name: "Jhelene C. Manalastas", image: "https://ojtrack.online/team-images/manalastas.jpg" },
-  { name: "Christian Mark C. Rasco", image: "https://ojtrack.online/team-images/rasco.jpg" },
+  {
+    name: "Mark Raffy D. Romero",
+    role: "Project Manager / Lead Developer",
+    image: "romero.jpg",
+  },
+  {
+    name: "Jhelene C. Manalastas",
+    role: "UI/UX Designer / Documenter",
+    image: "manalastas.jpg",
+  },
+  {
+    name: "Christian Mark C. Rasco",
+    role: "Communications Coordinator / QA Tester",
+    image: "rasco.jpg",
+  },
 ];
 
 const PROJECT_INFO = [
@@ -42,58 +53,79 @@ const PROJECT_INFO = [
   { label: "Academic Year", value: "2026-2027" },
 ];
 
-const CONTACT = [
-  { icon: "email-outline", label: "Email", value: "ojtrack.ccs@gmail.com" },
+type ContactLink = { text: string; url?: string };
+
+const CONTACT: { icon: string; label: string; links: ContactLink[] }[] = [
+  {
+    icon: "email-outline",
+    label: "Email",
+    links: [{ text: "ojtrack.ccs@gmail.com", url: "mailto:ojtrack.ccs@gmail.com" }],
+  },
   {
     icon: "map-marker-outline",
     label: "Address",
-    value: "Poblacion Sur, Sta. Maria, Ilocos Sur",
+    links: [{ text: "Poblacion Sur, Sta. Maria, Ilocos Sur" }],
   },
-  { icon: "web", label: "Website", value: "www.ojtrack.online \nweb.ojtrack.online" },
+  {
+    icon: "web",
+    label: "Website",
+    links: [
+      { text: "ojtrack.online", url: "https://ojtrack.online" },
+      { text: "web.ojtrack.online", url: "https://web.ojtrack.online" },
+    ],
+  },
 ];
 
-const SPECIAL_THANKS: Thanks[] = [
-  {
-    name: "Junel B. Ventura, MIT",
-    role: "Capstone Adviser",
-    image: "https://ojtrack.online/team-images/ventura.jpg",
-  },
+const SPECIAL_THANKS: Person[] = [
+  { name: "Junel B. Ventura, MIT", role: "Capstone Adviser", image: "ventura.jpg" },
   {
     name: "Cherry Lynn D. Navato, MIT",
     role: "Client / OJT Coordinator",
-    image: "https://ojtrack.online/team-images/navato.jpg",
+    image: "navato.jpg",
   },
   {
     name: "Jeffrey U. Rapanut, MIT",
     role: "OJT Coordinator / Sponsor / Panel Member",
-    image: "https://ojtrack.online/team-images/rapanut.jpg",
+    image: "rapanut.jpg",
   },
-  {
-    name: "Vladimir T. Tabuyo, MIT",
-    role: "Panel Member",
-    image: "https://ojtrack.online/team-images/tabuyo.jpg",
-  },
+  { name: "Vladimir T. Tabuyo, MIT", role: "Panel Member", image: "tabuyo.jpg" },
   {
     name: "Arnumir Lara R. Mangantulao, PhD",
     role: "English Critic",
-    image: "https://ojtrack.online/team-images/mangantulao.jpg",
+    image: "mangantulao.jpg",
   },
   {
     name: "Jessie James S. Sangalang, PhD",
     role: "Statistician",
-    image: "https://ojtrack.online/team-images/sangalang.jpg",
+    image: "sangalang.jpg",
   },
   {
     name: "Don Francis C. Prado, MIT",
     role: "Capstone Instructor / Program Head",
-    image: "https://ojtrack.online/team-images/prado.jpg",
+    image: "prado.jpg",
   },
   {
     name: "Aurelio Jonathan S. Pagatpatan, MIT",
     role: "College Dean / Panel Chairman",
-    image: "https://ojtrack.online/team-images/pagatpatan.jpg",
+    image: "pagatpatan.jpg",
   },
 ];
+const ADDITIONAL_CREDITS: Person[] = [
+  {
+    name: "Katherine Mae V. Guzman",
+    role: "OJTrack Ionic UI/UX Designer",
+    image: "guzman.jpg",
+  },
+  {
+    name: "Samantha Nicole B. Lumpaodan",
+    role: "OJTrack Ionic Documenter",
+    image: "lumpaodan.jpg",
+  },
+];
+
+const openLink = (url: string) => {
+  Linking.openURL(url).catch(() => {});
+};
 
 type PersonAvatarProps = {
   name: string;
@@ -107,7 +139,11 @@ function PersonAvatar({ name, image, size = 60 }: PersonAvatarProps) {
 
   if (image && !failed) {
     return (
-      <Avatar.Image size={size} source={{ uri: image }} onError={() => setFailed(true)} />
+      <Avatar.Image
+        size={size}
+        source={{ uri: `${IMAGE_BASE_URL}/${image}` }}
+        onError={() => setFailed(true)}
+      />
     );
   }
 
@@ -118,6 +154,25 @@ function PersonAvatar({ name, image, size = 60 }: PersonAvatarProps) {
       style={{ backgroundColor: theme.colors.secondaryContainer }}
       color={theme.colors.onSecondaryContainer}
     />
+  );
+}
+
+function PersonRow({ name, role, image }: Person) {
+  const theme = useTheme();
+
+  return (
+    <View style={styles.personRow}>
+      <PersonAvatar name={name} image={image} />
+
+      <View style={styles.personText}>
+        <Text variant="bodyMedium" style={styles.thanksName}>
+          {name}
+        </Text>
+        <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+          {role}
+        </Text>
+      </View>
+    </View>
   );
 }
 
@@ -173,7 +228,7 @@ function LabelValueRow({ label, value }: LabelValueRowProps) {
 export default function About() {
   const theme = useTheme();
 
-  const { goBack } = useRouterBack();
+  const { goBack } = useBackNavigation();
 
   return (
     <SafeView>
@@ -183,7 +238,7 @@ export default function About() {
       </Appbar.Header>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.content}>
+        <AppView style={styles.content}>
           <Surface elevation={0} style={[styles.headerCard]}>
             <Image source={require("../../../../assets/icon.png")} style={styles.logo} />
 
@@ -241,13 +296,7 @@ export default function About() {
             </Text>
 
             {DEVELOPERS.map((person) => (
-              <View key={person.name} style={styles.personRow}>
-                <PersonAvatar name={person.name} image={person.image} />
-                
-                <Text variant="bodyMedium" style={styles.personText}>
-                  {person.name}
-                </Text>
-              </View>
+              <PersonRow key={person.name} {...person} />
             ))}
           </Section>
 
@@ -268,30 +317,37 @@ export default function About() {
                     {item.label}
                   </Text>
 
-                  <Text variant="bodyMedium">{item.value}</Text>
+                  {item.links.map((link) =>
+                    link.url ? (
+                      <Text
+                        key={link.text}
+                        variant="bodyMedium"
+                        onPress={() => openLink(link.url!)}
+                        accessibilityRole="link"
+                        style={[styles.link, { color: theme.colors.primary }]}
+                      >
+                        {link.text}
+                      </Text>
+                    ) : (
+                      <Text key={link.text} variant="bodyMedium">
+                        {link.text}
+                      </Text>
+                    ),
+                  )}
                 </View>
               </View>
             ))}
           </Section>
 
           <Section icon="heart-outline" title="Special Thanks">
-            {SPECIAL_THANKS.map((item, index) => (
-              <View key={index} style={styles.personRow}>
-                <PersonAvatar name={item.name} image={item.image} />
+            {SPECIAL_THANKS.map((person) => (
+              <PersonRow key={person.name} {...person} />
+            ))}
+          </Section>
 
-                <View style={styles.personText}>
-                  <Text variant="bodyMedium" style={styles.thanksName}>
-                    {item.name}
-                  </Text>
-
-                  <Text
-                    variant="bodySmall"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    {item.role}
-                  </Text>
-                </View>
-              </View>
+          <Section icon="handshake-outline" title="Additional Credits">
+            {ADDITIONAL_CREDITS.map((person) => (
+              <PersonRow key={person.name} {...person} />
             ))}
           </Section>
 
@@ -310,7 +366,7 @@ export default function About() {
           >
             {"\u00A9"} {new Date().getFullYear()} OJTrack. All rights reserved.
           </Text>
-        </View>
+        </AppView>
       </ScrollView>
     </SafeView>
   );
@@ -321,9 +377,6 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   content: {
-    width: "100%",
-    maxWidth: CONTENT_MAX_WIDTH,
-    alignSelf: "center",
     paddingHorizontal: 16,
     paddingTop: 16,
     gap: 16,
@@ -413,6 +466,10 @@ const styles = StyleSheet.create({
   },
   thanksName: {
     fontWeight: "600",
+  },
+  link: {
+    textDecorationLine: "underline",
+    alignSelf: "flex-start",
   },
   footer: {
     textAlign: "center",

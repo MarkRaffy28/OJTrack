@@ -1,13 +1,6 @@
 import { useEffect } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import {
-  Appbar,
-  Avatar,
-  Text,
-  Card,
-  ActivityIndicator,
-  Icon,
-} from "react-native-paper";
+import { Appbar, Avatar, Text, Card, ActivityIndicator, Icon } from "react-native-paper";
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/api";
@@ -20,17 +13,16 @@ import { SafeView } from "@/components/ui/SafeView";
 import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 
 import { ICON_SIZES } from "@/constants/icons.constants";
-import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { useAppForm } from "@/form/hook";
 import { useRefresh } from "@/hooks/useRefresh";
-import { useRouterBack } from "@/hooks/useRouterBack";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { OJT } from "@/schemas/ojt.schema";
 import { useTheme } from "@/store/settings.store";
 import { getApiErrorMessage } from "@/utils/api.util";
 
 export default function OJTInformationScreen() {
   const theme = useTheme();
-  const { goBack } = useRouterBack();
+  const { goBack } = useBackNavigation();
 
   const {
     data: ojt,
@@ -141,10 +133,7 @@ export default function OJTInformationScreen() {
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           refreshControl={
-            <RefreshControl
-              refreshing={refreshing || isRefetching}
-              onRefresh={refresh}
-            />
+            <RefreshControl refreshing={refreshing || isRefetching} onRefresh={refresh} />
           }
         >
           <StatusPlaceholder
@@ -167,10 +156,7 @@ export default function OJTInformationScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing || isRefetching}
-            onRefresh={refresh}
-          />
+          <RefreshControl refreshing={refreshing || isRefetching} onRefresh={refresh} />
         }
       >
         <AppView>
@@ -194,10 +180,7 @@ export default function OJTInformationScreen() {
 
                 {/* Office Details Section */}
                 <Card style={styles.card}>
-                  <Card.Title
-                    title="Office Details"
-                    left={sectionIcon("domain")}
-                  />
+                  <Card.Title title="Office Details" left={sectionIcon("domain")} />
                   <Card.Content>
                     {ojt?.office ? (
                       <officeForm.AppForm>
@@ -223,10 +206,7 @@ export default function OJTInformationScreen() {
                   <Card.Content>
                     {ojt?.supervisor ? (
                       <supervisorForm.AppForm>
-                        <SupervisorFields
-                          form={supervisorForm}
-                          editable={false}
-                        />
+                        <SupervisorFields form={supervisorForm} editable={false} />
                       </supervisorForm.AppForm>
                     ) : (
                       <StatusPlaceholder
@@ -267,8 +247,6 @@ const styles = StyleSheet.create({
   },
   content: {
     width: "100%",
-    maxWidth: CONTENT_MAX_WIDTH,
-    alignSelf: "center",
   },
   loader: {
     marginVertical: 32,

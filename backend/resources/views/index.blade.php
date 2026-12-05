@@ -551,18 +551,18 @@
       <section class="mx-auto max-w-7xl px-6 py-10 lg:px-8">
         <dl
           data-reveal
-          class="bg-surface border-border grid grid-cols-2 gap-y-8 rounded-3xl border p-8 shadow-sm lg:grid-cols-4"
+          class="bg-surface border-border grid grid-cols-2 gap-x-4 gap-y-8 rounded-3xl border p-6 shadow-sm sm:p-8 lg:grid-cols-4"
         >
           @foreach ($stats as [$value, $label])
             <div class="text-center">
               <dt
                 data-count
-                class="from-primary-600 to-primary-400 bg-linear-to-r bg-clip-text text-5xl font-extrabold text-transparent tabular-nums"
+                class="from-primary-600 to-primary-400 bg-linear-to-r bg-clip-text text-3xl font-extrabold text-transparent tabular-nums sm:text-4xl lg:text-5xl"
               >
                 {{ $value }}
               </dt>
 
-              <dd class="text-text-muted mt-2 text-sm">
+              <dd class="text-text-muted mt-2 text-xs sm:text-sm">
                 {{ $label }}
               </dd>
             </div>

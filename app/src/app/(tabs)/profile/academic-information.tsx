@@ -1,19 +1,19 @@
 import { RefreshControl, ScrollView } from "react-native";
-import { router } from "expo-router";
 import { Appbar, Text } from "react-native-paper";
 
 import { AppView } from "@/components/ui/AppView";
 import { IdentityFields } from "@/components/fields/IdentityFields";
+import { RefreshButton } from "@/components/ui/RefreshButton";
 import { SafeView } from "@/components/ui/SafeView";
 import { StudentFields } from "@/components/fields/StudentFields";
 import { useAppForm } from "@/form/hook";
 import { useRefreshUser } from "@/hooks/useRefreshUser";
-import { useRouterBack } from "@/hooks/useRouterBack";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useAuthUser } from "@/store/auth.store";
 
 export default function AcademicInformationScreen() {
   const user = useAuthUser();
-  const { goBack } = useRouterBack();
+  const { goBack } = useBackNavigation();
 
   const { refreshing, refreshUser } = useRefreshUser();
 
@@ -34,6 +34,8 @@ export default function AcademicInformationScreen() {
       <Appbar.Header elevated statusBarHeight={0}>
         <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
         <Appbar.Content title="Academic Information" />
+
+        <RefreshButton refreshing={refreshing} onPress={refreshUser} />
       </Appbar.Header>
 
       <ScrollView
@@ -43,11 +45,7 @@ export default function AcademicInformationScreen() {
       >
         <AppView>
           <form.AppForm>
-            <IdentityFields
-              form={form}
-              fields={["userId"]}
-              editable={false}
-            />
+            <IdentityFields form={form} fields={["userId"]} editable={false} />
 
             <StudentFields form={form} editable={false} />
 

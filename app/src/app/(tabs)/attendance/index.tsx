@@ -2,7 +2,7 @@ import { api } from "@/api";
 import { Chip } from "@/components/ui/Chip";
 import { SafeView } from "@/components/ui/SafeView";
 import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
-import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
+import { AppView } from "@/components/ui/AppView";
 import { useRefresh } from "@/hooks/useRefresh";
 import { AttendanceHistoryItem } from "@/schemas/attendance.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";
@@ -75,7 +75,7 @@ export default function AttendanceScreen() {
 
   return (
     <SafeView>
-      <View style={styles.webWrapper}>
+      <AppView>
         {/* Appbar Header */}
         <Appbar.Header elevated statusBarHeight={0}>
           <Appbar.Action icon="calendar-check" />
@@ -116,18 +116,12 @@ export default function AttendanceScreen() {
             }
           />
         )}
-      </View>
+      </AppView>
     </SafeView>
   );
 }
 
 const styles = StyleSheet.create({
-  webWrapper: {
-    flex: 1,
-    width: "100%",
-    maxWidth: CONTENT_MAX_WIDTH,
-    alignSelf: "center",
-  },
   appbarTitle: {
     fontWeight: "700",
   },

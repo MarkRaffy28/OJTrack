@@ -1,6 +1,11 @@
-import { Pressable, StyleSheet, View } from "react-native";
-import { Icon, Avatar as PaperAvatar, useTheme } from "react-native-paper";
+import { useState } from "react";
+import { Modal, Platform, Pressable, StyleSheet, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BlurView } from "expo-blur";
+import { Icon, IconButton, Avatar as PaperAvatar, useTheme } from "react-native-paper";
 
+import { ZoomableImage } from "../media/ZoomableImage";
 import { AVATAR_SIZES } from "@/constants/avatar.constants";
 
 interface AvatarProps {
@@ -19,7 +24,14 @@ export function Avatar({
   onPress,
 }: AvatarProps) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+
+  const [viewerVisible, setViewerVisible] = useState(false);
+
+  const closeViewer = () => setViewerVisible(false);
+
   const size = AVATAR_SIZES[variant];
+  const isAndroid = Platform.OS === "android";
 
   const avatar = source ? (
     <PaperAvatar.Image source={{ uri: source }} size={size} />
@@ -46,13 +58,67 @@ export function Avatar({
     </View>
   );
 
+  const viewableAvatar = source ? (
+    <>
+      <Pressable
+        onPress={() => setViewerVisible(true)}
+        accessibilityRole="imagebutton"
+        accessibilityLabel="View photo"
+      >
+        {avatarWithBorder}
+      </Pressable>
+
+      <Modal
+        visible={viewerVisible}
+        transparent
+        statusBarTranslucent
+        animationType="fade"
+        onRequestClose={closeViewer}
+      >
+        <GestureHandlerRootView style={styles.viewer}>
+          {!isAndroid && (
+            <BlurView
+              pointerEvents="none"
+              intensity={60}
+              tint={theme.dark ? "dark" : "light"}
+              style={StyleSheet.absoluteFill}
+            />
+          )}
+
+          <View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              isAndroid ? styles.scrimAndroid : styles.scrim,
+              { backgroundColor: theme.colors.scrim },
+            ]}
+          />
+
+          <ZoomableImage source={source} onClose={closeViewer} />
+
+          <IconButton
+            icon="close"
+            mode="contained"
+            containerColor={theme.colors.surface}
+            iconColor={theme.colors.onSurface}
+            onPress={closeViewer}
+            style={[styles.closeButton, { top: insets.top + 8 }]}
+            accessibilityLabel="Close photo"
+          />
+        </GestureHandlerRootView>
+      </Modal>
+    </>
+  ) : (
+    avatarWithBorder
+  );
+
   if (mode !== "edit") {
-    return avatarWithBorder;
+    return viewableAvatar;
   }
 
   return (
     <View style={styles.container}>
-      {avatarWithBorder}
+      {viewableAvatar}
 
       <Pressable
         onPress={onPress}
@@ -91,5 +157,22 @@ const styles = StyleSheet.create({
     justifyContent: "center",
 
     borderWidth: 2,
+  },
+
+  viewer: {
+    flex: 1,
+  },
+
+  scrim: {
+    opacity: 0.3,
+  },
+
+  scrimAndroid: {
+    opacity: 0.85,
+  },
+
+  closeButton: {
+    position: "absolute",
+    right: 12,
   },
 });

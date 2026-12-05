@@ -8,7 +8,15 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { Button, Dialog, Icon, Portal, Surface, Text, TextInput } from "react-native-paper";
+import {
+  Button,
+  Dialog,
+  Icon,
+  Portal,
+  Surface,
+  Text,
+  TextInput,
+} from "react-native-paper";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
@@ -20,7 +28,7 @@ import { SafeView } from "@/components/ui/SafeView";
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useAppForm } from "@/form/hook";
 import { LoginRequestSchema } from "@/schemas/auth.schema";
-import { useLogin } from "@/store/auth.store";
+import { useLogin, useRedirectPath, useSetRedirectPath } from "@/store/auth.store";
 import { useApiUrl, useSetApiUrl } from "@/store/app.store";
 import { useTheme } from "@/store/settings.store";
 import { getApiErrorMessage } from "@/utils/api.util";
@@ -32,10 +40,14 @@ const WAVE_OVERLAP = 60;
 const CONTENT_MAX_WIDTH = 440;
 
 export default function LoginScreen() {
-  const login = useLogin();
-  const theme = useTheme();
   const apiUrl = useApiUrl();
+  const redirectPath = useRedirectPath();
+  const theme = useTheme();
+  
+  const login = useLogin();
   const setApiUrl = useSetApiUrl();
+  const setRedirectPath = useSetRedirectPath();
+
   const [settingsVisible, setSettingsVisible] = useState(false);
   const [password, setPassword] = useState("");
   const [apiUnlocked, setApiUnlocked] = useState(false);
@@ -82,6 +94,9 @@ export default function LoginScreen() {
 
       if (session.user.status === "pre_activated") {
         router.push("/complete-registration");
+      } else if (redirectPath) {
+        setRedirectPath(null);
+        router.replace(redirectPath as never);
       } else {
         router.push("/");
       }
@@ -173,12 +188,12 @@ export default function LoginScreen() {
                   },
                 ]}
               >
-              <Image
-                source={require("../../../assets/icon.png")}
-                style={styles.logoImage}
-                resizeMode="contain"
-                accessibilityLabel="OJTrack logo"
-              />
+                <Image
+                  source={require("../../../assets/icon.png")}
+                  style={styles.logoImage}
+                  resizeMode="contain"
+                  accessibilityLabel="OJTrack logo"
+                />
               </Animated.View>
             </Pressable>
           </View>

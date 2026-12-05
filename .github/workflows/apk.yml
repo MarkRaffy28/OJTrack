@@ -93,8 +93,10 @@ jobs:
           printf '\n' >> app/android/gradle.properties
           cat deploy/gradle.properties >> app/android/gradle.properties
 
-          grep -q '^android.enableMinifyInReleaseBuilds=true' app/android/gradle.properties
-          grep -q '^android.enableShrinkResourcesInReleaseBuilds=true' app/android/gradle.properties
+          grep -q '^reactNativeArchitectures=arm64-v8a$' app/android/gradle.properties
+          grep -q '^android.enableMinifyInReleaseBuilds=true$' app/android/gradle.properties
+          grep -q '^android.enableShrinkResourcesInReleaseBuilds=true$' app/android/gradle.properties
+          grep -q '^expo.useLegacyPackaging=true$' app/android/gradle.properties
 
           echo "Final gradle.properties:"
           cat app/android/gradle.properties
@@ -116,10 +118,13 @@ jobs:
 
           # Integrity and contents
           unzip -tq "apk-deploy/$APK_NAME"
-          unzip -l "apk-deploy/$APK_NAME" > apk-contents.txt
+          unzip -lv "apk-deploy/$APK_NAME" > apk-contents.txt
           grep -q 'AndroidManifest.xml' apk-contents.txt
           grep -q 'classes.dex' apk-contents.txt
           grep -q 'lib/arm64-v8a/' apk-contents.txt
+
+          echo "Largest 15 entries inside APK:"
+          awk 'NR>3 && $1 ~ /^[0-9]+$/ {print $3 "\t" $8}' apk-contents.txt | sort -rn | head -n 15
 
           (cd apk-deploy && sha256sum "$APK_NAME" > "$APK_NAME.sha256")
           echo "APK size:"

@@ -7,12 +7,12 @@ class AuthRules {
     return ["required", "string"];
   }
 
-  public static function password(?bool $required = true): array {
+  public static function password(?bool $required = true, ?int $min = 8, ?int $max = 255): array {
     return [
       $required ? "required" : "nullable",
       'string',
-      "min:8",
-      "max:255"
+      "min:{$min}",
+      "max:{$max}"
     ];
   }
   public static function currentPassword(?bool $required = true): array {

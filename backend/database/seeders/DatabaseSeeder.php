@@ -16,8 +16,11 @@ class DatabaseSeeder extends Seeder {
     $this->call([
       OfficeSeeder::class,
       UserSeeder::class,
-      DemoDataSeeder::class,
     ]);
+
+    if (!app()->isProduction()) {
+      $this->call(DemoDataSeeder::class);
+    }
 
     foreach ([
       'academic_year' => '2026-2027',

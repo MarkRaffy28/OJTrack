@@ -67,29 +67,16 @@ class AttendanceController extends Controller {
 
     $today = $now->toDateString();
 
-    $attendance = Attendance::firstOrCreate(
-      [
-        'student_id' => $user->id,
-        'date' => $today,
-      ],
-      [
-        'ojt_id' => $ojt->id,
-        'morning_in' => null,
-        'morning_in_verified' => false,
-        'morning_out' => null,
-        'morning_out_verified' => false,
-        'afternoon_in' => null,
-        'afternoon_in_verified' => false,
-        'afternoon_out' => null,
-        'afternoon_out_verified' => false,
-      ]
-    );
+    $attendance = Attendance::query()
+      ->where('student_id', $user->id)
+      ->whereDate('date', $today)
+      ->first();
 
-    $attendance->load(['ojt.student.studentDetail', 'ojt.supervisor.supervisorDetail', 'ojt.office', 'ojt.ojt']);
+    if ($attendance) {
+      $attendance->load(['ojt.student.studentDetail', 'ojt.supervisor.supervisorDetail', 'ojt.office', 'ojt.ojt']);
+    }
 
-    return response()->json(
-      AttendanceResource::make($attendance)
-    );
+    return response()->json($attendance ? AttendanceResource::make($attendance) : null);
   }
 
   /**

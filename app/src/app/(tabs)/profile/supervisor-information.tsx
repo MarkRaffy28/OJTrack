@@ -5,17 +5,19 @@ import { Appbar, Card, Text } from "react-native-paper";
 import { AppView } from "@/components/ui/AppView";
 import { SupervisorFields } from "@/components/fields/SupervisorFields";
 import { OfficeFields } from "@/components/fields/OfficeFields";
+import { RefreshButton } from "@/components/ui/RefreshButton";
 import { SafeView } from "@/components/ui/SafeView";
+
 import { useAppForm } from "@/form/hook";
-import { useRouterBack } from "@/hooks/useRouterBack";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useAuthUser } from "@/store/auth.store";
 import { useRefreshUser } from "@/hooks/useRefreshUser";
 import { SupervisorUser } from "@/schemas/user.schema";
 
 export default function SupervisorInformationScreen() {
   const user = useAuthUser() as SupervisorUser | null;
-  
-  const { goBack } = useRouterBack();
+
+  const { goBack } = useBackNavigation();
   const { refreshing, refreshUser } = useRefreshUser();
 
   const supervisorDetail = user?.supervisorDetail;
@@ -68,6 +70,8 @@ export default function SupervisorInformationScreen() {
       <Appbar.Header elevated statusBarHeight={0}>
         <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
         <Appbar.Content title="Supervisor Information" />
+
+        <RefreshButton refreshing={refreshing} onPress={refreshUser} />
       </Appbar.Header>
 
       <ScrollView

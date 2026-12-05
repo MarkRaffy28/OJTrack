@@ -20,7 +20,7 @@ import { SafeView } from "@/components/ui/SafeView";
 
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useAppForm } from "@/form/hook";
-import { useRouterBack } from "@/hooks/useRouterBack";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import {
   ForgotPasswordRequest,
   ForgotPasswordRequestSchema,
@@ -51,10 +51,10 @@ export default function ForgotPasswordScreen() {
 
   const showSnackbar = useShowSnackbar();
   const user = useAuthUser();
-  
+
   const hasSentOnOpen = useRef(false);
 
-  const { goBack } = useRouterBack();
+  const { goBack } = useBackNavigation();
 
   const [email, setEmail] = useState<string>(user?.email ?? "");
   const [step, setStep] = useState<number>(user ? 1 : 0);
@@ -168,11 +168,7 @@ export default function ForgotPasswordScreen() {
       accessibilityLabel="Go back"
     >
       <View style={[styles.backButton, { borderColor: theme.colors.outline }]}>
-        <Icon
-          source="chevron-left"
-          size={ICON_SIZES.md}
-          color={theme.colors.onSurface}
-        />
+        <Icon source="chevron-left" size={ICON_SIZES.md} color={theme.colors.onSurface} />
       </View>
     </Pressable>
   );
@@ -287,10 +283,7 @@ export default function ForgotPasswordScreen() {
             <form.ErrorMessage />
           </Animated.View>
 
-          <Animated.View
-            entering={FadeInUp.delay(300).springify()}
-            style={styles.footer}
-          >
+          <Animated.View entering={FadeInUp.delay(300).springify()} style={styles.footer}>
             <View style={styles.navigationWrap}>
               {backButton}
 

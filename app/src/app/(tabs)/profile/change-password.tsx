@@ -9,8 +9,9 @@ import { ChangePasswordFields } from "@/components/fields/ChangePasswordFields";
 import { PasswordStrength } from "@/components/fields/PasswordStrength";
 import { AppView } from "@/components/ui/AppView";
 import { SafeView } from "@/components/ui/SafeView";
+
 import { useAppForm } from "@/form/hook";
-import { useRouterBack } from "@/hooks/useRouterBack";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { ChangePasswordRequestSchema } from "@/schemas/auth.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useTheme } from "@/store/settings.store";
@@ -19,7 +20,7 @@ import { changePasswordValidator } from "@/validators/auth.validator";
 
 export default function ChangePasswordScreen() {
   const theme = useTheme();
-  const { goBack } = useRouterBack();
+  const { goBack } = useBackNavigation();
 
   const showSnackbar = useShowSnackbar();
 

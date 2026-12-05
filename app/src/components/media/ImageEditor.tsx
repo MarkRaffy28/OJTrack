@@ -1,15 +1,28 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
+import {
+  GestureDetector,
+  usePanGesture,
+  usePinchGesture,
+  useSimultaneousGestures,
+} from "react-native-gesture-handler";
 import { SaveFormat, useImageManipulator } from "expo-image-manipulator";
 import { Button, Surface, Text, useTheme } from "react-native-paper";
 import Slider from "@react-native-community/slider";
+
+import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 
 export interface ImageEditorResult {
   uri: string;
   width: number;
   height: number;
 }
+
+const contentWidth = {
+  width: "100%" as const,
+  maxWidth: CONTENT_MAX_WIDTH,
+  alignSelf: "center" as const,
+};
 
 export interface ImageEditorProps {
   uri: string;
@@ -58,12 +71,17 @@ export function ImageEditor({
   const theme = useTheme();
   const context = useImageManipulator(uri);
 
-  const [imageSize, setImageSize] = useState(providedImageSize ?? { width: 0, height: 0 });
+  const [imageSize, setImageSize] = useState(
+    providedImageSize ?? { width: 0, height: 0 },
+  );
 
   const [zoom, setZoom] = useState(minZoom);
   const [rotation, setRotation] = useState(0);
 
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+
+  // Locks the ScrollView while the user pans/pinches the image
+  const [isInteracting, setIsInteracting] = useState(false);
 
   useEffect(() => {
     if (providedImageSize?.width && providedImageSize?.height) {
@@ -112,36 +130,33 @@ export function ImageEditor({
     [bounds],
   );
 
-  const panGesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .runOnJS(true)
-        .onChange((event) => {
-          setOffset((current) =>
-            clampOffset(current.x + event.changeX, current.y + event.changeY),
-          );
-        }),
-    [clampOffset],
-  );
+  const panGesture = usePanGesture({
+    runOnJS: true,
+    onBegin: () => setIsInteracting(true),
 
-  const pinchGesture = useMemo(
-    () =>
-      Gesture.Pinch()
-        .runOnJS(true)
-        .onChange((event) => {
-          setZoom((current) => {
-            const next = current * event.scaleChange;
+    onUpdate: (event) => {
+      setOffset((current) =>
+        clampOffset(current.x + event.changeX, current.y + event.changeY),
+      );
+    },
 
-            return Math.max(minZoom, Math.min(maxZoom, next));
-          });
-        }),
-    [minZoom, maxZoom],
-  );
+    onFinalize: () => setIsInteracting(false),
+  });
 
-  const imageGesture = useMemo(
-    () => Gesture.Simultaneous(panGesture, pinchGesture),
-    [panGesture, pinchGesture],
-  );
+  const pinchGesture = usePinchGesture({
+    runOnJS: true,
+    onBegin: () => setIsInteracting(true),
+    onUpdate: (event) => {
+      setZoom((current) => {
+        const next = current * event.scaleChange;
+
+        return Math.max(minZoom, Math.min(maxZoom, next));
+      });
+    },
+    onFinalize: () => setIsInteracting(false),
+  });
+
+  const imageGesture = useSimultaneousGestures(panGesture, pinchGesture);
 
   const handleZoomChange = useCallback(
     (value: number) => {
@@ -191,11 +206,17 @@ export function ImageEditor({
     const originX = effectiveWidth / 2 - cropWidth / 2 - offset.x / scale;
     const originY = effectiveHeight / 2 - cropHeight / 2 - offset.y / scale;
 
-    const safeOriginX = Math.floor(Math.max(0, Math.min(effectiveWidth - cropWidth, originX)));
-    const safeOriginY = Math.floor(Math.max(0, Math.min(effectiveHeight - cropHeight, originY)));
+    const safeOriginX = Math.floor(
+      Math.max(0, Math.min(effectiveWidth - cropWidth, originX)),
+    );
+    const safeOriginY = Math.floor(
+      Math.max(0, Math.min(effectiveHeight - cropHeight, originY)),
+    );
 
     const safeCropWidth = Math.floor(Math.min(cropWidth, effectiveWidth - safeOriginX));
-    const safeCropHeight = Math.floor(Math.min(cropHeight, effectiveHeight - safeOriginY));
+    const safeCropHeight = Math.floor(
+      Math.min(cropHeight, effectiveHeight - safeOriginY),
+    );
 
     context.crop({
       originX: safeOriginX,
@@ -236,18 +257,21 @@ export function ImageEditor({
   ]);
 
   return (
-    <View style={styles.container}>
+    <ScrollView
+      contentContainerStyle={styles.container}
+      scrollEnabled={!isInteracting}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+    >
       {/* Header */}
       <View style={styles.header}>
         <Text variant="headlineSmall" style={{ color: theme.colors.onSurface }}>
           Set your profile photo
         </Text>
+
         <Text
           variant="bodySmall"
-          style={{
-            color: theme.colors.onSurfaceVariant,
-            marginTop: 4,
-          }}
+          style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
         >
           Zoom, pan, and rotate to frame your photo
         </Text>
@@ -313,23 +337,14 @@ export function ImageEditor({
 
       {/* Zoom Control */}
       <View style={styles.zoomSection}>
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 12,
-          }}
-        >
+        <View style={styles.zoomHeader}>
           <Text variant="labelMedium" style={{ color: theme.colors.onSurface }}>
             Zoom
           </Text>
+
           <Text
             variant="labelLarge"
-            style={{
-              color: theme.colors.primary,
-              fontWeight: "600",
-            }}
+            style={[styles.zoomValue, { color: theme.colors.primary }]}
           >
             {zoom.toFixed(2)}×
           </Text>
@@ -356,8 +371,8 @@ export function ImageEditor({
           onPress={handleReset}
           disabled={isSaving}
           icon="refresh"
-          contentStyle={{ flexDirection: "row-reverse" }}
-          style={{ flex: 1 }}
+          contentStyle={styles.iconTrailing}
+          style={styles.button}
         >
           Reset
         </Button>
@@ -367,8 +382,8 @@ export function ImageEditor({
           onPress={handleRotate}
           disabled={isSaving}
           icon="rotate-right"
-          contentStyle={{ flexDirection: "row-reverse" }}
-          style={{ flex: 1 }}
+          contentStyle={styles.iconTrailing}
+          style={styles.button}
         >
           Rotate
         </Button>
@@ -380,7 +395,7 @@ export function ImageEditor({
           mode="outlined"
           onPress={onCancel}
           disabled={isSaving}
-          style={{ flex: 1 }}
+          style={styles.button}
         >
           Cancel
         </Button>
@@ -390,23 +405,19 @@ export function ImageEditor({
           onPress={handleSave}
           disabled={isSaving}
           loading={isSaving}
-          style={{ flex: 1 }}
+          style={styles.button}
           icon={!isSaving ? "check" : undefined}
-          contentStyle={{
-            justifyContent: "center",
-            alignItems: "center",
-          }}
         >
-          {!isSaving && "Save"}
+          {isSaving ? "Saving…" : "Save"}
         </Button>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: 20,
     paddingVertical: 24,
     justifyContent: "flex-start",
@@ -416,6 +427,10 @@ const styles = StyleSheet.create({
   header: {
     marginBottom: 8,
     alignItems: "center",
+  },
+
+  subtitle: {
+    marginTop: 4,
   },
 
   editorSurface: {
@@ -437,9 +452,18 @@ const styles = StyleSheet.create({
   },
 
   zoomSection: {
-    width: "100%",
-    maxWidth: 400,
-    alignSelf: "center",
+    ...contentWidth,
+  },
+
+  zoomHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+
+  zoomValue: {
+    fontWeight: "600",
   },
 
   slider: {
@@ -448,19 +472,28 @@ const styles = StyleSheet.create({
   },
 
   controlsRow: {
+    ...contentWidth,
     flexDirection: "row",
     gap: 12,
-    width: "100%",
-    maxWidth: 400,
-    alignSelf: "center",
   },
 
   actionsRow: {
+    ...contentWidth,
     flexDirection: "row",
     gap: 12,
-    width: "100%",
-    maxWidth: 400,
-    alignSelf: "center",
     marginTop: 8,
+  },
+
+  button: {
+    flex: 1,
+  },
+
+  iconTrailing: {
+    flexDirection: "row-reverse",
+  },
+
+  saveContent: {
+    justifyContent: "center",
+    alignItems: "center",
   },
 });

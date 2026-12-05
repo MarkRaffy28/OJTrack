@@ -22,7 +22,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "@/api";
 import { AppView } from "@/components/ui/AppView";
 import { SafeView } from "@/components/ui/SafeView";
-import { useRouterBack } from "@/hooks/useRouterBack";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useTheme } from "@/store/settings.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
@@ -38,7 +38,7 @@ const NEXT_STEPS = [
 ];
 
 export default function VerifyEmailScreen() {
-  const { goBack } = useRouterBack();
+  const { goBack } = useBackNavigation();
   const theme = useTheme();
   const showSnackbar = useShowSnackbar();
 

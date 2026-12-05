@@ -13,7 +13,7 @@ class LoginRequest extends BaseApiRequest {
   public function rules(): array {
     return [
       "identifier" => AuthRules::identifier(),
-      "password" => AuthRules::password(),
+      "password" => AuthRules::password(min: 1),
     ];
   }
 }

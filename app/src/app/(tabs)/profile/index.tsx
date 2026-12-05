@@ -1,7 +1,14 @@
 import Constants from "expo-constants";
 
 import { ComponentProps, useCallback, useEffect, useRef, useState } from "react";
-import { Platform, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import {
+  Linking,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Button, Divider, Icon, List, Surface, Text } from "react-native-paper";
@@ -9,6 +16,7 @@ import { IconSource } from "react-native-paper/lib/typescript/components/Icon";
 import { useMutation } from "@tanstack/react-query";
 
 import { api } from "@/api";
+import { AppView } from "@/components/ui/AppView";
 import { Avatar } from "@/components/ui/Avatar";
 import { Chip } from "@/components/ui/Chip";
 import { ImageEditor, ImageEditorResult } from "@/components/media/ImageEditor";
@@ -18,10 +26,10 @@ import {
 } from "@/components/ui/ImageOptionsSheet";
 import { ListSubheader } from "@/components/paper/ListSubheader";
 import { LogoutDialog } from "@/components/ui/LogoutDialog";
+import { RefreshButton } from "@/components/ui/RefreshButton";
 import { SafeView } from "@/components/ui/SafeView";
 
 import { ICON_SIZES } from "@/constants/icons.constants";
-import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { useAppUpdate } from "@/hooks/useAppUpdate";
 import { useImage } from "@/hooks/useImage";
 import { useRefreshUser } from "@/hooks/useRefreshUser";
@@ -69,11 +77,10 @@ export default function ProfileScreen() {
   const user = useAuthUser();
   const updateUser = useUpdateUser();
 
-  const { latestVersion, latestBuild, buildNumber } = useAppStore();
+  const { latestVersion, latestBuild, buildNumber, downloadUrl } = useAppStore();
   const { openUpdateDialog } = useAppUpdate();
   const { refreshing, refreshUser } = useRefreshUser();
 
-  
   const {
     image: editingImage,
     setImage: setEditingImage,
@@ -91,7 +98,8 @@ export default function ProfileScreen() {
   const isStudent = user?.role === "student";
   const isSupervisor = user?.role === "supervisor";
 
-  const hasUpdate = buildNumber !== null && latestBuild !== null && buildNumber < latestBuild;
+  const hasUpdate =
+    buildNumber !== null && latestBuild !== null && buildNumber < latestBuild;
 
   useEffect(() => {
     if (!cameraImage) {
@@ -162,14 +170,21 @@ export default function ProfileScreen() {
             styles.brandHeader,
             {
               backgroundColor: theme.colors.primary,
-              paddingTop: insets.top,
+              paddingTop: insets.top + 12,
             },
           ]}
-        />
+        >
+          <RefreshButton
+            refreshing={refreshing}
+            onPress={refreshUser}
+            color={theme.colors.onPrimaryContainer}
+            containerColor={theme.colors.primaryContainer}
+          />
+        </View>
 
         {/* Full-width white body */}
         <View style={[styles.bodyContent, { backgroundColor: theme.colors.background }]}>
-          <View style={styles.innerContainer}>
+          <AppView style={styles.innerContainer}>
             {/* Avatar */}
             <View style={styles.avatarWrapper}>
               <Avatar
@@ -323,6 +338,14 @@ export default function ProfileScreen() {
 
               <Divider style={styles.rowDivider} />
 
+              {Platform.OS === "web" && (
+                <ProfileItem
+                  title="Download App (Android)"
+                  leftIcon="download"
+                  onPress={() => Linking.openURL(downloadUrl ?? "")}
+                />
+              )}
+
               {Platform.OS !== "web" && hasUpdate && (
                 <ProfileItem
                   title="Update App"
@@ -366,7 +389,7 @@ export default function ProfileScreen() {
             >
               Logout
             </Button>
-          </View>
+          </AppView>
         </View>
       </ScrollView>
 
@@ -421,6 +444,8 @@ const styles = StyleSheet.create({
   brandHeader: {
     height: 150,
     width: "100%",
+    alignItems: "flex-end",
+    paddingHorizontal: 12,
   },
   bodyContent: {
     flex: 1,
@@ -431,16 +456,11 @@ const styles = StyleSheet.create({
     marginTop: -30,
   },
   innerContainer: {
-    alignSelf: "center",
-    width: "100%",
-    maxWidth: CONTENT_MAX_WIDTH,
     paddingHorizontal: 16,
-    paddingTop: 72,
     gap: 24,
   },
   avatarWrapper: {
-    position: "absolute",
-    top: -60,
+    marginTop: -60,
     alignSelf: "center",
     zIndex: 10,
   },

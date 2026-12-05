@@ -1,8 +1,8 @@
 import { api } from "@/api";
+import { AppView } from "@/components/ui/AppView";
 import { Chip } from "@/components/ui/Chip";
 import { SafeView } from "@/components/ui/SafeView";
 import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
-import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { useAnimatedFAB } from "@/hooks/ui/useAnimatedFAB";
 import { Report, ReportType, ReportTypeSchema } from "@/schemas/report.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";
@@ -190,7 +190,7 @@ export default function ReportsScreen() {
 
   return (
     <SafeView>
-      <View style={styles.webWrapper}>
+      <AppView>
         <Appbar.Header elevated statusBarHeight={0}>
           <Appbar.Action icon="file-document" />
           <Appbar.Content
@@ -278,7 +278,7 @@ export default function ReportsScreen() {
             style={appStyles.fab}
           />
         )}
-      </View>
+      </AppView>
 
       <ConfirmDialog
         visible={deleteDialogVisible}
@@ -294,12 +294,6 @@ export default function ReportsScreen() {
 }
 
 const styles = StyleSheet.create({
-  webWrapper: {
-    flex: 1,
-    width: "100%",
-    maxWidth: CONTENT_MAX_WIDTH,
-    alignSelf: "center",
-  },
   appbarTitle: {
     fontWeight: "700",
   },

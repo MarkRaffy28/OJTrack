@@ -2,7 +2,7 @@ import { api } from "@/api";
 import { Chip } from "@/components/ui/Chip";
 import { SafeView } from "@/components/ui/SafeView";
 import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
-import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
+import { AppView } from "@/components/ui/AppView";
 import { OJT, OJTStatus } from "@/schemas/ojt.schema";
 import { capitalize } from "@/utils/string.util";
 import { useQuery } from "@tanstack/react-query";
@@ -15,10 +15,8 @@ import {
   Avatar,
   Card,
   Divider,
-  Icon,
   ProgressBar,
   Searchbar,
-  Surface,
   Text,
   useTheme,
 } from "react-native-paper";
@@ -132,7 +130,7 @@ export default function TraineesScreen() {
 
   return (
     <SafeView style={{ backgroundColor: theme.colors.background }}>
-      <View style={styles.webWrapper}>
+      <AppView>
         <Appbar.Header elevated statusBarHeight={0}>
           <Appbar.Content title="Assigned Trainees" titleStyle={{ fontWeight: "700" }} />
         </Appbar.Header>
@@ -200,18 +198,12 @@ export default function TraineesScreen() {
             }
           />
         )}
-      </View>
+      </AppView>
     </SafeView>
   );
 }
 
 const styles = StyleSheet.create({
-  webWrapper: {
-    flex: 1,
-    width: "100%",
-    maxWidth: CONTENT_MAX_WIDTH,
-    alignSelf: "center",
-  },
   searchContainer: {
     paddingHorizontal: 16,
     paddingTop: 12,

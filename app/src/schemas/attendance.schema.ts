@@ -60,7 +60,7 @@ export const QRCodeResponseSchema = z.object({
   officeName: z.string(),
 });
 
-export const AttendanceResponseSchema = AttendanceSchema;
+export const AttendanceResponseSchema = AttendanceSchema.nullable();
 
 export type Attendance = z.infer<typeof AttendanceSchema>;
 

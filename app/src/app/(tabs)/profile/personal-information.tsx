@@ -9,11 +9,12 @@ import { ContactFields } from "@/components/fields/ContactFields";
 import { IdentityFields } from "@/components/fields/IdentityFields";
 import { PersonalFields } from "@/components/fields/PersonalFields";
 import { AppView } from "@/components/ui/AppView";
+import { RefreshButton } from "@/components/ui/RefreshButton";
 import { SafeView } from "@/components/ui/SafeView";
 
 import { useAppForm } from "@/form/hook";
 import { useRefreshUser } from "@/hooks/useRefreshUser";
-import { useRouterBack } from "@/hooks/useRouterBack";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { UpdatePersonalInformationRequestSchema } from "@/schemas/user.schema";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
@@ -21,7 +22,7 @@ import { getApiErrorMessage } from "@/utils/api.util";
 
 export default function PersonalInformationScreen() {
   const showSnackbar = useShowSnackbar();
-  const { goBack } = useRouterBack();
+  const { goBack } = useBackNavigation();
 
   const user = useAuthUser();
   const updateUser = useUpdateUser();
@@ -88,19 +89,15 @@ export default function PersonalInformationScreen() {
           <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
           <Appbar.Content title="Personal Information" />
 
-          {isEditing ? (
-            <Tooltip title="Save Changes">
-              <Appbar.Action
-                icon="check"
-                onPress={handleSubmit}
-                disabled={mutation.isPending}
-              />
-            </Tooltip>
-          ) : (
-            <Tooltip title="Edit">
-              <Appbar.Action icon="pencil" onPress={() => setIsEditing(true)} />
-            </Tooltip>
-          )}
+          <RefreshButton refreshing={refreshing} onPress={refreshUser} />
+
+          <Tooltip title={isEditing ? "Save Changes" : "Edit"}>
+            <Appbar.Action
+              icon={isEditing ? "check" : "pencil"}
+              onPress={isEditing ? handleSubmit : () => setIsEditing(true)}
+              disabled={isEditing && mutation.isPending}
+            />
+          </Tooltip>
         </Appbar.Header>
 
         <AppKeyboardAvoidingView>
@@ -110,23 +107,23 @@ export default function PersonalInformationScreen() {
               <RefreshControl refreshing={refreshing} onRefresh={refreshUser} />
             }
           >
-          <AppView>
-            <IdentityFields
-              form={form}
-              editable={isEditing}
-              fields={[
-                "username",
-                "firstName",
-                "middleName",
-                "lastName",
-                "extensionName",
-              ]}
-            />
+            <AppView>
+              <IdentityFields
+                form={form}
+                editable={isEditing}
+                fields={[
+                  "username",
+                  "firstName",
+                  "middleName",
+                  "lastName",
+                  "extensionName",
+                ]}
+              />
 
-            <PersonalFields form={form} editable={isEditing} />
-            <ContactFields form={form} editable={isEditing} />
+              <PersonalFields form={form} editable={isEditing} />
+              <ContactFields form={form} editable={isEditing} />
 
-            <form.ErrorMessage />
+              <form.ErrorMessage />
             </AppView>
           </ScrollView>
         </AppKeyboardAvoidingView>

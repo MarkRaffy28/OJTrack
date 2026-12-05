@@ -7,14 +7,16 @@ import { User } from "@/schemas/user.schema";
 import { AuthStorage } from "@/storage/auth.storage";
 
 type AuthState = {
-  session: AuthSession | null;
   isHydrated: boolean;
+  redirectPath: string | null;
+  session: AuthSession | null;
 };
 
 type AuthActions = {
   login: (session: AuthSession) => Promise<void>;
-  updateUser: (user: User) => Promise<void>;
   logout: () => Promise<void>;
+  updateUser: (user: User) => Promise<void>;
+  setRedirectPath: (path: string | null) => void;
 
   hydrate: () => Promise<void>;
   reset: () => Promise<void>;
@@ -23,8 +25,9 @@ type AuthActions = {
 type AuthStore = AuthState & AuthActions;
 
 const DEFAULT_STATE: AuthState = {
-  session: null,
   isHydrated: false,
+  redirectPath: null,
+  session: null,
 };
 
 export const useAuthStore = create<AuthStore>()((set, get) => ({
@@ -38,6 +41,17 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
       isHydrated: true,
     });
   },
+
+  logout: async () => {
+    await AuthStorage.clear();
+
+    set({
+      ...DEFAULT_STATE,
+      isHydrated: true,
+    });
+  },
+
+  setRedirectPath: (redirectPath) => set({ redirectPath }),
 
   updateUser: async (user) => {
     const session = get().session;
@@ -53,15 +67,6 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
 
     set({
       session: updatedSession,
-    });
-  },
-
-  logout: async () => {
-    await AuthStorage.clear();
-
-    set({
-      ...DEFAULT_STATE,
-      isHydrated: true,
     });
   },
 
@@ -93,12 +98,8 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
         session: updatedSession,
         isHydrated: true,
       });
-
     } catch (error) {
-      if (
-        axios.isAxiosError(error) &&
-        error.response?.status === 401
-      ) {
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
         await AuthStorage.clear();
 
         set({
@@ -125,10 +126,12 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
   },
 }));
 
-export const useIsHydrated = () => useAuthStore((s) => s.isHydrated);
 export const useAuthSession = () => useAuthStore((s) => s.session);
 export const useAuthUser = () => useAuthStore((s) => s.session?.user);
+export const useIsHydrated = () => useAuthStore((s) => s.isHydrated);
+export const useRedirectPath = () => useAuthStore((s) => s.redirectPath);
 
 export const useLogin = () => useAuthStore((s) => s.login);
-export const useUpdateUser = () => useAuthStore((s) => s.updateUser);
 export const useLogout = () => useAuthStore((s) => s.logout);
+export const useUpdateUser = () => useAuthStore((s) => s.updateUser);
+export const useSetRedirectPath = () => useAuthStore((s) => s.setRedirectPath);

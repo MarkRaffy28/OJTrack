@@ -7,7 +7,7 @@ import { IconButton, Portal, Surface, Text } from "react-native-paper";
 import { Dialog } from "@/components/ui/Dialog";
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
-import { useRouterBack } from "@/hooks/useRouterBack";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useTheme } from "@/store/settings.store";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api";
@@ -20,7 +20,7 @@ export default function QRScannerScreen() {
   const queryClient = useQueryClient();
   const showSnackbar = useShowSnackbar();
 
-  const { goBack } = useRouterBack();
+  const { goBack } = useBackNavigation();
 
   const [permission, requestPermission] = useCameraPermissions();
   const [scanning, setScanning] = useState(true);

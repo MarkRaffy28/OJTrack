@@ -2,7 +2,7 @@ import "react-native-gesture-handler";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { Stack, ThemeProvider } from "expo-router";
+import { Stack, ThemeProvider, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { PaperProvider } from "react-native-paper";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
@@ -13,8 +13,14 @@ import { AppUpdateDialog } from "@/components/ui/AppUpdateDialog";
 import { Snackbar } from "@/components/ui/Snackbar";
 import { SplashScreen } from "@/components/ui/SplashScreen";
 import { useAppUpdate } from "@/hooks/useAppUpdate";
+import { useTrackNavigation } from "@/hooks/useBackNavigation";
 import { useAppStore } from "@/store/app.store";
-import { useAuthSession, useAuthStore, useIsHydrated } from "@/store/auth.store";
+import {
+  useAuthSession,
+  useAuthStore,
+  useIsHydrated,
+  useSetRedirectPath,
+} from "@/store/auth.store";
 import {
   useSnackbarVisible,
   useSnackbarType,
@@ -24,6 +30,15 @@ import {
 } from "@/store/snackbar.store";
 import { useSettingsStore, useTheme } from "@/store/settings.store";
 import { useRootLayoutStyles } from "@/styles/rootLayout.styles";
+
+const PUBLIC_ROUTES = [
+  "/",
+  "/onboarding",
+  "/login",
+  "/forgot-password",
+  "/verify-email",
+  "/complete-registration",
+];
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -35,17 +50,22 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
+  useTrackNavigation();
+
   const theme = useTheme();
   const styles = useRootLayoutStyles();
 
   const isAuthHydrated = useIsHydrated();
+  const pathname = usePathname();
   const session = useAuthSession();
 
   const snackbarVisible = useSnackbarVisible();
   const snackbarType = useSnackbarType();
   const snackbarMessage = useSnackbarMessage();
   const snackbarDuration = useSnackbarDuration();
+
   const hideSnackbar = useHideSnackbar();
+  const setRedirectPath = useSetRedirectPath();
 
   const {
     optionalUpdate,
@@ -69,6 +89,14 @@ export default function RootLayout() {
 
     initialize();
   }, []);
+
+  useEffect(() => {
+    if (!isAuthHydrated || session) return;
+
+    if (!PUBLIC_ROUTES.includes(pathname)) {
+      setRedirectPath(pathname);
+    }
+  }, [isAuthHydrated, session, pathname, setRedirectPath]);
 
   useEffect(() => {
     if (!isAuthHydrated || !session) return;

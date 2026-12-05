@@ -16,7 +16,7 @@ export function useAppUpdate() {
   const [loading, setLoading] = useState(false);
 
   const checkForUpdate = async () => {
-    if (Platform.OS !== "android" || loading) return;
+    if (loading) return;
 
     try {
       setLoading(true);
@@ -35,7 +35,7 @@ export function useAppUpdate() {
 
       const { buildNumber } = useAppStore.getState();
 
-      if (buildNumber === null) return;
+      if (Platform.OS !== "android" || buildNumber === null) return;
 
       const isRequired = buildNumber < data.minimum_build;
       const isAvailable = buildNumber < data.latest_build;

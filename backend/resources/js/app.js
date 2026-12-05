@@ -43,7 +43,7 @@ $(function () {
 
     setTimeout(() => {
       button.prop("disabled", true);
-      spinner.removeClass("hidden");
+      spinner.removeClass("hidden hidden!");
       text.text(loadingText);
     }, 0);
   });

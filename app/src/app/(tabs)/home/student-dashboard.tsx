@@ -1,6 +1,7 @@
 import { api } from "@/api";
 import { Avatar } from "@/components/ui/Avatar";
 import { Chip } from "@/components/ui/Chip";
+import { AppView } from "@/components/ui/AppView";
 import { SafeView } from "@/components/ui/SafeView";
 import { useRefresh } from "@/hooks/useRefresh";
 import { StudentDashboardSchema } from "@/schemas/dashboard.schema";
@@ -65,6 +66,7 @@ export function StudentDashboardScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={refresh} />
         }
       >
+        <AppView>
         {/* 1. Header Section: Profile & Dynamic Greeting */}
         <View style={styles.profileHeader}>
           <View style={styles.greetingGroup}>
@@ -474,6 +476,7 @@ export function StudentDashboardScreen() {
             </View>
           )}
         </Surface>
+        </AppView>
       </ScrollView>
     </SafeView>
   );

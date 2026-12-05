@@ -3,15 +3,17 @@ import { Appbar, List, Switch, Tooltip } from "react-native-paper";
 
 import { AppView } from "@/components/ui/AppView";
 import { SafeView } from "@/components/ui/SafeView";
-import { useRouterBack } from "@/hooks/useRouterBack";
-import { useMode, useResetTheme, useSetMode } from "@/store/settings.store";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
+import { useResetTheme, useSetMode, useTheme } from "@/store/settings.store";
 
 export default function AppearanceScreen() {
-  const mode = useMode();
-  const { goBack } = useRouterBack();
+  const theme = useTheme();
+  const { goBack } = useBackNavigation();
 
   const setMode = useSetMode();
   const resetTheme = useResetTheme();
+
+  const isDark = theme.dark;
 
   return (
     <SafeView>
@@ -33,8 +35,8 @@ export default function AppearanceScreen() {
               title="Dark Mode"
               right={() => (
                 <Switch
-                  value={mode === "dark"}
-                  onValueChange={() => setMode(mode === "dark" ? "light" : "dark")}
+                  value={isDark}
+                  onValueChange={() => setMode(isDark ? "light" : "dark")}
                 />
               )}
             />
