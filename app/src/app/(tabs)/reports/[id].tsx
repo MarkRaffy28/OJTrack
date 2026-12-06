@@ -52,7 +52,7 @@ export default function ReportDetailScreen() {
     id: reportId || 0,
     type: "daily",
     reportAssignmentId: 0,
-    reportDate: formatDateOnly(new Date()),
+    reportDate: formatDateOnly(),
     deadline: null,
     documents: [],
     status: "pending",

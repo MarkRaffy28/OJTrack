@@ -20,6 +20,10 @@ export default function SupervisorInformationScreen() {
   const { goBack } = useBackNavigation();
   const { refreshing, refreshUser } = useRefreshUser();
 
+  useEffect(() => {
+    refreshUser();
+  }, []);
+
   const supervisorDetail = user?.supervisorDetail;
   const office = supervisorDetail?.office;
 
@@ -42,6 +46,9 @@ export default function SupervisorInformationScreen() {
       morningOut: office?.morningOut ?? "",
       afternoonIn: office?.afternoonIn ?? "",
       afternoonOut: office?.afternoonOut ?? "",
+      overtimeCutoff: office?.overtimeCutoff ?? "",
+      allowSaturdayAttendance: office?.allowSaturdayAttendance ?? false,
+      allowSundayAttendance: office?.allowSundayAttendance ?? false,
     },
   });
 
@@ -62,6 +69,9 @@ export default function SupervisorInformationScreen() {
       morningOut: office?.morningOut ?? "",
       afternoonIn: office?.afternoonIn ?? "",
       afternoonOut: office?.afternoonOut ?? "",
+      overtimeCutoff: office?.overtimeCutoff ?? "",
+      allowSaturdayAttendance: office?.allowSaturdayAttendance ?? false,
+      allowSundayAttendance: office?.allowSundayAttendance ?? false,
     });
   }, [user, supervisorDetail, office, supervisorForm, officeForm]);
 

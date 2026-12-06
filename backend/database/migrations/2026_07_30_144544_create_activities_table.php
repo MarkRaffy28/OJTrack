@@ -17,11 +17,6 @@ return new class extends Migration {
         ->constrained('users')
         ->nullOnDelete();
 
-      $table->foreignId('ojt_id')
-        ->nullable()
-        ->constrained('student_ojts')
-        ->nullOnDelete();
-
       $table->string('action', 50);
       $table->nullableMorphs('subject');
       $table->text('description')->nullable();
@@ -34,7 +29,6 @@ return new class extends Migration {
       $table->timestamps();
 
       $table->index(['user_id', 'created_at']);
-      $table->index(['ojt_id', 'created_at']);
       $table->index(['action', 'created_at']);
     });
   }

@@ -190,15 +190,15 @@ export default function ReportsScreen() {
 
   return (
     <SafeView>
-      <AppView>
-        <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.Action icon="file-document" />
-          <Appbar.Content
-            title={isSupervisor ? "Review Reports" : "Reports"}
-            titleStyle={styles.appbarTitle}
-          />
-        </Appbar.Header>
+      <Appbar.Header elevated statusBarHeight={0}>
+        <Appbar.Action icon="file-document" />
+        <Appbar.Content
+          title={isSupervisor ? "Review Reports" : "Reports"}
+          titleStyle={styles.appbarTitle}
+        />
+      </Appbar.Header>
 
+      <AppView>
         {/* Filter Chips Bar */}
         <View
           style={[styles.filterBarContainer, { backgroundColor: theme.colors.surface }]}

@@ -130,6 +130,45 @@ export function OfficeFields<TFormData extends OfficeFormValues>({
           )}
         </form.AppField>
       )}
+
+      {show("overtimeCutoff") && (
+        <form.AppField name="overtimeCutoff">
+          {(field) => (
+            <field.TimePicker
+              mode={editable ? "edit" : "view"}
+              label="Overtime Cutoff"
+              icon="clock-end-outline"
+              disabled={isReadOnly("overtimeCutoff")}
+            />
+          )}
+        </form.AppField>
+      )}
+
+      {show("allowSaturdayAttendance") && (
+        <form.AppField name="allowSaturdayAttendance">
+          {(field) => (
+            <field.Field
+              mode={editable ? "edit" : "view"}
+              label="Allow Saturday Attendance"
+              icon="calendar-weekend-outline"
+              disabled={isReadOnly("allowSaturdayAttendance")}
+            />
+          )}
+        </form.AppField>
+      )}
+
+      {show("allowSundayAttendance") && (
+        <form.AppField name="allowSundayAttendance">
+          {(field) => (
+            <field.Field
+              mode={editable ? "edit" : "view"}
+              label="Allow Sunday Attendance"
+              icon="calendar-weekend-outline"
+              disabled={isReadOnly("allowSundayAttendance")}
+            />
+          )}
+        </form.AppField>
+      )}
     </>
   );
 }

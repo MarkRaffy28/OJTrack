@@ -38,7 +38,7 @@ class BackupController extends Controller {
     try {
       $backups->create();
 
-      $activityService->log($user, ActivityAction::BACKUP_CREATED, null, null);
+      $activityService->log($user, ActivityAction::BACKUP_CREATED);
   
       return back()->with('success', 'Database backup created successfully.');
     } catch (Throwable $exception) {
@@ -59,7 +59,7 @@ class BackupController extends Controller {
 
     try {
       $backups->restore($path);
-      $activityService->log($user, ActivityAction::BACKUP_RESTORED, null, null);
+      $activityService->log($user, ActivityAction::BACKUP_RESTORED);
 
       return back()->with('success', 'Database backup restored successfully.');
     } catch (Throwable $exception) {
@@ -93,7 +93,7 @@ class BackupController extends Controller {
     try {
       $backups->delete($backup);
       
-      $activityService->log($request->user(), ActivityAction::BACKUP_DELETED, null, null, [
+      $activityService->log($request->user(), ActivityAction::BACKUP_DELETED, null, [
         'backup' => $backup,
       ]);
 

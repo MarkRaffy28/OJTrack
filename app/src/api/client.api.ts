@@ -34,7 +34,15 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const serverTime = response.headers["x-server-time"];
+
+    if (serverTime) {
+      useAppStore.getState().setServerTime(serverTime);
+    }
+
+    return response;
+  },
   (error) => {
     if (__DEV__) {
       if (axios.isAxiosError(error)) {

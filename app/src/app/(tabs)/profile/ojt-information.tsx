@@ -17,15 +17,19 @@ import { useAppForm } from "@/form/hook";
 import { useRefresh } from "@/hooks/useRefresh";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { OJT } from "@/schemas/ojt.schema";
+import { useAuthOjt, useUpdateOjt } from "@/store/auth.store";
 import { useTheme } from "@/store/settings.store";
 import { getApiErrorMessage } from "@/utils/api.util";
 
 export default function OJTInformationScreen() {
   const theme = useTheme();
+  const storedOjt = useAuthOjt();
+  const updateOjt = useUpdateOjt();
+
   const { goBack } = useBackNavigation();
 
   const {
-    data: ojt,
+    data: fetchedOjt,
     isLoading,
     isError,
     error,
@@ -39,11 +43,19 @@ export default function OJTInformationScreen() {
     staleTime: 1000 * 60 * 5,
   });
 
+  useEffect(() => {
+    if (fetchedOjt) {
+      updateOjt(fetchedOjt);
+    }
+  }, [fetchedOjt, updateOjt]);
+
   const { refreshing, refresh } = useRefresh({
     onRefresh: async () => {
       await refetch();
     },
   });
+  
+  const ojt = storedOjt ?? fetchedOjt;
 
   const ojtForm = useAppForm({
     defaultValues: {
@@ -67,6 +79,9 @@ export default function OJTInformationScreen() {
       morningOut: ojt?.office?.morningOut ?? "",
       afternoonIn: ojt?.office?.afternoonIn ?? "",
       afternoonOut: ojt?.office?.afternoonOut ?? "",
+      overtimeCutoff: ojt?.office?.overtimeCutoff ?? "",
+      allowSaturdayAttendance: ojt?.office?.allowSaturdayAttendance ?? false,
+      allowSundayAttendance: ojt?.office?.allowSundayAttendance ?? false,
     },
   });
 
@@ -101,6 +116,9 @@ export default function OJTInformationScreen() {
       morningOut: ojt.office?.morningOut ?? "",
       afternoonIn: ojt.office?.afternoonIn ?? "",
       afternoonOut: ojt.office?.afternoonOut ?? "",
+      overtimeCutoff: ojt.office?.overtimeCutoff ?? "",
+      allowSaturdayAttendance: ojt.office?.allowSaturdayAttendance ?? false,
+      allowSundayAttendance: ojt.office?.allowSundayAttendance ?? false,
     });
 
     supervisorForm.reset({
@@ -120,7 +138,7 @@ export default function OJTInformationScreen() {
     />
   );
 
-  if (isError) {
+  if (isError && !ojt) {
     return (
       <SafeView>
         <Appbar.Header elevated statusBarHeight={0}>
@@ -161,7 +179,7 @@ export default function OJTInformationScreen() {
       >
         <AppView>
           <View style={styles.content}>
-            {isLoading ? (
+            {!ojt || isLoading ? (
               <ActivityIndicator style={styles.loader} />
             ) : (
               <>

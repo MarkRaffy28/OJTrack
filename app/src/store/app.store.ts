@@ -19,6 +19,10 @@ type AppState = {
   buildNumber: number | null;
   apiUrl: string;
 
+  // Server time synchronization
+  serverTime: number | null;
+  serverTimeSyncedAt: number | null;
+
   // Update information
   latestVersion: string | null;
   latestBuild: number | null;
@@ -34,6 +38,7 @@ type AppState = {
 
 type AppActions = {
   setApiUrl: (apiUrl: string) => Promise<void>;
+  setServerTime: (serverTime: string) => void;
   setUpdateInfo: (info: AppUpdateInfo) => void;
   setOptionalUpdate: (optionalUpdate: boolean) => void;
   setRequiredUpdate: (requiredUpdate: boolean) => void;
@@ -50,10 +55,12 @@ const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL ?? "";
 
 const INITIAL_STATE: AppState = {
   version: Constants.expoConfig?.version ?? "1.0.0",
-
   buildNumber: Constants.expoConfig?.android?.versionCode ?? null,
 
   apiUrl: DEFAULT_API_URL,
+
+  serverTime: null,
+  serverTimeSyncedAt: null,
 
   latestVersion: null,
   latestBuild: null,
@@ -76,6 +83,12 @@ export const useAppStore = create<AppStore>((set) => ({
     await AppStorage.setApiUrl(normalizedApiUrl);
     set({ apiUrl: normalizedApiUrl });
   },
+
+  setServerTime: (serverTime) =>
+    set({
+      serverTime: new Date(serverTime).getTime(),
+      serverTimeSyncedAt: performance.now(),
+    }),
 
   setUpdateInfo: async (info) => {
     await AppStorage.setUpdateInfo(info);
@@ -132,6 +145,9 @@ export const useAppVersion = () => useAppStore((s) => s.version);
 export const useAppBuildNumber = () => useAppStore((s) => s.buildNumber);
 export const useApiUrl = () => useAppStore((s) => s.apiUrl);
 
+// Server time
+export const useServerTime = () => useAppStore((s) => s.serverTime);
+
 // Update information
 export const useLatestVersion = () => useAppStore((s) => s.latestVersion);
 export const useLatestBuild = () => useAppStore((s) => s.latestBuild);
@@ -143,6 +159,7 @@ export const useReleaseNotes = () => useAppStore((s) => s.releaseNotes);
 
 // Actions
 export const useSetApiUrl = () => useAppStore((s) => s.setApiUrl);
+export const useServerTimeSyncedAt = () => useAppStore((s) => s.serverTimeSyncedAt);
 export const useSetUpdateInfo = () => useAppStore((s) => s.setUpdateInfo);
 export const useClearUpdateInfo = () => useAppStore((s) => s.clearUpdateInfo);
 export const useResetApp = () => useAppStore((s) => s.reset);

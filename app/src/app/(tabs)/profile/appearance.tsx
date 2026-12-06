@@ -17,7 +17,7 @@ export default function AppearanceScreen() {
 
   return (
     <SafeView>
-      <Appbar.Header statusBarHeight={0}>
+      <Appbar.Header elevated statusBarHeight={0}>
         <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
         <Appbar.Content title="Appearance" />
 

@@ -73,13 +73,18 @@ class UserRules {
     return CommonRules::contactNumber($required);
   }
 
-  public static function email(?bool $required = true, ?int $ignoreUserId = null): array {
-    return [
+  public static function email(?bool $required = true, ?int $ignoreUserId = null, bool $unique = true): array {
+    $rules = [
       $required ? "required" : "nullable",
       "email",
       "max:100",
-      Rule::unique("users", "email")->ignore($ignoreUserId)
     ];
+
+    if ($unique) {
+      $rules[] = Rule::unique("users", "email")->ignore($ignoreUserId);
+    }
+
+    return $rules;
   }
   
   public static function role(): array {

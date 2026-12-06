@@ -22,7 +22,7 @@ export const formatDay = (date: Date) => {
 /**
  * Returns January 1, 1970
  */
-export const formatNamedDate = (date: Date) => {
+export const formatNamedDate = (date = new Date()) => {
   return date.toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
@@ -33,7 +33,7 @@ export const formatNamedDate = (date: Date) => {
 /**
  * Returns Today, Yesterday, or Saturday, January 1, 1970
  */
-export const formatRelativeDate = (date: Date): string => {
+export const formatRelativeDate = (date = new Date()) => {
   const target = parseDateOnly(date);
   const now = new Date();
 
@@ -58,12 +58,67 @@ export const formatRelativeDate = (date: Date): string => {
 /**
  * Returns YYYY-MM-DD
  */
-export const formatDateOnly = (date: Date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
+export const formatDateOnly = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
 
-  return `${year}-${month}-${day}`;
+  const getPart = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+
+  return `${getPart("year")}-${getPart("month")}-${getPart("day")}`;
+};
+
+export const formatTimeOnly = (date = new Date()) =>
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Manila",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).format(date);
+
+export const getManilaHour = (date = new Date()) =>
+  Number(new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Manila",
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).format(date));
+
+export const getManilaTimeParts = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Manila",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(date);
+
+  return {
+    hour: Number(parts.find((part) => part.type === "hour")?.value ?? 0),
+    minute: Number(parts.find((part) => part.type === "minute")?.value ?? 0),
+  };
+};
+
+/**
+ * Returns Saturday, January 1 - 12:00:00 AM
+ */
+export const formatDateTime = (date: Date = new Date()) => {
+  const datePart = date.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+
+  const timePart = date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  });
+
+  return `${datePart} - ${timePart}`;
 };
 
 /**

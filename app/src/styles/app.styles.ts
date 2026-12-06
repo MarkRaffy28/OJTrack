@@ -17,9 +17,8 @@ export const useAppStyles = () => {
 
         appView: {
           flex: 1,
-          paddingHorizontal: 12,
-          paddingTop: 12,
-          paddingBottom: 16,
+          padding: 12,
+          paddingBottom: 20,
           width: "100%",
           maxWidth: CONTENT_MAX_WIDTH,
           alignSelf: "center",
@@ -28,7 +27,7 @@ export const useAppStyles = () => {
         fab: {
           position: "absolute",
           right: 16,
-          bottom: 20,
+          bottom: 35,
         },
 
         listSubheaderContainer: {

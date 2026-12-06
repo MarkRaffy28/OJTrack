@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Web\Admin;
 
 use App\Enums\ActivityAction;
-use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Activity;
 use App\Models\User;
@@ -19,11 +18,9 @@ class ActivityController extends Controller {
     $viewer = Auth::user();
 
     $query = Activity::query()
-      ->tap(fn($q) => $this->selectedCohortQuery($q, 'ojt.ojt'))
-      ->with(['actor', 'ojt.student', 'subject'])
+      ->with(['actor', 'subject'])
       ->filter($request->only([
         'user_id',
-        'ojt_id',
         'action',
         'date_range',
       ]))

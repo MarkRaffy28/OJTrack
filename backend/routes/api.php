@@ -7,14 +7,13 @@ use App\Http\Controllers\Api\EvaluationController;
 use App\Http\Controllers\Api\OjtController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Resources\AppVersionResource;
 use App\Models\AppVersion;
 use Illuminate\Support\Facades\Route;
 
 // App version
 Route::get('/app/version', function () {
-  return response()->json(
-    AppVersion::current()
-  );
+  return new AppVersionResource(AppVersion::current());
 });
 
 // Authentication
@@ -57,6 +56,9 @@ Route::prefix('attendance')
 
     Route::middleware('throttle:sensitive')->group(function () {
       Route::post('/manual', [AttendanceController::class, 'submitManual']);
+      Route::post('/sync', [AttendanceController::class, 'syncOffline']);
+      Route::patch('/{id}', [AttendanceController::class, 'update']);
+
       Route::get('/supervisor/qr', [AttendanceController::class, 'supervisorQr']);
       Route::post('/qr', [AttendanceController::class, 'submitQr']);
       Route::post('/{id}/approve', [AttendanceController::class, 'approve']);

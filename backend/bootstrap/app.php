@@ -3,6 +3,7 @@
 use App\Enums\AccountStatus;
 use App\Enums\UserRole;
 use App\Exceptions\InvalidCredentialsException;
+use App\Http\Middleware\AppendServerTime;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
     health: '/up',
   )
   ->withMiddleware(function (Middleware $middleware): void {
+    $middleware->appendToGroup('api', [
+      AppendServerTime::class,
+    ]);
+
     $middleware->alias([
       'role' => RoleMiddleware::class,
     ]);
@@ -26,7 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
     $middleware->redirectGuestsTo(fn() => route('login'));
     $middleware->redirectUsersTo(function () {
       $user = Auth::user();
-      
+
       if ($user) {
         if ($user->role === UserRole::INSTRUCTOR && $user->status === AccountStatus::PRE_ACTIVATED) {
           return route('register');

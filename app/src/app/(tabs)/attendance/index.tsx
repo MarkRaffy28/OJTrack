@@ -1,25 +1,37 @@
+import { useCallback, useEffect } from "react";
+import { FlatList, ListRenderItem, StyleSheet, View } from "react-native";
+import {
+  ActivityIndicator,
+  AnimatedFAB,
+  Appbar,
+  Divider,
+  List,
+  useTheme,
+} from "react-native-paper";
+import { router } from "expo-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+
 import { api } from "@/api";
 import { Chip } from "@/components/ui/Chip";
 import { SafeView } from "@/components/ui/SafeView";
 import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 import { AppView } from "@/components/ui/AppView";
+import { useAnimatedFAB } from "@/hooks/ui/useAnimatedFAB";
 import { useRefresh } from "@/hooks/useRefresh";
 import { AttendanceHistoryItem } from "@/schemas/attendance.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";
+import { useAppStyles } from "@/styles/app.styles";
 import { getApiErrorMessage } from "@/utils/api.util";
 import { formatDay, formatRelativeDate } from "@/utils/date.util";
-import { useQuery } from "@tanstack/react-query";
-import { router } from "expo-router";
-import { useCallback, useEffect } from "react";
-import { FlatList, ListRenderItem, StyleSheet, View } from "react-native";
-import { ActivityIndicator, Appbar, Divider, List, useTheme } from "react-native-paper";
-import { useQueryClient } from "@tanstack/react-query";
 
 export default function AttendanceScreen() {
+  const appStyles = useAppStyles();
+  const queryClient = useQueryClient();
   const theme = useTheme();
 
-  const queryClient = useQueryClient();
   const showSnackbar = useShowSnackbar();
+
+  const { expanded, onScroll } = useAnimatedFAB();
 
   const { data, error, isError, isLoading } = useQuery({
     queryKey: ["attendance", "history"],
@@ -75,13 +87,13 @@ export default function AttendanceScreen() {
 
   return (
     <SafeView>
-      <AppView>
-        {/* Appbar Header */}
-        <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.Action icon="calendar-check" />
-          <Appbar.Content title="Attendance Logs" titleStyle={styles.appbarTitle} />
-        </Appbar.Header>
+      {/* Appbar Header */}
+      <Appbar.Header elevated statusBarHeight={0}>
+        <Appbar.Action icon="calendar-check" />
+        <Appbar.Content title="Attendance Logs" titleStyle={styles.appbarTitle} />
+      </Appbar.Header>
 
+      <AppView>
         {/* List Content / States */}
         {isLoading ? (
           <View style={styles.centeredContainer}>
@@ -100,6 +112,7 @@ export default function AttendanceScreen() {
             keyExtractor={(item) => String(item.id)}
             renderItem={renderItem}
             ItemSeparatorComponent={Divider}
+            onScroll={onScroll}
             style={styles.listFlex}
             contentContainerStyle={
               !data || data.length === 0 ? styles.emptyListContent : styles.listContent
@@ -116,6 +129,17 @@ export default function AttendanceScreen() {
             }
           />
         )}
+
+        <AnimatedFAB
+          icon="plus"
+          label="Manual Attendance"
+          extended={expanded}
+          animateFrom="right"
+          iconMode="dynamic"
+          visible
+          onPress={() => router.push("/attendance/manual")}
+          style={appStyles.fab}
+        />
       </AppView>
     </SafeView>
   );

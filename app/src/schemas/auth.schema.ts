@@ -9,6 +9,7 @@ import {
   SupervisorUserSchema,
 } from "./user.schema";
 import { OfficeSchema } from "./office.schema";
+import { OJTSchema } from "./ojt.schema";
 
 export const LoginRequestSchema = z.object({
   identifier: z
@@ -33,6 +34,7 @@ const LoginStudentUserSchema = LoginBaseUserSchema.extend({
   role: z.literal("student"),
   studentDetail: StudentUserSchema.shape.studentDetail,
   emergencyContacts: StudentUserSchema.shape.emergencyContacts,
+  ojt: OJTSchema.nullable().optional(),
 });
 
 const LoginInstructorUserSchema = LoginBaseUserSchema.extend({

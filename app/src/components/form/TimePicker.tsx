@@ -89,6 +89,11 @@ export function FormTimePicker({
 
   const displayTime = value ? formatNamedTime(value) : "—";
 
+  const editStatusTone =
+    attendanceStatus && attendanceStatus !== "verified"
+      ? ATTENDANCE_STATUS_TONE_MAP[attendanceStatus]
+      : undefined;
+
   if (mode === "view") {
     const statusTone = attendanceStatus
       ? ATTENDANCE_STATUS_TONE_MAP[attendanceStatus]
@@ -112,7 +117,9 @@ export function FormTimePicker({
 
             {statusTone && (
               <Chip
-                text={capitalize(attendanceStatus?.replace("notYetRecorded", "not yet recorded") || "")}
+                text={capitalize(
+                  attendanceStatus?.replace("notYetRecorded", "not yet recorded") || "",
+                )}
                 tone={statusTone as "neutral" | "success" | "warning" | "info" | "error"}
                 size="small"
                 variant="filled"
@@ -134,6 +141,18 @@ export function FormTimePicker({
           <Text variant="labelLarge" style={[styles.labelText, { color: labelColor }]}>
             {label}
           </Text>
+
+          {editStatusTone && (
+            <Chip
+              text={capitalize(
+                attendanceStatus!.replace("notYetRecorded", "not yet recorded"),
+              )}
+              tone={editStatusTone}
+              size="small"
+              variant="filled"
+              style={styles.editStatusChip}
+            />
+          )}
         </View>
 
         <Pressable onPress={handleOpen} disabled={disabled}>
@@ -210,6 +229,9 @@ const styles = StyleSheet.create({
   },
   labelText: {
     fontWeight: "600",
+  },
+  editStatusChip: {
+    marginLeft: "auto",
   },
   input: {
     fontSize: 15,

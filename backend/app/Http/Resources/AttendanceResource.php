@@ -16,7 +16,6 @@ class AttendanceResource extends JsonResource {
   public function toArray(Request $request): array {
     return [
       'id' => $this->id,
-      'ojt' => $this->whenLoaded('ojt', fn() => StudentOjtResource::make($this->ojt)),
       'date' => $this->date ? $this->date->format('Y-m-d') : null,
 
       'morningIn' => $this->formatTime($this->morning_in),
@@ -44,14 +43,16 @@ class AttendanceResource extends JsonResource {
     $total = 0.0;
 
     if ($this->morning_in && $this->morning_out) {
-      $in = \Carbon\Carbon::parse($this->morning_in);
-      $out = \Carbon\Carbon::parse($this->morning_out);
+      $in = Carbon::parse($this->morning_in);
+      $out = Carbon::parse($this->morning_out);
+
       $total += max(0, $in->diffInMinutes($out, false)) / 60;
     }
 
     if ($this->afternoon_in && $this->afternoon_out) {
-      $in = \Carbon\Carbon::parse($this->afternoon_in);
-      $out = \Carbon\Carbon::parse($this->afternoon_out);
+      $in = Carbon::parse($this->afternoon_in);
+      $out = Carbon::parse($this->afternoon_out);
+
       $total += max(0, $in->diffInMinutes($out, false)) / 60;
     }
 
@@ -61,6 +62,7 @@ class AttendanceResource extends JsonResource {
   /** Calculate time after scheduled afternoon end, capped at the office cutoff. */
   private function computeOvertimeHours(): float {
     $office = $this->ojt?->office;
+
     if (!$office || !$this->afternoon_out || !$office->afternoon_out) {
       return 0.0;
     }
@@ -74,6 +76,7 @@ class AttendanceResource extends JsonResource {
     }
 
     $effectiveOut = $out->greaterThan($cutoff) ? $cutoff : $out;
+
     return round(max(0, $start->diffInMinutes($effectiveOut, false)) / 60, 2);
   }
 

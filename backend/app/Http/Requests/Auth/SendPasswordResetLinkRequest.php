@@ -12,7 +12,7 @@ class SendPasswordResetLinkRequest extends BaseApiRequest {
 
   public function rules(): array {
     return [
-      "email" => UserRules::email(),
+      "email" => UserRules::email(unique: false),
     ];
   }
 }

@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 /**
  * @property int $id
  * @property int $user_id
- * @property int|null $ojt_id
  * @property ActivityAction $action
  * @property string|null $subject_type
  * @property int|null $subject_id
@@ -30,7 +29,6 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @method static Builder<static>|Activity whereCreatedAt($value)
  * @method static Builder<static>|Activity whereDescription($value)
  * @method static Builder<static>|Activity whereId($value)
- * @method static Builder<static>|Activity whereOjtId($value)
  * @method static Builder<static>|Activity whereSubjectId($value)
  * @method static Builder<static>|Activity whereSubjectType($value)
  * @method static Builder<static>|Activity whereUpdatedAt($value)
@@ -41,7 +39,6 @@ class Activity extends Model {
   public function getFillable(): array {
     return [
       'user_id',
-      'ojt_id',
       'action',
       'subject_id',
       'subject_type',
@@ -63,9 +60,6 @@ class Activity extends Model {
     $query
       ->when($filters['user_id'] ?? null, function (Builder $query, $userId) {
         $query->where('user_id', $userId);
-      })
-      ->when($filters['ojt_id'] ?? null, function (Builder $query, $ojtId) {
-        $query->where('ojt_id', $ojtId);
       })
       ->when($filters['action'] ?? null, function (Builder $query, $action) {
         $query->where('action', $action);
@@ -95,10 +89,6 @@ class Activity extends Model {
 
   public function actor(): BelongsTo {
     return $this->belongsTo(User::class, 'user_id');
-  }
-
-  public function ojt(): BelongsTo {
-    return $this->belongsTo(StudentOjt::class, 'ojt_id');
   }
 
   public function subject(): MorphTo {

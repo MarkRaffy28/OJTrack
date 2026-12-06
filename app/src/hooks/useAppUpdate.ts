@@ -23,22 +23,24 @@ export function useAppUpdate() {
 
       const data = await getAppVersion();
 
+      if (!data) return;
+
       await useAppStore.getState().setUpdateInfo({
-        latestVersion: data.latest_version,
-        latestBuild: data.latest_build,
-        minimumVersion: data.minimum_version,
-        minimumBuild: data.minimum_build,
-        webUrl: data.web_url,
-        downloadUrl: data.download_url,
-        releaseNotes: data.release_notes,
+        latestVersion: data.latestVersion,
+        latestBuild: data.latestBuild,
+        minimumVersion: data.minimumVersion,
+        minimumBuild: data.minimumBuild,
+        webUrl: data.webUrl,
+        downloadUrl: data.downloadUrl,
+        releaseNotes: data.releaseNotes,
       });
 
       const { buildNumber } = useAppStore.getState();
 
       if (Platform.OS !== "android" || buildNumber === null) return;
 
-      const isRequired = buildNumber < data.minimum_build;
-      const isAvailable = buildNumber < data.latest_build;
+      const isRequired = buildNumber < data.minimumBuild;
+      const isAvailable = buildNumber < data.latestBuild;
 
       setRequiredUpdate(isRequired);
       setOptionalUpdate(!isRequired && isAvailable);
