@@ -159,16 +159,18 @@ export function FormTimePicker({
           <View pointerEvents="none">
             <TextInput
               mode="outlined"
-              value={displayTime}
+              value={value ? formatNamedTime(value) : ""}
               placeholder={`Select ${label}`}
-              editable={!disabled}
+              editable={false}
               disabled={disabled}
               error={!!error}
               outlineColor={theme.colors.outlineVariant}
               activeOutlineColor={theme.colors.primary}
               style={[styles.input, { backgroundColor: theme.colors.surfaceVariant }]}
               outlineStyle={styles.inputOutline}
-              right={<TextInput.Icon icon="clock" />}
+              right={
+                <TextInput.Icon icon="clock" onPress={handleOpen} disabled={disabled} />
+              }
             />
           </View>
         </Pressable>

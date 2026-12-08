@@ -25,6 +25,7 @@
     ["trending_up", "OJT progress tracking"],
     ["devices", "Web and Android"],
     ["verified_user", "Role-based access"],
+    ["cloud_off", "Offline attendance with auto-sync"],
   ];
 
   $marqueeBottom = [
@@ -86,6 +87,13 @@
       "devices",
       ["Android app for students and supervisors", "Web portal for instructors and admins", "Light, dark and system appearance"],
     ],
+    [
+      "Offline Attendance",
+      "Log attendance without a connection and sync it later.",
+      "No signal at the office? OJTrack saves your log on the phone and marks it pending. When the connection returns, it syncs automatically and the server checks the full day's record.",
+      "cloud_off",
+      ["Saved on the device and marked pending, then synced automatically", "Skipped slots and verified times are never overwritten", "On the web, keep your browser data until logs sync"],
+    ],
   ];
 
   // [icon, title, body]
@@ -110,6 +118,7 @@
     "Each slot must come at least one minute after the previous one.",
     "Logged hours and approved hours are tracked separately.",
     "Only verified in and out pairs count toward progress.",
+    "Offline logs sync later as unverified. They cannot be future-dated or older than the allowed offline period.",
   ];
 
   // [icon, title, intro, points, flow]
@@ -146,7 +155,7 @@
   ];
 
   $roles = [
-    ["Student", ["Scan a QR code or log attendance manually", "Follow your hours and OJT progress", "Submit reports with attachments", "Keep your profile and emergency contact current"]],
+    ["Student", ["Scan a QR code or log attendance manually, even offline", "Follow your hours and OJT progress", "Submit reports with attachments", "Keep your profile and emergency contact current"]],
     ["Supervisor", ["Show the office QR for attendance", "Approve attendance slots", "Review reports with feedback", "Evaluate your assigned trainees"]],
     ["Instructor", ["Follow the progress of your students", "Manage placements and offices", "Spot at-risk students early", "Print attendance and report PDFs"]],
     ["Coordinator", ["Monitor every student and office", "Publish OJT periods and report assignments", "Manage users, settings and backups", "Review the activity log"]],
@@ -155,6 +164,8 @@
   $faqs = [
     ["Who creates my account?", "An administrator creates it for you. Sign in with the credentials you were given, then complete the registration form to activate the account."],
     ["Can I log attendance without scanning?", "Yes. Manual logging puts the current time in your next available slot. Your supervisor still reviews and verifies it."],
+    ["Can I log attendance without internet?", "Yes, on both the Android app and the web version. Your log is saved on the phone as pending and syncs automatically when you are back online. The server then checks your full attendance record for the day."],
+    ["What happens to my offline logs?", "They sync in order, stay unverified until your supervisor approves them, and cannot overwrite a verified time. A log is rejected if it skips a slot, is dated in the future, or is older than the allowed offline period. You can correct unverified slots before they are verified. Do not clear your browser data or use private browsing until your offline logs have synced."],
     ["When can I log attendance?", "Weekdays, from 7:30 AM to 5:30 PM. Check-outs must come after their check-ins."],
     ["Can I change a report after submitting it?", "You can edit or delete it while it is still pending. Once your supervisor approves or rejects it, it is locked."],
     ["How do I install the Android app?", "Download the APK from this page and open it. Android may ask you to allow installs from your browser or file manager first."],
@@ -244,6 +255,27 @@
       mask-image: radial-gradient(ellipse at center, black 20%, transparent 75%);
     }
 
+    .faq {
+      interpolate-size: allow-keywords;
+    }
+    .faq::details-content {
+      block-size: 0;
+      overflow: hidden;
+      transition: block-size 0.3s ease, content-visibility 0.3s allow-discrete;
+    }
+    .faq[open]::details-content {
+      block-size: auto;
+    }
+    .faq p {
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    .faq[open] p {
+      opacity: 1;
+      transform: none;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       html {
         scroll-behavior: auto;
@@ -251,6 +283,11 @@
 
       .float-y, .marquee-track {
         animation: none;
+      }
+
+      .faq::details-content,
+      .faq p {
+        transition: none;
       }
 
       .reveal {
@@ -596,7 +633,7 @@
         </div>
 
         <ul
-          class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+          class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
           role="tablist"
         >
           @foreach ($features as $i => [$title, $short, $long, $icon, $points])
@@ -1112,8 +1149,9 @@
           @foreach ($faqs as $i => [$question, $answer])
             <details
               data-reveal
+              name="faq"
               style="--reveal-delay: {{ $i * 60 }}ms"
-              class="group bg-surface border-border open:border-primary-300 rounded-2xl border px-6 py-4 shadow-sm"
+              class="faq group bg-surface border-border open:border-primary-300 rounded-2xl border px-6 py-4 shadow-sm"
             >
               <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
                 {{ $question }}

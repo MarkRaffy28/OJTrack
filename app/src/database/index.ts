@@ -1,6 +1,7 @@
 import * as SQLite from "expo-sqlite";
 
 import { DATABASE_NAME } from "@/constants/database.constants";
+import { useSnackbarStore } from "@/store/snackbar.store";
 import { runMigrations } from "./migrations";
 
 let db: SQLite.SQLiteDatabase | null = null;
@@ -19,12 +20,21 @@ export const getDatabase = async () => {
 
         await runMigrations(database);
 
+        console.log("SQLite database initialized successfully");
+
         db = database;
 
         return database;
       })
       .catch((error) => {
         dbPromise = null;
+
+        useSnackbarStore
+          .getState()
+          .showSnackbar("Failed to initialize local database.", "error", 10000);
+
+        console.error("Database initialization failed:", error);
+
         throw error;
       });
   }

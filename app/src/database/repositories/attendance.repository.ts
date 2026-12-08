@@ -294,24 +294,9 @@ export const attendanceRepository = {
     }
 
     await db.withExclusiveTransactionAsync(async (txn) => {
-      const existing = await txn.getFirstAsync<{
-        localId: string;
-        serverId: number | null;
-        syncStatus: AttendanceSyncStatus;
-      }>(
-        `SELECT localId, serverId, syncStatus
-       FROM attendance
-       WHERE studentId = ? AND date = ?`,
-        studentId,
-        date,
-      );
-
-      // A correction to a synchronized record is a new sync operation. This
-      // prevents the server's localId idempotency check from discarding it.
-      const localId =
-        existing?.syncStatus === "synced" && existing.serverId !== null
-          ? randomUUID()
-          : (existing?.localId ?? randomUUID());
+      // Every edit gets a new idempotency key. This prevents an older payload
+      // that is already in flight from consuming a newer local edit.
+      const localId = randomUUID();
 
       await txn.runAsync(
         `INSERT INTO attendance (

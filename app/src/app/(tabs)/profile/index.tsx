@@ -1,6 +1,6 @@
 import Constants from "expo-constants";
 
-import { ComponentProps, useCallback, useEffect, useRef, useState } from "react";
+import { ComponentProps, useCallback, useState } from "react";
 import {
   Linking,
   Platform,
@@ -20,10 +20,6 @@ import { AppView } from "@/components/ui/AppView";
 import { Avatar } from "@/components/ui/Avatar";
 import { Chip } from "@/components/ui/Chip";
 import { ImageEditor, ImageEditorResult } from "@/components/media/ImageEditor";
-import {
-  ImageOptionsSheet,
-  ImageOptionsSheetRef,
-} from "@/components/ui/ImageOptionsSheet";
 import { ListSubheader } from "@/components/paper/ListSubheader";
 import { LogoutDialog } from "@/components/ui/LogoutDialog";
 import { RefreshButton } from "@/components/ui/RefreshButton";
@@ -32,11 +28,11 @@ import { SafeView } from "@/components/ui/SafeView";
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useAppUpdate } from "@/hooks/useAppUpdate";
 import { useImage } from "@/hooks/useImage";
+import { useImagePicker } from "@/hooks/useImagePicker";
 import { useRefreshUser } from "@/hooks/useRefreshUser";
 
 import { useAppStore } from "@/store/app.store";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
-import { useCameraImage, useClearCameraImage } from "@/store/camera.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useTheme } from "@/store/settings.store";
 import { ImagePickerResult } from "@/types/media.types";
@@ -66,20 +62,18 @@ function ProfileItem({
 }
 
 export default function ProfileScreen() {
+  const { latestVersion, latestBuild, buildNumber, downloadUrl } = useAppStore();
+  const { openUpdateDialog } = useAppUpdate();
+  const { pickFromLibrary } = useImagePicker();
+  const { refreshing, refreshUser } = useRefreshUser();
+
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-
-  const cameraImage = useCameraImage();
-  const clearCameraImage = useClearCameraImage();
 
   const showSnackbar = useShowSnackbar();
 
   const user = useAuthUser();
   const updateUser = useUpdateUser();
-
-  const { latestVersion, latestBuild, buildNumber, downloadUrl } = useAppStore();
-  const { openUpdateDialog } = useAppUpdate();
-  const { refreshing, refreshUser } = useRefreshUser();
 
   const {
     image: editingImage,
@@ -91,8 +85,6 @@ export default function ProfileScreen() {
     Pick<ImagePickerResult, "width" | "height"> | undefined
   >();
 
-  const imageOptionsSheetRef = useRef<ImageOptionsSheetRef>(null);
-
   const [logoutVisible, setLogoutVisible] = useState(false);
 
   const isStudent = user?.role === "student";
@@ -100,25 +92,6 @@ export default function ProfileScreen() {
 
   const hasUpdate =
     buildNumber !== null && latestBuild !== null && buildNumber < latestBuild;
-
-  useEffect(() => {
-    if (!cameraImage) {
-      return;
-    }
-
-    setEditingImage(cameraImage.uri);
-    setEditingImageSize({ width: cameraImage.width, height: cameraImage.height });
-    clearCameraImage();
-  }, [cameraImage]);
-
-  const handleChangePhoto = useCallback(() => {
-    imageOptionsSheetRef.current?.present();
-  }, []);
-
-  const handleTakePhoto = useCallback(() => {
-    imageOptionsSheetRef.current?.dismiss();
-    router.push("camera");
-  }, []);
 
   const mutation = useMutation({
     mutationFn: api.updateProfilePicture,
@@ -135,6 +108,17 @@ export default function ProfileScreen() {
       showSnackbar(getApiErrorMessage(error), "error");
     },
   });
+
+  const handleChooseFromLibrary = useCallback(async () => {
+    const image = await pickFromLibrary();
+
+    if (!image) {
+      return;
+    }
+
+    setEditingImage(image.uri);
+    setEditingImageSize({ width: image.width, height: image.height });
+  }, [pickFromLibrary]);
 
   const handleImageComplete = useCallback(
     async (result: ImageEditorResult) => {
@@ -192,7 +176,7 @@ export default function ProfileScreen() {
                 text={getInitials(user?.fullName ?? "")}
                 mode="edit"
                 variant="large"
-                onPress={handleChangePhoto}
+                onPress={handleChooseFromLibrary}
               />
             </View>
 
@@ -392,15 +376,6 @@ export default function ProfileScreen() {
           </AppView>
         </View>
       </ScrollView>
-
-      <ImageOptionsSheet
-        ref={imageOptionsSheetRef}
-        onImageSelected={(image) => {
-          setEditingImage(image.uri);
-          setEditingImageSize({ width: image.width, height: image.height });
-        }}
-        onTakePhoto={handleTakePhoto}
-      />
 
       {editingImage && (
         <View

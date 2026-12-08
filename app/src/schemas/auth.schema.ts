@@ -4,7 +4,6 @@ import {
   BaseUserSchema,
   EmergencyContactSchema,
   GenderSchema,
-  InstructorUserSchema,
   StudentUserSchema,
   SupervisorUserSchema,
 } from "./user.schema";
@@ -37,11 +36,6 @@ const LoginStudentUserSchema = LoginBaseUserSchema.extend({
   ojt: OJTSchema.nullable().optional(),
 });
 
-const LoginInstructorUserSchema = LoginBaseUserSchema.extend({
-  role: z.literal("instructor"),
-  instructorDetail: InstructorUserSchema.shape.instructorDetail,
-});
-
 const LoginSupervisorUserSchema = LoginBaseUserSchema.extend({
   role: z.literal("supervisor"),
   supervisorDetail: SupervisorUserSchema.shape.supervisorDetail
@@ -49,27 +43,15 @@ const LoginSupervisorUserSchema = LoginBaseUserSchema.extend({
     .nullable(),
 });
 
-const LoginAdminUserSchema = LoginBaseUserSchema.extend({
-  role: z.literal("admin"),
-});
-
 const LoginUserSchema = z.discriminatedUnion("role", [
   LoginStudentUserSchema,
-  LoginInstructorUserSchema,
   LoginSupervisorUserSchema,
-  LoginAdminUserSchema,
 ]);
 
 export const LoginResponseSchema = z.object({
   accessToken: z.string(),
   tokenType: z.literal("Bearer"),
   user: LoginUserSchema,
-});
-
-export const PasswordRegistrationSchema = z.object({
-  newPassword: PasswordSchema,
-
-  confirmPassword: z.string(),
 });
 
 // prettier-ignore
@@ -84,7 +66,10 @@ export const CommonRegistrationRequestSchema = BaseUserSchema
     createdAt: true,
     updatedAt: true,
   })
-  .extend(PasswordRegistrationSchema.shape);
+  .extend({
+    newPassword: PasswordSchema,
+    confirmPassword: z.string(),
+  });
 
 export const StudentRegistrationRequestSchema = CommonRegistrationRequestSchema.extend({
   emergencyContact: EmergencyContactSchema.omit({
@@ -108,28 +93,18 @@ export const ForgotPasswordRequestSchema = z.object({
     .max(100, "Email must be at most 100 characters long"),
 });
 
-export const ResetPasswordRequestSchema = z.object({
-  email: z.email(),
-  newPassword: PasswordSchema,
-
-  confirmPassword: z.string().min(1, "Confirm new password is required"),
-});
-
 export const SendEmailLinkResponseSchema = z.object({
   resendAvailableAt: z.iso.datetime(),
-})
+});
 
 export type LoginRequest = z.infer<typeof LoginRequestSchema>;
 
-export type PasswordRegistration = z.infer<typeof PasswordRegistrationSchema>;
 export type CommonRegistrationRequest = z.infer<typeof CommonRegistrationRequestSchema>;
 export type StudentRegistrationRequest = z.infer<typeof StudentRegistrationRequestSchema>;
 
 export type AuthSession = z.infer<typeof LoginResponseSchema>;
 
 export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequestSchema>;
-
 export type ForgotPasswordRequest = z.infer<typeof ForgotPasswordRequestSchema>;
-export type ResetPasswordRequest = z.infer<typeof ResetPasswordRequestSchema>;
 
-export type SendLinkResponse = z.infer< typeof SendEmailLinkResponseSchema>;
+export type SendLinkResponse = z.infer<typeof SendEmailLinkResponseSchema>;

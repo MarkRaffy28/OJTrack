@@ -1,4 +1,5 @@
 import { getDatabase } from "@/database";
+import { Office } from "@/schemas/office.schema";
 import { LocalOffice } from "@/types/database.types";
 
 export const officeRepository = {
@@ -16,10 +17,10 @@ export const officeRepository = {
     await db.runAsync(
       `INSERT OR REPLACE INTO offices (
         id, name, address, contactEmail, contactPhone,
-        morningIn, morningOut, afternoonIn, afternoonOut,
+        morningIn, morningOut, afternoonIn, afternoonOut, overtimeCutoff,
         allowSaturdayAttendance, allowSundayAttendance,
         syncedAt
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       office.id,
       office.name,
       office.address,
@@ -29,10 +30,29 @@ export const officeRepository = {
       office.morningOut,
       office.afternoonIn,
       office.afternoonOut,
+      office.overtimeCutoff,
       office.allowSaturdayAttendance,
       office.allowSundayAttendance,
       office.syncedAt
     );
+  },
+
+  async saveFromServer(office: Office) {
+    await this.save({
+      id: 1,
+      name: office.name,
+      address: office.address,
+      contactEmail: office.contactEmail,
+      contactPhone: office.contactPhone,
+      morningIn: office.morningIn,
+      morningOut: office.morningOut,
+      afternoonIn: office.afternoonIn,
+      afternoonOut: office.afternoonOut,
+      overtimeCutoff: office.overtimeCutoff,
+      allowSaturdayAttendance: Number(office.allowSaturdayAttendance),
+      allowSundayAttendance: Number(office.allowSundayAttendance),
+      syncedAt: new Date().toISOString(),
+    });
   },
 
   async clear() {

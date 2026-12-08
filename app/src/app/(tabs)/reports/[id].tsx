@@ -64,7 +64,6 @@ export default function ReportDetailScreen() {
 
   const {
     data: report,
-    error,
     isError,
     isLoading,
   } = useQuery({

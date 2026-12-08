@@ -31,7 +31,7 @@ export function StudentDashboardScreen() {
   const queryClient = useQueryClient();
 
   // Dashboard Overview Metrics Query
-  const { data, isLoading: isMetricsLoading, refetch: refetchMetrics } = useQuery<StudentDashboardData>({
+  const { data, isLoading: isMetricsLoading } = useQuery<StudentDashboardData>({
     queryKey: ["dashboard", "student"],
     queryFn: api.getStudentDashboardMetrics,
   });

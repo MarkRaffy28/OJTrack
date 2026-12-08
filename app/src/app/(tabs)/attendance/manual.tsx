@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Appbar, Button, Icon, Surface, Text, Tooltip } from "react-native-paper";
 import { router } from "expo-router";
-import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/api";

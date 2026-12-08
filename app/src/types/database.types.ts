@@ -66,10 +66,11 @@ export type LocalOffice = {
   contactEmail: string | null;
   contactPhone: string | null;
 
-  morningIn: string;
-  morningOut: string;
-  afternoonIn: string;
-  afternoonOut: string;
+  morningIn: string | null;
+  morningOut: string | null;
+  afternoonIn: string | null;
+  afternoonOut: string | null;
+  overtimeCutoff: string | null;
 
   allowSaturdayAttendance: number;
   allowSundayAttendance: number;

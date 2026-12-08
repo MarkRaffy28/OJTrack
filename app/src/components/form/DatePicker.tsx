@@ -119,14 +119,20 @@ export function FormDatePicker({
               mode="outlined"
               value={selectedDate ? formatNamedDate(selectedDate) : ""}
               placeholder={`Select ${label}`}
-              editable={!disabled}
+              editable={false}
               disabled={disabled}
               error={!!error}
               outlineColor={theme.colors.outlineVariant}
               activeOutlineColor={theme.colors.primary}
               style={[styles.input, { backgroundColor: theme.colors.surfaceVariant }]}
               outlineStyle={styles.inputOutline}
-              right={<TextInput.Icon icon="calendar" />}
+              right={
+                <TextInput.Icon
+                  icon="calendar"
+                  onPress={handleOpen}
+                  disabled={disabled}
+                />
+              }
             />
           </View>
         </Pressable>

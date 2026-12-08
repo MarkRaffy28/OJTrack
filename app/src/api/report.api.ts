@@ -8,7 +8,6 @@ import {
   UpdateReportRequest,
   UpdateReportRequestSchema,
   ReportAssignmentsResponseSchema,
-  ReportTemplates,
   ReportTemplatesSchema,
 } from "@/schemas/report.schema";
 import { post, get, patch, del } from "./request.api";

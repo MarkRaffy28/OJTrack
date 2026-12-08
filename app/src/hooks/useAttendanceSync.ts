@@ -43,14 +43,20 @@ export const useAttendanceSync = (studentId: number | null, isReady: boolean) =>
               refetchType: "active",
             });
 
-            showSnackbar(
-              `Synced ${result.synced} offline attendance ${pluralize(result.synced, "record")}.`,
-              "success",
-            );
+            showSnackbar(`Synced ${result.synced} offline attendance ${pluralize(result.synced, "record")}.`);
           }
 
+          if (result.failed > 0) {
+            showSnackbar(
+              `${result.failed} offline attendance ${pluralize(result.failed, "record")} could not sync. Review and edit them before retrying.`,
+              "error",
+              8000,
+            );
+          }
         }
       } catch (error) {
+        showSnackbar("Attendance synchronization failed", "error");
+
         console.error("Attendance synchronization failed:", error);
       } finally {
         isSyncingRef.current = false;

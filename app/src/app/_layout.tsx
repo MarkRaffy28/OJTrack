@@ -109,14 +109,10 @@ export default function RootLayout() {
       .then((templates) => useSettingsStore.getState().setReportTemplates(templates))
       .catch(() => undefined);
   }, [isAuthHydrated, session]);
-  
+
   const studentId = session?.user?.role === "student" ? session.user.id : null;
 
   useAttendanceSync(studentId ?? null, isDatabaseReady);
-
-  if (!isAuthHydrated) {
-    return <SplashScreen />;
-  }
 
   return (
     <SafeAreaProvider>
@@ -127,28 +123,27 @@ export default function RootLayout() {
               <QueryClientProvider client={queryClient}>
                 <StatusBar style={styles.statusBar.container} />
 
-                <Stack
-                  screenOptions={{
-                    headerShown: false,
-                  }}
-                >
-                  <Stack.Protected guard={!session}>
-                    <Stack.Screen name="(auth)" />
-                  </Stack.Protected>
+                {!isAuthHydrated ? (
+                  <SplashScreen />
+                ) : (
+                  <Stack
+                    screenOptions={{
+                      headerShown: false,
+                    }}
+                  >
+                    <Stack.Protected guard={!session}>
+                      <Stack.Screen name="(auth)" />
+                    </Stack.Protected>
 
-                  <Stack.Protected guard={session?.user?.status === "pre_activated"}>
-                    <Stack.Screen name="complete-registration" />
-                  </Stack.Protected>
+                    <Stack.Protected guard={session?.user?.status === "pre_activated"}>
+                      <Stack.Screen name="complete-registration" />
+                    </Stack.Protected>
 
-                  <Stack.Protected guard={session?.user?.status === "active"}>
-                    <Stack.Screen name="(tabs)" />
-
-                    <Stack.Screen
-                      name="camera"
-                      options={{ presentation: "fullScreenModal" }}
-                    />
-                  </Stack.Protected>
-                </Stack>
+                    <Stack.Protected guard={session?.user?.status === "active"}>
+                      <Stack.Screen name="(tabs)" />
+                    </Stack.Protected>
+                  </Stack>
+                )}
 
                 <AppUpdateDialog
                   visible={requiredUpdate || manualUpdateDialog}

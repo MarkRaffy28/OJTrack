@@ -4,16 +4,16 @@ import { Chip } from "@/components/ui/Chip";
 import { SafeView } from "@/components/ui/SafeView";
 import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 import { useAnimatedFAB } from "@/hooks/ui/useAnimatedFAB";
-import { Report, ReportType, ReportTypeSchema } from "@/schemas/report.schema";
+import { Report, ReportTypeSchema } from "@/schemas/report.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useAppStyles } from "@/styles/app.styles";
 import { getApiErrorMessage } from "@/utils/api.util";
-import { formatDateOnly, formatNamedDate } from "@/utils/date.util";
+import { formatNamedDate } from "@/utils/date.util";
 import { capitalize } from "@/utils/string.util";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { FlatList, ScrollView, StyleSheet, View } from "react-native";
 import {
   ActivityIndicator,
   AnimatedFAB,
@@ -198,32 +198,32 @@ export default function ReportsScreen() {
         />
       </Appbar.Header>
 
-      <AppView>
-        {/* Filter Chips Bar */}
-        <View
-          style={[styles.filterBarContainer, { backgroundColor: theme.colors.surface }]}
+      {/* Filter Chips Bar */}
+      <View
+        style={[styles.filterBarContainer, { backgroundColor: theme.colors.surface }]}
+      >
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterBar}
         >
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filterBar}
-          >
-            {filterTabs.map((type) => (
-              <Chip
-                key={type}
-                text={type === "all" ? "All" : capitalize(type ?? "")}
-                selected={selectedFilter === type}
-                variant={selectedFilter === type ? "filled" : "outlined"}
-                tone="neutral"
-                size="medium"
-                onPress={() => setSelectedFilter(type)}
-              />
-            ))}
-          </ScrollView>
-        </View>
+          {filterTabs.map((type) => (
+            <Chip
+              key={type}
+              text={type === "all" ? "All" : capitalize(type ?? "")}
+              selected={selectedFilter === type}
+              variant={selectedFilter === type ? "filled" : "outlined"}
+              tone="neutral"
+              size="medium"
+              onPress={() => setSelectedFilter(type)}
+            />
+          ))}
+        </ScrollView>
+      </View>
 
-        <Divider />
+      <Divider />
 
+      <AppView>
         {/* Main List Area */}
         {isLoading ? (
           <View style={styles.centeredFill}>

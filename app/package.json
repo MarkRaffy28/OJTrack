@@ -1,6 +1,6 @@
 {
   "name": "app",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
@@ -58,6 +58,7 @@
   "devDependencies": {
     "@types/react": "~19.3.0",
     "babel-plugin-module-resolver": "^5.0.3",
+    "knip": "^6.53.0",
     "typescript": "~6.0.3"
   },
   "private": true

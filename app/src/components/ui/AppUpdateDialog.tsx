@@ -72,14 +72,11 @@ export function AppUpdateDialog({
           {!required && <Button onPress={onDismiss}>Later</Button>}
           {required && <Button onPress={() => BackHandler.exitApp()}>Exit App</Button>}
 
-          <Button
-            mode="contained"
-            icon="download"
-            onPress={onUpdate}
-            disabled={!downloadUrl}
-          >
-            Update Now
-          </Button>
+          {!!downloadUrl && (
+            <Button mode="contained" icon="download" onPress={onUpdate}>
+              Update Now
+            </Button>
+          )}
         </Dialog.Actions>
       </Dialog>
     </Portal>

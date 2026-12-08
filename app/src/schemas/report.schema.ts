@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { InstructorUserSchema } from "./user.schema";
 
 export const FileDataSchema = z.object({
   uri: z.string().optional(),

@@ -6,13 +6,12 @@ import { AppView } from "@/components/ui/AppView";
 import { AttendanceHistoryItem } from "@/schemas/attendance.schema";
 import { Report } from "@/schemas/report.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";
-import { getApiErrorMessage } from "@/utils/api.util";
 import { capitalize } from "@/utils/string.util";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useCallback, useState } from "react";
-import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import {
   ActivityIndicator,
   Appbar,
@@ -533,7 +532,7 @@ export default function TraineeDetailScreen() {
                     key={report.id}
                     title={capitalize(report.type ?? "Report")}
                     description={`Date: ${report.reportDate}`}
-                    left={(props) => (
+                    left={() => (
                       <View style={{ justifyContent: "center", paddingLeft: 8 }}>
                         <Chip
                           text={capitalize(report.status)}
@@ -549,7 +548,7 @@ export default function TraineeDetailScreen() {
                         />
                       </View>
                     )}
-                    right={(props) => (
+                    right={() => (
                       <Button
                         compact
                         mode="outlined"

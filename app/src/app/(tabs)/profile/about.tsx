@@ -258,7 +258,7 @@ export default function About() {
 
           <Section icon="information-outline" title="About OJTrack">
             <Text variant="bodyMedium" style={styles.body}>
-              OJTrack is a student-developed application designed to help streamline and
+              OJTrack is a student-developed application designed to help simplify and
               organize the monitoring and documentation of On-the-Job Training (OJT)
               activities. It provides tools for tracking training progress, managing
               records, and maintaining relevant training information in one centralized

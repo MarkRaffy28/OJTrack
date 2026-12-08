@@ -23,6 +23,7 @@ export const runMigrations = async (db: SQLiteDatabase) => {
         morningOut TEXT NOT NULL,
         afternoonIn TEXT NOT NULL,
         afternoonOut TEXT NOT NULL,
+        overtimeCutoff TEXT,
 
         allowSaturdayAttendance INTEGER NOT NULL DEFAULT 0,
         allowSundayAttendance INTEGER NOT NULL DEFAULT 0,

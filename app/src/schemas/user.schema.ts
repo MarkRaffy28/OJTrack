@@ -27,11 +27,6 @@ export const StudentDetailSchema = z.object({
     .max(10, "Section must be at most 10 characters long"),
 });
 
-export const InstructorDetailSchema = z.object({
-  department: z.string().min(1).max(100),
-  section: z.string().min(1).max(10),
-});
-
 export const SupervisorDetailSchema = z.object({
   position: z.string().min(1).max(255).nullable(),
   office: OfficeSchema.nullable(),
@@ -133,25 +128,14 @@ export const StudentUserSchema = BaseUserSchema.extend({
   emergencyContacts: z.array(EmergencyContactSchema),
 });
 
-export const InstructorUserSchema = BaseUserSchema.extend({
-  role: z.literal("instructor"),
-  instructorDetail: InstructorDetailSchema,
-});
-
 export const SupervisorUserSchema = BaseUserSchema.extend({
   role: z.literal("supervisor"),
   supervisorDetail: SupervisorDetailSchema,
 });
 
-export const AdminUserSchema = BaseUserSchema.extend({
-  role: z.literal("admin"),
-});
-
 export const UserSchema = z.discriminatedUnion("role", [
   StudentUserSchema,
-  InstructorUserSchema,
   SupervisorUserSchema,
-  AdminUserSchema,
 ]);
 
 export const StudentSummarySchema = BaseUserSchema.pick({
@@ -208,7 +192,6 @@ export type Role = z.infer<typeof RoleSchema>;
 export type Status = z.infer<typeof StatusSchema>;
 
 export type StudentDetail = z.infer<typeof StudentDetailSchema>;
-export type InstructorDetail = z.infer<typeof InstructorDetailSchema>;
 export type SupervisorDetail = z.infer<typeof SupervisorDetailSchema>;
 
 export type EmergencyContact = z.infer<typeof EmergencyContactSchema>;
@@ -216,9 +199,7 @@ export type EmergencyContact = z.infer<typeof EmergencyContactSchema>;
 export type BaseUser = z.infer<typeof BaseUserSchema>;
 
 export type StudentUser = z.infer<typeof StudentUserSchema>;
-export type InstructorUser = z.infer<typeof InstructorUserSchema>;
 export type SupervisorUser = z.infer<typeof SupervisorUserSchema>;
-export type AdminUser = z.infer<typeof AdminUserSchema>;
 
 export type User = z.infer<typeof UserSchema>;
 

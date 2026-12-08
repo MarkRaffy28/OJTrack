@@ -3,6 +3,7 @@ import { create } from "zustand";
 
 import { me } from "@/api/auth.api";
 import { getOJT } from "@/api/ojt.api";
+import { officeRepository } from "@/database/repositories/office.repository";
 import { AuthSession } from "@/schemas/auth.schema";
 import { OJT } from "@/schemas/ojt.schema";
 import { User } from "@/schemas/user.schema";
@@ -89,6 +90,12 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
     const session = get().session;
 
     if (!session || session.user.role !== "student") return;
+
+    if (ojt?.office) {
+      await officeRepository.saveFromServer(ojt.office);
+    } else {
+      await officeRepository.clear();
+    }
 
     const updatedSession: AuthSession = {
       ...session,

@@ -336,6 +336,10 @@ class TimeService {
       ? Carbon::parse($date->toDateString() . ' ' . Carbon::parse($office->overtime_cutoff)->format('H:i:s'), self::TIMEZONE)
       : $date->copy()->setTime(17, 30);
 
+    $afternoonStart = $office?->afternoon_in
+      ? Carbon::parse($date->toDateString() . ' ' . Carbon::parse($office->afternoon_in)->format('H:i:s'), self::TIMEZONE)
+      : $date->copy()->setTime(12, 0);
+
     $morningIn = $parsed['morning_in'];
     $morningOut = $parsed['morning_out'];
     $afternoonIn = $parsed['afternoon_in'];
@@ -352,13 +356,13 @@ class TimeService {
         $errors['morningOut'] = ['Morning check-out must be at least 1 minute after check-in.'];
       }
 
-      if ($morningOut->gte($date->copy()->setTime(13, 0))) {
-        $errors['morningOut'] = ['Morning check-out must be before 1:00 PM.'];
+      if ($morningOut->gte($afternoonStart)) {
+        $errors['morningOut'] = ['Morning check-out must be before the afternoon start time.'];
       }
     }
 
-    if ($afternoonIn && $afternoonIn->lt($date->copy()->setTime(12, 0))) {
-      $errors['afternoonIn'] = ['Afternoon check-in must be at or after 12:00 PM.'];
+    if ($afternoonIn && $afternoonIn->lt($afternoonStart)) {
+      $errors['afternoonIn'] = ['Afternoon check-in is earlier than the office schedule.'];
     }
 
     if ($afternoonOut) {
@@ -371,7 +375,7 @@ class TimeService {
 
     foreach ($parsed as $slot => $time) {
       if ($time && (
-        $time->lt($date->copy()->setTime(7, 30)) ||
+        $time->lt($earliestMorningIn) ||
         $time->gt($overtimeCutoff)
       )) {
         $errors[$slot] = ['Attendance time is outside the allowed attendance window.'];
@@ -419,6 +423,10 @@ class TimeService {
       ? Carbon::parse($office->overtime_cutoff, $timezone)
       : Carbon::parse('17:30:00', $timezone);
 
+    $afternoonStart = $office?->afternoon_in
+      ? Carbon::parse($office->afternoon_in, $timezone)
+      : Carbon::parse('12:00:00', $timezone);
+
     $errors = [];
 
     if ($morningIn) {
@@ -444,16 +452,16 @@ class TimeService {
         ];
       }
 
-      if ($morningOut->gte($date->copy()->setTime(13, 0))) {
+      if ($morningOut->gte($date->copy()->setTimeFromTimeString($afternoonStart->format('H:i:s')))) {
         $errors['slots.morningOut'] = [
-          'Morning check-out must be before 1:00 PM.',
+          'Morning check-out must be before the afternoon start time.',
         ];
       }
     }
 
-    if ($afternoonIn && $afternoonIn->lt($date->copy()->setTime(12, 0))) {
+    if ($afternoonIn && $afternoonIn->lt($date->copy()->setTimeFromTimeString($afternoonStart->format('H:i:s')))) {
       $errors['slots.afternoonIn'] = [
-        'Afternoon check-in must be at or after 12:00 PM.',
+        'Afternoon check-in is earlier than the office schedule.',
       ];
     }
 
@@ -476,7 +484,7 @@ class TimeService {
 
       $parsed = $parseTime($time);
 
-      if ($parsed->lt($date->copy()->setTime(7, 30)) ||
+      if ($parsed->lt($date->copy()->setTimeFromTimeString($earliestMorningIn->format('H:i:s'))) ||
         $parsed->gt($date->copy()->setTimeFromTimeString($overtimeCutoff->format('H:i:s')))) {
 
         $errors["slots.$slot"] = [

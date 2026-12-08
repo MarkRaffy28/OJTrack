@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { OJTStatusSchema } from "./ojt.schema";
-import { AttendanceHistoryItemSchema, AttendanceSchema } from "./attendance.schema";
+import { AttendanceHistoryItemSchema } from "./attendance.schema";
 
 export const StudentDashboardSchema = z.object({
   student: z.object({

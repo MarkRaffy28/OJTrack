@@ -20,7 +20,7 @@ export function SupervisorDashboardScreen() {
   const theme = useTheme();
   const queryClient = useQueryClient();
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ["dashboard", "supervisor"],
     queryFn: api.getSupervisorDashboardMetrics,
   });

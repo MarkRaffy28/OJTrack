@@ -1,7 +1,9 @@
+import axios from "axios";
 import NetInfo from "@react-native-community/netinfo";
 
 import { api } from "@/api";
 import { attendanceRepository } from "@/database/repositories/attendance.repository";
+import { officeRepository } from "@/database/repositories/office.repository";
 import { ManualAttendanceRequest } from "@/schemas/attendance.schema";
 import { AttendanceSlot } from "@/types/database.types";
 
@@ -30,7 +32,15 @@ export const submitAttendance = async ({
     networkState.isConnected === true && networkState.isInternetReachable !== false;
 
   if (isOnline) {
-    return api.submitManualAttendance(payload);
+    try {
+      return await api.submitManualAttendance(payload);
+    } catch (error) {
+      // Connectivity may disappear after NetInfo reports online. Queue only
+      // transport failures; preserve API validation and auth errors.
+      if (!axios.isAxiosError(error) || error.response) {
+        throw error;
+      }
+    }
   }
 
   let existing = await attendanceRepository.getByDate(studentId, date);
@@ -84,9 +94,25 @@ export const submitAttendance = async ({
     }
   }
 
+  const cachedOffice = await officeRepository.get();
+
   const normalizedTime = time.length === 5 ? `${time}:00` : time;
-  const cutoff = overtimeCutoff ?? "17:30:00";
+  const cutoff = overtimeCutoff ?? cachedOffice?.overtimeCutoff ?? "17:30:00";
   const normalizedCutoff = cutoff.length === 5 ? `${cutoff}:00` : cutoff;
+
+  // Apply the cached office rules immediately while offline. The server
+  // repeats these checks when the record is synchronized.
+  const dayOfWeek = new Date(`${date}T00:00:00Z`).getUTCDay();
+
+  if (
+    (dayOfWeek === 6 && cachedOffice?.allowSaturdayAttendance === 0) ||
+    (dayOfWeek === 0 && cachedOffice?.allowSundayAttendance === 0)
+  ) {
+    throw new Error("Attendance is not allowed on this date.");
+  }
+
+  const earliestMorningIn = cachedOffice?.morningIn ?? "07:30:00";
+  const afternoonStart = cachedOffice?.afternoonIn ?? "12:00:00";
 
   if (normalizedTime > normalizedCutoff) {
     throw new Error(
@@ -94,12 +120,22 @@ export const submitAttendance = async ({
     );
   }
 
-  if (slot === "afternoonIn" && normalizedTime < "12:00:00") {
-    throw new Error("Afternoon check-in is available from 12:00 PM.");
+  if (slot === "morningIn" && normalizedTime < earliestMorningIn) {
+    throw new Error(
+      `Morning check-in is available from ${earliestMorningIn.slice(0, 5)}.`,
+    );
   }
 
-  if (slot === "morningOut" && normalizedTime >= "13:00:00") {
-    throw new Error("Morning checkout must be logged before 1:00 PM.");
+  if (slot === "afternoonIn" && normalizedTime < afternoonStart) {
+    throw new Error(
+      `Afternoon check-in is available from ${afternoonStart.slice(0, 5)}.`,
+    );
+  }
+
+  if (slot === "morningOut" && normalizedTime >= afternoonStart) {
+    throw new Error(
+      `Morning checkout must be logged before ${afternoonStart.slice(0, 5)}.`,
+    );
   }
 
   await attendanceRepository.saveSlot({

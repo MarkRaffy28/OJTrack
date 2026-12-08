@@ -3,7 +3,7 @@ import { Form } from "@/components/form";
 
 import { fieldContext, formContext } from "@/form/context";
 
-export const { useAppForm, withForm } = createFormHook({
+export const { useAppForm } = createFormHook({
   fieldContext,
   formContext,
   fieldComponents: {
