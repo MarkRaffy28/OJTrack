@@ -5,7 +5,7 @@ import { SafeView } from "@/components/ui/SafeView";
 import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 import { useAuthUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
-import { getApiErrorMessage } from "@/utils/api.util";
+import { getApiErrorMessage } from "@/utils/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
@@ -160,102 +160,110 @@ export default function AttendanceDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         <AppView>
-        {/* Header Summary */}
-        <Surface
-          elevation={1}
-          style={[styles.card, { backgroundColor: theme.colors.elevation.level1 }]}
-        >
-          <View style={styles.rowBetween}>
-            <View style={{ flex: 1 }}>
-              <Text variant="titleLarge" style={{ fontWeight: "700" }}>
-                {attendance.date}
-              </Text>
-              <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-                Total Logged Hours: {attendance.totalHours || 0} hrs
-              </Text>
+          {/* Header Summary */}
+          <Surface
+            elevation={1}
+            style={[styles.card, { backgroundColor: theme.colors.elevation.level1 }]}
+          >
+            <View style={styles.rowBetween}>
+              <View style={{ flex: 1 }}>
+                <Text variant="titleLarge" style={{ fontWeight: "700" }}>
+                  {attendance.date}
+                </Text>
+                <Text
+                  variant="bodyMedium"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
+                  Total Logged Hours: {attendance.totalHours || 0} hrs
+                </Text>
+              </View>
+
+              <Chip
+                text={isAllApproved ? "All Approved" : "Unapproved / Partial"}
+                tone={isAllApproved ? "success" : "warning"}
+                variant="filled"
+              />
             </View>
 
-            <Chip
-              text={isAllApproved ? "All Approved" : "Unapproved / Partial"}
-              tone={isAllApproved ? "success" : "warning"}
-              variant="filled"
-            />
-          </View>
+            {isSupervisor && (
+              <Button
+                mode="contained"
+                icon="check-all"
+                style={{ marginTop: 16 }}
+                loading={toggleMutation.isPending}
+                buttonColor={
+                  isAllApproved ? theme.colors.secondary : theme.colors.primary
+                }
+                onPress={() => toggleMutation.mutate({})}
+              >
+                {isAllApproved
+                  ? "Unapprove All 4 Slots"
+                  : "Toggle All 4 Slots (Approve All)"}
+              </Button>
+            )}
+          </Surface>
 
-          {isSupervisor && (
-            <Button
-              mode="contained"
-              icon="check-all"
-              style={{ marginTop: 16 }}
-              loading={toggleMutation.isPending}
-              buttonColor={isAllApproved ? theme.colors.secondary : theme.colors.primary}
-              onPress={() => toggleMutation.mutate({})}
-            >
-              {isAllApproved
-                ? "Unapprove All 4 Slots"
-                : "Toggle All 4 Slots (Approve All)"}
-            </Button>
-          )}
-        </Surface>
+          {/* Sessions Verification Grid */}
+          <Text variant="titleMedium" style={styles.sectionTitle}>
+            Time Sessions Verification
+          </Text>
 
-        {/* Sessions Verification Grid */}
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Time Sessions Verification
-        </Text>
+          {slots.map((slot) => {
+            const status = getSessionStatus(slot.time, slot.type);
 
-        {slots.map((slot) => {
-          const status = getSessionStatus(slot.time, slot.type);
+            return (
+              <Card
+                key={slot.key}
+                style={[
+                  styles.slotCard,
+                  { backgroundColor: theme.colors.elevation.level1 },
+                ]}
+              >
+                <Card.Content style={{ gap: 8 }}>
+                  <View style={styles.rowBetween}>
+                    <View style={{ flex: 1 }}>
+                      <Text variant="titleSmall" style={{ fontWeight: "700" }}>
+                        {slot.label}
+                      </Text>
+                      <Text
+                        variant="bodyLarge"
+                        style={{ fontWeight: "600", marginTop: 2 }}
+                      >
+                        {slot.time || "Not logged"}
+                      </Text>
+                    </View>
 
-          return (
-            <Card
-              key={slot.key}
-              style={[
-                styles.slotCard,
-                { backgroundColor: theme.colors.elevation.level1 },
-              ]}
-            >
-              <Card.Content style={{ gap: 8 }}>
-                <View style={styles.rowBetween}>
-                  <View style={{ flex: 1 }}>
-                    <Text variant="titleSmall" style={{ fontWeight: "700" }}>
-                      {slot.label}
-                    </Text>
-                    <Text variant="bodyLarge" style={{ fontWeight: "600", marginTop: 2 }}>
-                      {slot.time || "Not logged"}
-                    </Text>
+                    <View style={{ alignItems: "flex-end", gap: 4 }}>
+                      <Chip
+                        text={status.label}
+                        tone={status.tone}
+                        variant="filled"
+                        size="small"
+                      />
+                      <Chip
+                        text={slot.verified ? "Approved ✓" : "Unapproved"}
+                        tone={slot.verified ? "success" : "warning"}
+                        variant="outlined"
+                        size="small"
+                      />
+                    </View>
                   </View>
 
-                  <View style={{ alignItems: "flex-end", gap: 4 }}>
-                    <Chip
-                      text={status.label}
-                      tone={status.tone}
-                      variant="filled"
-                      size="small"
-                    />
-                    <Chip
-                      text={slot.verified ? "Approved ✓" : "Unapproved"}
-                      tone={slot.verified ? "success" : "warning"}
-                      variant="outlined"
-                      size="small"
-                    />
-                  </View>
-                </View>
-
-                {isSupervisor && (
-                  <Button
-                    mode={slot.verified ? "outlined" : "contained-tonal"}
-                    compact
-                    style={{ marginTop: 4 }}
-                    loading={toggleMutation.isPending}
-                    onPress={() => toggleMutation.mutate({ slot: slot.key })}
-                  >
-                    {slot.verified ? "Mark Unapproved" : "Approve Slot"}
-                  </Button>
-                )}
-              </Card.Content>
-            </Card>
-          );
-        })}
+                  {isSupervisor && (
+                    <Button
+                      mode={slot.verified ? "outlined" : "contained-tonal"}
+                      compact
+                      style={{ marginTop: 4 }}
+                      loading={toggleMutation.isPending}
+                      onPress={() => toggleMutation.mutate({ slot: slot.key })}
+                    >
+                      {slot.verified ? "Mark Unapproved" : "Approve Slot"}
+                    </Button>
+                  )}
+                </Card.Content>
+              </Card>
+            );
+          })}
         </AppView>
       </ScrollView>
     </SafeView>

@@ -11,14 +11,18 @@ return new class extends Migration {
   public function up(): void {
     Schema::create('app_versions', function (Blueprint $table) {
       $table->id();
+
       $table->string('latest_version', 20)->default('1.0.0');
       $table->unsignedInteger('latest_build')->default(1);
       $table->string('minimum_version', 20)->default('1.0.0');
       $table->unsignedInteger('minimum_build')->default(1);
+
       $table->string('web_url')->default('https://web.ojtrack.online');
-      $table->string('download_url')->default('');
+      $table->string('download_url')->nullable();
       $table->text('release_notes')->nullable();
+
       $table->boolean('is_active')->default(true)->index();
+
       $table->timestamps();
     });
   }

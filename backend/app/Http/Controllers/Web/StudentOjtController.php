@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Constants\StudentOjtConstants;
 use App\Enums\OjtStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
@@ -13,7 +14,6 @@ use App\Models\StudentDetail;
 use App\Models\StudentOjt;
 use App\Models\User;
 use App\Services\Documents\StudentOjtDocumentGenerator;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -236,7 +236,7 @@ class StudentOjtController extends Controller {
     }
 
     $studentOjts = $query
-      ->paginate(10)
+      ->paginate(StudentOjtConstants::DEFAULT_PER_PAGE)
       ->withQueryString();
 
     $office = $officeId ? Office::find($officeId) : null;

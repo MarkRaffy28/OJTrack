@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Constants\ActivityConstants;
 use App\Http\Controllers\Controller;
 use App\Enums\OjtStatus;
 use App\Models\Attendance;
@@ -125,7 +126,7 @@ class DashboardController extends Controller {
       ->tap(fn($q) => $this->selectedCohortQuery($q, 'ojt.ojt'))
       ->whereHas('student', fn($q) => $q->visibleTo($viewer))
       ->latest("report_date")
-      ->take(4)
+      ->take(ActivityConstants::DASHBOARD_RECENT_LIMIT)
       ->get();
 
     return view("shared.dashboard.index", compact(

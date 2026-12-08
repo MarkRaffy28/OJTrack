@@ -2,7 +2,11 @@
 
 namespace App\Enums;
 
+use App\Traits\HasOptions;
+
 enum SettingKey: string {
+  use HasOptions;
+
   case ACADEMIC_YEAR = 'academic_year';
   case TERM = 'term';
   case REQUIRED_HOURS = 'required_hours';
@@ -19,10 +23,10 @@ enum SettingKey: string {
   // Kept for compatibility with databases created before criteria moved to its own table.
   case EVALUATION_CRITERIA = 'evaluation_criteria';
 
-  public static function options(): array {
-    return array_map(fn($case) => [
-      'value' => $case->value,
-      'label' => str($case->value)->replace('_', ' ')->title(),
-    ], self::cases());
+  public function label(): string {
+    return str($this->value)
+      ->replace('_', ' ')
+      ->title()
+      ->toString();
   }
 }

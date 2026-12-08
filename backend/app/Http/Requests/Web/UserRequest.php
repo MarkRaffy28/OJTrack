@@ -71,7 +71,7 @@ class UserRequest extends FormRequest {
       'program' => $this->isInstructor()
         ? InstructorDetailRules::program(true)
         : StudentDetailRules::program($this->isStudent()),
-      'major' => StudentDetailRules::major($this->isStudent()),
+      'major' => StudentDetailRules::major($this->isStudent(), $this->input('program')),
       'section' => StudentDetailRules::section(
         $this->isStudent() || $this->isInstructor()
       ),

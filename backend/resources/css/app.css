@@ -63,6 +63,11 @@
     font-size: 1rem;
     line-height: 1.5;
   }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer !important;
+  }
 }
 
 @layer utilities {

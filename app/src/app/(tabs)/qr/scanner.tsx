@@ -29,7 +29,7 @@ import { ICON_SIZES } from "@/constants/icons.constants";
 import { useAuthOjt } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useTheme } from "@/store/settings.store";
-import { getApiErrorMessage } from "@/utils/api.util";
+import { getApiErrorMessage } from "@/utils/api";
 
 const FRAME_SIZE = 240;
 const FRAME_PADDING = 8;

@@ -71,6 +71,45 @@
       "role" => ["instructor", "admin", "super-admin"],
     ],
     [
+      "section" => "Imports",
+    ],
+    [
+      "route" => "imports.show",
+      "params" => ["type" => "offices"],
+      "active" => "imports.offices.*",
+      "path" => "imports/offices*",
+      "label" => "Import Offices",
+      "icon" => "domain",
+      "role" => ["admin", "super-admin"],
+    ],
+    [
+      "route" => "imports.show",
+      "params" => ["type" => "students"],
+      "active" => "imports.students.*",
+      "path" => "imports/students*",
+      "label" => "Import Students",
+      "icon" => "school",
+      "role" => ["admin", "super-admin"],
+    ],
+    [
+      "route" => "imports.show",
+      "params" => ["type" => "supervisors"],
+      "active" => "imports.supervisors.*",
+      "path" => "imports/supervisors*",
+      "label" => "Import Supervisors",
+      "icon" => "supervisor_account",
+      "role" => ["admin", "super-admin"],
+    ],
+    [
+      "route" => "imports.show",
+      "params" => ["type" => "assignments"],
+      "active" => "imports.assignments.*",
+      "path" => "imports/assignments*",
+      "label" => "Import Assignments",
+      "icon" => "assignment",
+      "role" => ["admin", "super-admin"],
+    ],
+    [
       "section" => "System",
     ],
     [
@@ -109,9 +148,7 @@
   data-open="false"
   class="border-border bg-surface fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r transition-transform duration-200 data-[open=true]:translate-x-0 lg:static lg:min-h-screen lg:translate-x-0 print:hidden"
 >
-  <div
-    class="border-border flex h-20 shrink-0 items-center justify-between border-b px-4 lg:px-6"
-  >
+  <div class="border-border flex h-20 shrink-0 items-center justify-between border-b px-4 lg:px-6">
     <a href="{{ url('/') }}" class="flex min-w-0 items-center gap-3">
       <img
         src="{{ asset('images/logo.png') }}"
@@ -135,7 +172,7 @@
     </button>
   </div>
 
-  <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto p-4">
+  <nav data-sidebar-nav class="min-h-0 flex-1 space-y-1 overflow-y-auto p-4">
     @php
       $pendingSection = null;
     @endphp
@@ -151,9 +188,7 @@
 
       @if (in_array($currentRole, $item["role"]))
         @if ($pendingSection)
-          <p
-            class="text-text-subtle mt-4 px-3 pb-1 text-xs font-semibold tracking-wider uppercase"
-          >
+          <p class="text-text-subtle mt-4 px-3 pb-1 text-xs font-semibold tracking-wider uppercase">
             {{ $pendingSection }}
           </p>
           @php
@@ -170,7 +205,7 @@
         @endphp
 
         <a
-          href="{{ route($route) }}"
+          href="{{ route($route, $item['params'] ?? []) }}"
           @if ($isActive) aria-current="page" @endif
           @class ([
             "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
@@ -255,8 +290,19 @@
 <script>
   $(document).ready(function () {
     const $sidebar = $("[data-sidebar]");
+    const $nav = $("[data-sidebar-nav]");
     const $backdrop = $("[data-sidebar-backdrop]");
     const $toggles = $("[data-sidebar-toggle]");
+
+    const savedScroll = sessionStorage.getItem("sidebar_scroll_top");
+
+    if (savedScroll !== null) {
+      $nav.scrollTop(parseInt(savedScroll, 10));
+    }
+
+    $nav.on("scroll", function () {
+      sessionStorage.setItem("sidebar_scroll_top", String($nav.scrollTop()));
+    });
 
     function setSidebar(open) {
       $sidebar.attr("data-open", open ? "true" : "false");

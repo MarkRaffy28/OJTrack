@@ -57,7 +57,7 @@ class HomeController extends Controller {
 
     $officeCount = Office::count();
     $completedStudentOjtsCount = StudentOjt::where('status', OjtStatus::COMPLETED)->count();
-    $apkUrl = AppVersion::current()?->download_url ?: config('app_version.download_url');
+    $apkUrl = AppVersion::current()?->download_url;
 
     return view('index', [
       'authSource' => $authSource,

@@ -54,6 +54,12 @@ export const LoginResponseSchema = z.object({
   user: LoginUserSchema,
 });
 
+export const PasswordRegistrationSchema = z.object({
+  newPassword: PasswordSchema,
+
+  confirmPassword: z.string(),
+});
+
 // prettier-ignore
 export const CommonRegistrationRequestSchema = BaseUserSchema
   .omit({
@@ -66,10 +72,7 @@ export const CommonRegistrationRequestSchema = BaseUserSchema
     createdAt: true,
     updatedAt: true,
   })
-  .extend({
-    newPassword: PasswordSchema,
-    confirmPassword: z.string(),
-  });
+  .extend(PasswordRegistrationSchema.shape);
 
 export const StudentRegistrationRequestSchema = CommonRegistrationRequestSchema.extend({
   emergencyContact: EmergencyContactSchema.omit({
@@ -98,6 +101,7 @@ export const SendEmailLinkResponseSchema = z.object({
 });
 
 export type LoginRequest = z.infer<typeof LoginRequestSchema>;
+export type PasswordRegistration = z.infer<typeof PasswordRegistrationSchema>;
 
 export type CommonRegistrationRequest = z.infer<typeof CommonRegistrationRequestSchema>;
 export type StudentRegistrationRequest = z.infer<typeof StudentRegistrationRequestSchema>;

@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\AcademicYear;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property int $id
@@ -37,6 +37,12 @@ class StudentDetail extends Model {
       'program',
       'major',
       'section',
+    ];
+  }
+
+  protected function casts(): array {
+    return [
+      'year' => AcademicYear::class,
     ];
   }
 

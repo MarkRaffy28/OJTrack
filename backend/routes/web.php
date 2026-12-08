@@ -1,10 +1,11 @@
 <?php
 
-use App\Http\Controllers\Web\Admin\DeveloperConsoleController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Web\Admin\ActivityController;
 use App\Http\Controllers\Web\Admin\BackupController;
+use App\Http\Controllers\Web\Admin\DeveloperConsoleController;
 use App\Http\Controllers\Web\Admin\EvaluationCriteriaController;
+use App\Http\Controllers\Web\Admin\ImportController;
 use App\Http\Controllers\Web\Admin\OjtController;
 use App\Http\Controllers\Web\Admin\SettingController;
 use App\Http\Controllers\Web\AssignmentController;
@@ -318,6 +319,13 @@ Route::middleware("auth")->group(function () {
           Route::delete("/{attendance}/delete", [AttendanceController::class, "destroy"])
             ->middleware('throttle:web-sensitive')
             ->name("destroy");
+        });
+
+        // Imports
+        Route::prefix('imports')->name('imports.')->group(function () {
+          Route::get('/{type}', [ImportController::class, 'show'])->name('show');
+          Route::get('/{type}/template', [ImportController::class, 'template'])->name('template');
+          Route::post('/{type}', [ImportController::class, 'import'])->name('store');
         });
 
         // Settings and backups

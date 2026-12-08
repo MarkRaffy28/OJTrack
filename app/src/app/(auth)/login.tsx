@@ -31,7 +31,7 @@ import { LoginRequestSchema } from "@/schemas/auth.schema";
 import { useLogin, useRedirectPath, useSetRedirectPath } from "@/store/auth.store";
 import { useApiUrl, useSetApiUrl } from "@/store/app.store";
 import { useTheme } from "@/store/settings.store";
-import { getApiErrorMessage } from "@/utils/api.util";
+import { getApiErrorMessage } from "@/utils/api";
 import { getMaterialColor } from "@/utils/color.util";
 
 const TOP_HEIGHT = 300;
@@ -43,7 +43,7 @@ export default function LoginScreen() {
   const apiUrl = useApiUrl();
   const redirectPath = useRedirectPath();
   const theme = useTheme();
-  
+
   const login = useLogin();
   const setApiUrl = useSetApiUrl();
   const setRedirectPath = useSetRedirectPath();

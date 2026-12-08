@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { api } from "@/api";
 import { useUpdateUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
-import { getApiErrorMessage } from "@/utils/api.util";
+import { getApiErrorMessage } from "@/utils/api";
 
 export const useRefreshUser = () => {
   const showSnackbar = useShowSnackbar();

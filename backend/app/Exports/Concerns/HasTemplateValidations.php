@@ -1,0 +1,245 @@
+<?php
+
+namespace App\Exports\Concerns;
+
+use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+
+trait HasTemplateValidations {
+  protected int $rowLimit = 1000;
+
+  /**
+   * Creates the hidden 'Options' sheet, populates each column, restores the
+   * active sheet to index 0, and returns a map of key => "=Options!$A$1:$A$N".
+   *
+   * @param Spreadsheet $spreadsheet
+   * @param array<string, array{column: string, values: array}> $definitions
+   * @return array<string, string>
+   */
+  protected function createOptionsSheet(Spreadsheet $spreadsheet, array $definitions): array {
+    $optionsSheet = $spreadsheet->createSheet();
+    $optionsSheet->setTitle('Options');
+    $optionsSheet->setSheetState(Worksheet::SHEETSTATE_HIDDEN);
+
+    $ranges = [];
+
+    foreach ($definitions as $key => $config) {
+      $ranges[$key] = $this->populateOptionsColumn(
+        $optionsSheet,
+        $config['column'],
+        $config['values']
+      );
+    }
+
+    $spreadsheet->setActiveSheetIndex(0);
+
+    return $ranges;
+  }
+
+  /**
+   * Populate a default formula across rows 2..rowLimit that activates
+   * whenever the trigger column (default: Column A) is non-empty.
+   */
+  protected function addDefaultWhenTriggerFilled(
+    Worksheet $sheet,
+    string $targetColumn,
+    string|int|float $defaultValue,
+    string $triggerColumn = 'A'
+  ): void {
+    $formattedDefault = is_string($defaultValue)
+      ? '"' . str_replace('"', '""', $defaultValue) . '"'
+      : $defaultValue;
+
+    for ($row = 2; $row <= $this->rowLimit; $row++) {
+      $sheet->setCellValue(
+        "{$targetColumn}{$row}",
+        "=IF(LEN(TRIM(\${$triggerColumn}{$row}))>0,{$formattedDefault},\"\")"
+      );
+    }
+  }
+
+  protected function populateOptionsColumn(
+    Worksheet $optionsSheet,
+    string $column,
+    array $options
+  ): string {
+    $values = array_values($options);
+
+    foreach ($values as $index => $value) {
+      $row = $index + 1;
+      $optionsSheet->setCellValue("{$column}{$row}", $value);
+    }
+
+    $lastOptionRow = max(count($values), 1);
+
+    return "=Options!\${$column}\$1:\${$column}\${$lastOptionRow}";
+  }
+
+  protected function addDropdown(
+    Worksheet $sheet,
+    string $column,
+    string $rangeFormula,
+    bool $allowBlank = false
+  ): void {
+    $validation = new DataValidation();
+
+    $validation->setType(DataValidation::TYPE_LIST);
+    $validation->setErrorStyle(DataValidation::STYLE_STOP);
+    $validation->setAllowBlank($allowBlank);
+    $validation->setShowInputMessage(true);
+    $validation->setShowErrorMessage(true);
+    $validation->setShowDropDown(true);
+    $validation->setErrorTitle('Invalid selection');
+    $validation->setError('Please select a valid option.');
+    $validation->setFormula1($rangeFormula);
+
+    $sheet->setDataValidation(
+      "{$column}2:{$column}{$this->rowLimit}",
+      $validation
+    );
+  }
+
+  protected function addRequiredText(
+    Worksheet $sheet,
+    string $column,
+    int $maxLength
+  ): void {
+    $this->addCustomValidation(
+      $sheet,
+      $column,
+      "=AND(LEN(TRIM({$column}2))>0,LEN({$column}2)<={$maxLength})",
+      "This field is required and cannot exceed {$maxLength} characters."
+    );
+  }
+
+  protected function addOptionalText(
+    Worksheet $sheet,
+    string $column,
+    int $maxLength
+  ): void {
+    $this->addCustomValidation(
+      $sheet,
+      $column,
+      "=LEN({$column}2)<={$maxLength}",
+      "Maximum length is {$maxLength} characters."
+    );
+  }
+
+  protected function addConditionalText(
+    Worksheet $sheet,
+    string $column,
+    int $maxLength,
+    string $statusColumn = 'D'
+  ): void {
+    $this->addCustomValidation(
+      $sheet,
+      $column,
+      "=AND(LEN({$column}2)<={$maxLength},OR(\${$statusColumn}2=\"pre_activated\",LEN(TRIM({$column}2))>0))",
+      "Required for active or suspended accounts. Maximum {$maxLength} characters."
+    );
+  }
+
+  protected function addConditionalDate(
+    Worksheet $sheet,
+    string $column,
+    string $statusColumn = 'D'
+  ): void {
+    $this->addCustomValidation(
+      $sheet,
+      $column,
+      "=OR(AND(\${$statusColumn}2=\"pre_activated\",{$column}2=\"\"),AND(ISNUMBER({$column}2),{$column}2>=DATE(1900,1,1),{$column}2<=TODAY()))",
+      "Enter a valid birth date that is not in the future. Required for active or suspended accounts."
+    );
+  }
+
+  protected function addConditionalEmail(
+    Worksheet $sheet,
+    string $column,
+    int $maxLength,
+    string $statusColumn = 'D'
+  ): void {
+    $this->addCustomValidation(
+      $sheet,
+      $column,
+      "=AND(LEN({$column}2)<={$maxLength},IF({$column}2=\"\",TRUE,IFERROR(AND(SEARCH(\"@\",{$column}2)>1,SEARCH(\".\",{$column}2,SEARCH(\"@\",{$column}2)+2)>0),FALSE)),OR(\${$statusColumn}2=\"pre_activated\",LEN(TRIM({$column}2))>0))",
+      "Enter a valid email address. Required for active or suspended accounts."
+    );
+  }
+
+  protected function addOptionalEmail(
+    Worksheet $sheet,
+    string $column,
+    int $maxLength
+  ): void {
+    $this->addCustomValidation(
+      $sheet,
+      $column,
+      "=AND(LEN({$column}2)<={$maxLength},IF({$column}2=\"\",TRUE,IFERROR(AND(SEARCH(\"@\",{$column}2)>1,SEARCH(\".\",{$column}2,SEARCH(\"@\",{$column}2)+2)>0),FALSE)))",
+      "Enter a valid email address (maximum {$maxLength} characters)."
+    );
+  }
+
+  protected function addRequiredTime(
+    Worksheet $sheet,
+    string $column
+  ): void {
+    $this->addCustomValidation(
+      $sheet,
+      $column,
+      "=AND(LEN(TRIM({$column}2))>0,OR(AND(ISNUMBER({$column}2),{$column}2>=0,{$column}2<1),ISNUMBER(TIMEVALUE({$column}2))))",
+      "Enter a valid time in HH:MM:SS format (e.g., 07:30:00)."
+    );
+  }
+
+  protected function addCustomValidation(
+    Worksheet $sheet,
+    string $column,
+    string $formula,
+    string $error
+  ): void {
+    $validation = new DataValidation();
+
+    $validation->setType(DataValidation::TYPE_CUSTOM);
+    $validation->setErrorStyle(DataValidation::STYLE_STOP);
+    $validation->setAllowBlank(true);
+    $validation->setShowInputMessage(true);
+    $validation->setShowErrorMessage(true);
+    $validation->setErrorTitle('Invalid input');
+    $validation->setError($error);
+    $validation->setFormula1($formula);
+
+    $sheet->setDataValidation(
+      "{$column}2:{$column}{$this->rowLimit}",
+      $validation
+    );
+  }
+
+  protected function formatTextColumns(Worksheet $sheet, array $columns): void {
+    foreach ($columns as $column) {
+      $sheet->getStyle("{$column}2:{$column}{$this->rowLimit}")
+        ->getNumberFormat()
+        ->setFormatCode('@');
+    }
+  }
+
+  protected function formatDateColumns(Worksheet $sheet, array $columns, string $format = 'yyyy-mm-dd'): void {
+    foreach ($columns as $column) {
+      $sheet->getStyle("{$column}2:{$column}{$this->rowLimit}")
+        ->getNumberFormat()
+        ->setFormatCode($format);
+    }
+  }
+
+  protected function formatTimeColumns(
+    Worksheet $sheet,
+    array $columns,
+    string $format = 'hh:mm:ss'
+  ): void {
+    foreach ($columns as $column) {
+      $sheet->getStyle("{$column}2:{$column}{$this->rowLimit}")
+        ->getNumberFormat()
+        ->setFormatCode($format);
+    }
+  }
+}

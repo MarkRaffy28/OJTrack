@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Constants\AttendanceConstants;
 use App\Enums\OjtStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
@@ -12,7 +13,6 @@ use App\Models\StudentOjt;
 use App\Models\User;
 use App\Services\Documents\AttendanceDocumentGenerator;
 use App\Services\TimeService;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -254,7 +254,7 @@ class AttendanceController extends Controller {
     }
 
     $attendances = $query
-      ->paginate(10)
+      ->paginate(AttendanceConstants::DEFAULT_PER_PAGE)
       ->withQueryString();
 
     $office = $officeId ? Office::find($officeId) : null;

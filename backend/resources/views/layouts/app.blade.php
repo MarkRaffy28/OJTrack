@@ -58,6 +58,10 @@
       @endforeach
     </div>
 
+    @if (session('import_errors'))
+      <x-import-error-modal :import-errors="session('import_errors')" />
+    @endif
+
     @if (auth()->check() && !View::hasSection("no_sidebar"))
       <div class="flex h-screen overflow-hidden print:block print:h-auto print:overflow-visible">
         <x-navigation.sidebar />

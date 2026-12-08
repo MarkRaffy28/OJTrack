@@ -27,7 +27,7 @@ import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useTheme } from "@/store/settings.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { formatCountdown } from "@/utils/time.util";
-import { getApiErrorMessage } from "@/utils/api.util";
+import { getApiErrorMessage } from "@/utils/api";
 import { ICON_SIZES } from "@/constants/icons.constants";
 
 const NEXT_STEPS = [

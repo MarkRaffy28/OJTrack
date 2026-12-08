@@ -18,7 +18,7 @@ import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { UpdatePersonalInformationRequestSchema } from "@/schemas/user.schema";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
-import { getApiErrorMessage } from "@/utils/api.util";
+import { getApiErrorMessage } from "@/utils/api";
 
 export default function PersonalInformationScreen() {
   const showSnackbar = useShowSnackbar();

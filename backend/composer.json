@@ -1,7 +1,7 @@
 {
   "$schema": "https://getcomposer.org/schema.json",
   "name": "ojtrack/backend",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "type": "project",
   "description": "The skeleton application for the Laravel framework.",
   "keywords": [
@@ -16,6 +16,7 @@
     "laravel/sanctum": "^4.3",
     "laravel/tinker": "^3.0",
     "league/flysystem-aws-s3-v3": "^3.0",
+    "maatwebsite/excel": "^4.0",
     "phpoffice/phpword": "^1.1"
   },
   "require-dev": {
@@ -79,7 +80,9 @@
   },
   "extra": {
     "laravel": {
-      "dont-discover": []
+      "dont-discover": [
+        "laravel/telescope"
+      ]
     }
   },
   "config": {

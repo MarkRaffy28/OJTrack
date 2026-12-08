@@ -2,18 +2,12 @@
 
 namespace App\Enums;
 
-enum OjtTerm: string {
-  case FIRST = "1st";
-  case SECOND = "2nd";
-  case SUMMER = "Summer";
+use App\Traits\HasOptions;
 
-  public static function options(): array {
-    return array_map(
-      fn(self $term) => [
-        "value" => $term->value,
-        "label" => $term->value,
-      ],
-      self::cases()
-    );
-  }
+enum OjtTerm: string {
+  use HasOptions;
+
+  case FIRST = '1st';
+  case SECOND = '2nd';
+  case SUMMER = 'Summer';
 }

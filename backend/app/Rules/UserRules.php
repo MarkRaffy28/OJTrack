@@ -3,6 +3,7 @@
 namespace App\Rules;
 
 use App\Enums\AccountStatus;
+use App\Enums\UserGender;
 use App\Enums\UserRole;
 use App\Rules\CommonRules;
 use Illuminate\Validation\Rule;
@@ -58,7 +59,7 @@ class UserRules {
   }
 
   public static function gender(?bool $required = true): array {
-    return [$required ? "required" : "nullable", "in:Male,Female,Other"];
+    return [$required ? "required" : "nullable", new Enum(UserGender::class)];
   }
 
   public static function homeAddress(?bool $required = true): array {

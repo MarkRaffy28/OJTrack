@@ -24,7 +24,7 @@ import { AttendanceSlot } from "@/types/database.types";
 import { submitAttendance } from "@/services/attendanceSubmission.service";
 import { useAuthOjt, useAuthSession } from "@/store/auth.store";
 import { useTheme } from "@/store/settings.store";
-import { getApiErrorMessage } from "@/utils/api.util";
+import { getApiErrorMessage } from "@/utils/api";
 import {
   formatDateOnly,
   formatNamedDate,

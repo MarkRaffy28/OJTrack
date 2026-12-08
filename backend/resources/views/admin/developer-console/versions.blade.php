@@ -155,17 +155,19 @@
                       </span>
                     </a>
 
-                    <a
-                      href="{{ $version->download_url }}"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Open download URL"
-                      class="text-text-muted hover:text-text rounded-md p-1.5 transition"
-                    >
-                      <span class="material-symbols-outlined material-symbols-md" aria-hidden="true">
-                        download
-                      </span>
-                    </a>
+                    @if ($version->download_url)
+                      <a
+                        href="{{ $version->download_url }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Open download URL"
+                        class="text-text-muted hover:text-text rounded-md p-1.5 transition"
+                      >
+                        <span class="material-symbols-outlined material-symbols-md" aria-hidden="true">
+                          download
+                        </span>
+                      </a>
+                    @endif
 
                     <button
                       type="button"

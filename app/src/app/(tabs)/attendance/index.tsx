@@ -21,7 +21,7 @@ import { useRefresh } from "@/hooks/useRefresh";
 import { AttendanceHistoryItem } from "@/schemas/attendance.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useAppStyles } from "@/styles/app.styles";
-import { getApiErrorMessage } from "@/utils/api.util";
+import { getApiErrorMessage } from "@/utils/api";
 import { formatDay, formatRelativeDate } from "@/utils/date.util";
 
 export default function AttendanceScreen() {

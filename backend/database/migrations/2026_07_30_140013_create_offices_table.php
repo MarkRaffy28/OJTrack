@@ -12,12 +12,12 @@ return new class extends Migration {
     Schema::create('offices', function (Blueprint $table) {
       $table->id();
 
-      $table->string('name', 150);
+      $table->string('name', 150)->unique();
       $table->string('address', 255)->nullable();
       $table->string('contact_email', 150)->nullable();
       $table->string('contact_phone', 20)->nullable();
 
-      $table->time('morning_in')->default('08:00:00');
+      $table->time('morning_in')->default('07:30:00');
       $table->time('morning_out')->default('12:00:00');
       $table->time('afternoon_in')->default('13:00:00');
       $table->time('afternoon_out')->default('17:00:00');

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AccountStatus;
+use App\Enums\UserGender;
 use App\Enums\UserRole;
 use App\Models\EmergencyContact;
 use App\Models\InstructorDetail;
@@ -158,6 +159,7 @@ class User extends Authenticatable implements MustVerifyEmail {
   protected function casts(): array {
     return [
       'birth_date' => 'date',
+      'gender' => UserGender::class,
       'email_verified_at' => 'datetime',
       'password' => 'hashed',
       'role' => UserRole::class,

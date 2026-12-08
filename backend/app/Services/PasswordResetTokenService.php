@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Constants\PasswordResetTokenConstants;
 use App\Models\PasswordResetToken;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -9,8 +10,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class PasswordResetTokenService {
-  private const TOKEN_EXPIRATION_MINUTES = 15;
-  private const RESEND_COOLDOWN_MINUTES = 15;
+  private const TOKEN_EXPIRATION_MINUTES = PasswordResetTokenConstants::EXPIRATION_MINUTES;
+  private const RESEND_COOLDOWN_MINUTES = PasswordResetTokenConstants::RESEND_COOLDOWN_MINUTES;
 
   public function generate(User $user): string {
     return DB::transaction(function () use ($user) {

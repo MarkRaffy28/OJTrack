@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Constants\StudentOjtConstants;
 use App\Enums\OjtStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
@@ -13,7 +14,6 @@ use App\Models\StudentDetail;
 use App\Models\StudentOjt;
 use App\Models\User;
 use App\Services\Documents\AssignmentDocumentGenerator;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -172,7 +172,7 @@ class AssignmentController extends Controller {
     }
 
     $studentOjts = $query
-      ->paginate(20)
+      ->paginate(StudentOjtConstants::ASSIGNMENT_PER_PAGE)
       ->withQueryString();
 
     $office = isset($validated['office_id'])
@@ -244,11 +244,11 @@ class AssignmentController extends Controller {
       ->orderBy("name")
       ->get();
 
-    $ojts = Ojt::query()->orderByDesc('academic_year')->get();
+    $ojts = Ojt::query()->orderByDesc('start_date')->orderByDesc('id')->get();
 
     $settings = Setting::query()->get()->keyBy(fn($s) => $s->setting_key->value)->map->setting_value;
 
-    return view("shared.assignments.create", compact(
+    return view("shared.assignments.form", compact(
       "students",
       "instructors",
       "offices",
@@ -297,9 +297,9 @@ class AssignmentController extends Controller {
       ->orderBy("name")
       ->get();
 
-    $ojts = Ojt::query()->orderByDesc('academic_year')->get();
+    $ojts = Ojt::query()->orderByDesc('start_date')->orderByDesc('id')->get();
 
-    return view("shared.assignments.edit", compact(
+    return view("shared.assignments.form", compact(
       "studentOjt",
       "students",
       "instructors",

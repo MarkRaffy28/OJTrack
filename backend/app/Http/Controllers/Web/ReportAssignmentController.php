@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Constants\ReportAssignmentConstants;
 use App\Enums\ReportType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\ReportAssignmentRequest;
@@ -89,7 +90,7 @@ class ReportAssignmentController extends Controller {
     ];
 
     $assignments = $query
-      ->paginate(10)
+      ->paginate(ReportAssignmentConstants::DEFAULT_PER_PAGE)
       ->withQueryString();
 
     return view('shared.report-assignments.index', [

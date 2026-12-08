@@ -1,3 +1,4 @@
+import { MAJOR, PROGRAM, YEAR } from "@/constants/user.constants";
 import { AppFormInstance } from "@/form/hook";
 
 type Props<TFormData extends Record<string, any>> = {
@@ -17,7 +18,7 @@ export function StudentFields<TFormData extends Record<string, any>>({
             mode={editable ? "edit" : "view"}
             label="Year"
             icon="numeric"
-            options={[{ label: "4", value: 4 }]}
+            options={YEAR.toOptions()}
           />
         )}
       </form.AppField>
@@ -28,10 +29,7 @@ export function StudentFields<TFormData extends Record<string, any>>({
             mode={editable ? "edit" : "view"}
             label="Program"
             icon="school-outline"
-            options={[
-              { label: "BS Information Technology", value: "BS Information Technology" },
-              { label: "BS Information Systems", value: "BS Information Systems" },
-            ]}
+            options={PROGRAM.toOptions()}
           />
         )}
       </form.AppField>
@@ -42,10 +40,7 @@ export function StudentFields<TFormData extends Record<string, any>>({
             mode={editable ? "edit" : "view"}
             label="Major"
             icon="code-tags"
-            options={[
-              { label: "Web and Mobile Development", value: "Web and Mobile Development" },
-              { label: "Cybersecurity and Networking", value: "Cybersecurity and Networking" },
-            ]}
+            options={MAJOR.toOptions()}
           />
         )}
       </form.AppField>

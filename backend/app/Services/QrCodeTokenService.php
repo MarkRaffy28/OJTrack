@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
-use Carbon\Carbon;
+use App\Constants\AttendanceConstants;
 
 class QrCodeTokenService {
-  private const WINDOW_SECONDS = 60;
+  private const WINDOW_SECONDS = AttendanceConstants::QR_WINDOW_SECONDS;
 
   /**
    * Generate a time-windowed token for a given office.

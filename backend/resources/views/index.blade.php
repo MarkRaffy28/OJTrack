@@ -448,16 +448,18 @@
               </span>
             </a>
 
-            <a
-              href="{{ $apkUrl }}"
-              download
-              class="border-primary-400 text-primary-700 hover:bg-primary-50 bg-surface/70 inline-flex items-center gap-2 rounded-full border px-8 py-3.5 font-semibold backdrop-blur transition hover:-translate-y-0.5"
-            >
-              <span class="material-symbols-outlined material-symbols-md" aria-hidden="true">
-                android
-              </span>
-              Download APK
-            </a>
+            @if ($apkUrl)
+              <a
+                href="{{ $apkUrl }}"
+                download
+                class="border-primary-400 text-primary-700 hover:bg-primary-50 bg-surface/70 inline-flex items-center gap-2 rounded-full border px-8 py-3.5 font-semibold backdrop-blur transition hover:-translate-y-0.5"
+              >
+                <span class="material-symbols-outlined material-symbols-md" aria-hidden="true">
+                  android
+                </span>
+                Download APK
+              </a>
+            @endif
           </div>
 
           <p class=" text-text-muted mt-4 max-w-[50vw] text-sm sm:max-w-none">
@@ -977,23 +979,25 @@
                 For students and supervisors. Scan attendance, submit and review reports, and follow progress from your phone.
               </p>
 
-              <div class="mt-auto pt-6">
-                <a
-                  href="{{ $apkUrl }}"
-                  download
-                  class="bg-primary-600 hover:bg-primary-700 shadow-primary-600/30 inline-flex items-center gap-2 rounded-full px-7 py-3 text-sm font-semibold text-white shadow-lg transition hover:-translate-y-0.5"
-                >
-                  <span class="material-symbols-outlined material-symbols-md" aria-hidden="true">
-                    android
-                  </span>
-                  Download APK
-                </a>
+              @if ($apkUrl)
+                <div class="mt-auto pt-6">
+                  <a
+                    href="{{ $apkUrl }}"
+                    download
+                    class="bg-primary-600 hover:bg-primary-700 shadow-primary-600/30 inline-flex items-center gap-2 rounded-full px-7 py-3 text-sm font-semibold text-white shadow-lg transition hover:-translate-y-0.5"
+                  >
+                    <span class="material-symbols-outlined material-symbols-md" aria-hidden="true">
+                      android
+                    </span>
+                    Download APK
+                  </a>
 
-                <p class="text-text-subtle mt-3 text-xs">
-                  Android may ask you to allow installs from your browser.
-                </p>
+                  <p class="text-text-subtle mt-3 text-xs">
+                    Android may ask you to allow installs from your browser.
+                  </p>
+                </div>
               </div>
-            </div>
+            @endif
           </article>
         </div>
       </section>
@@ -1248,16 +1252,18 @@
               Log in
             </a>
 
-            <a
-              href="{{ $apkUrl }}"
-              download
-              class="inline-flex items-center gap-2 rounded-full border border-white/40 px-8 py-3.5 font-semibold transition hover:-translate-y-0.5 hover:bg-white/10"
-            >
-              <span class="material-symbols-outlined material-symbols-md" aria-hidden="true">
-                android
-              </span>
-              Download APK
-            </a>
+            @if ($apkUrl)
+              <a
+                href="{{ $apkUrl }}"
+                download
+                class="inline-flex items-center gap-2 rounded-full border border-white/40 px-8 py-3.5 font-semibold transition hover:-translate-y-0.5 hover:bg-white/10"
+              >
+                <span class="material-symbols-outlined material-symbols-md" aria-hidden="true">
+                  android
+                </span>
+                Download APK
+              </a>
+            @endif
           </div>
         </div>
       </section>

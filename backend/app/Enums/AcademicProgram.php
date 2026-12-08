@@ -2,30 +2,32 @@
 
 namespace App\Enums;
 
-enum AcademicProgram: string {
-  case BSIT = "BS Information Technology";
-  case BSIS = "BS Information Systems";
+use App\Traits\HasOptions;
 
-  public function label(): string {
-    return str($this->value);
+enum AcademicProgram: string {
+  use HasOptions;
+
+  case BSIT = 'BS Information Technology';
+  case BSIS = 'BS Information Systems';
+
+  /**
+   * @return array<int, AcademicMajor>
+   */
+  public function majors(): array {
+    return match ($this) {
+      self::BSIT => [AcademicMajor::WMD, AcademicMajor::CSN],
+      self::BSIS => [AcademicMajor::BDA],
+    };
   }
 
-  public static function options(?array $only = null): array {
-    $cases = self::cases();
-
-    if ($only !== null) {
-      $cases = array_filter(
-        $cases,
-        fn(self $program) => in_array($program, $only, true) || in_array($program->value, $only, true)
-      );
-    }
-
-    return array_map(
-      fn(self $program) => [
-        'label' => $program->label(),
-        'value' => $program->value,
-      ],
-      array_values($cases)
-    );
+  /**
+   * @return array<string, array<int, array{label: string, value: string}>>
+   */
+  public static function majorOptionsMap(): array {
+    return collect(self::cases())
+      ->mapWithKeys(fn(self $program) => [
+        $program->value => AcademicMajor::options($program->majors()),
+      ])
+      ->all();
   }
 }

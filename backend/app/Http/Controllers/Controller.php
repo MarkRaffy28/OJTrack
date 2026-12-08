@@ -2,17 +2,33 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
+use App\Enums\ActivityAction;
+use App\Models\User;
+use App\Services\ActivityService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
 abstract class Controller {
-  public ?UserRole $viewer;
+  protected function actor(): ?User {
+    /** @var User|null $user */
+    $user = Auth::user();
 
-  public function __construct() {
-    $this->viewer = Auth::check() ? Auth::user()->role : null;
+    return $user;
   }
 
+  protected function logActivity(
+    ActivityAction $action,
+    ?Model $subject = null,
+    array $properties = [],
+  ): void {
+    $actor = $this->actor();
+
+    if (!$actor)
+      return;
+
+    app(ActivityService::class)->log($actor, $action, $subject, $properties);
+  }
   /**
    * Restrict a query to the cohort selected in the web session.
    *

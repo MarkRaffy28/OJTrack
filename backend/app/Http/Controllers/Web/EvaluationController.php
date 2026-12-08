@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Constants\EvaluationConstants;
 use App\Enums\EvaluationStatus;
 use App\Enums\Fields\EvaluationField;
 use App\Enums\OjtStatus;
@@ -80,7 +81,7 @@ class EvaluationController extends Controller {
       );
     }
 
-    $students = $query->paginate(10)->withQueryString();
+    $students = $query->paginate(EvaluationConstants::DEFAULT_PER_PAGE)->withQueryString();
 
     $headers = [
       ['label' => 'ID', 'key' => 'id'],
@@ -292,7 +293,7 @@ class EvaluationController extends Controller {
       EvaluationField::STATUS->value => ['required', 'in:draft,submitted,finalized'],
     ];
     foreach (EvaluationCriteria::get() as $criterion)
-      $rules['score_' . $criterion['key']] = ['required', 'integer', 'min:0', 'max:' . $criterion['points']];
+      $rules['score_' . $criterion['key']] = ['required', 'integer', 'min:' . EvaluationConstants::MIN_SCORE, 'max:' . $criterion['points']];
     $data = $request->validate($rules);
     $data['criteria_scores'] = collect(EvaluationCriteria::get())->mapWithKeys(fn($c) => [$c['key'] => (int) $data['score_' . $c['key']]])->all();
     return $data;

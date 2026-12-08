@@ -90,7 +90,15 @@ class Assignment extends BaseField {
    * Return raw value for the BaseField value and formatting pipeline.
    */
   protected function resolveValue(): mixed {
-    return $this->value;
+    if ($this->value !== null) {
+      return $this->value;
+    }
+
+    return match ($this->fieldEnum) {
+      AssignmentField::OJT_ID => array_key_first($this->options),
+      AssignmentField::STATUS => OjtStatus::ONGOING->value,
+      default => null,
+    };
   }
 
   /**

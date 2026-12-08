@@ -3,7 +3,7 @@ import { AppView } from "@/components/ui/AppView";
 import { SafeView } from "@/components/ui/SafeView";
 import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 import { EvaluationInput } from "@/api/evaluation.api";
-import { getApiErrorMessage } from "@/utils/api.util";
+import { getApiErrorMessage } from "@/utils/api";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useBackNavigation } from "@/hooks/useBackNavigation";

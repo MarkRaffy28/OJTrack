@@ -207,7 +207,7 @@ class DeveloperConsoleController extends Controller {
       'minimum_version' => ['required', 'string', 'max:20'],
       'minimum_build' => ['required', 'integer', 'min:1', 'lte:latest_build'],
       'web_url' => ['required', 'url', 'max:255'],
-      'download_url' => ['required', 'url', 'max:255'],
+      'download_url' => ['nullable', 'url', 'max:255'],
       'release_notes' => ['nullable', 'string', 'max:5000'],
       'is_active' => ['sometimes', 'boolean'],
     ]);

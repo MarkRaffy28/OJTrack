@@ -2,19 +2,17 @@
 
 namespace App\Enums;
 
+use App\Traits\HasOptions;
+
 enum ReportType: string {
+  use HasOptions;
+
   case DAILY = 'daily';
   case WEEKLY = 'weekly';
   case MONTHLY = 'monthly';
   case TERMINAL = 'terminal';
 
-  public static function options(): array {
-    return array_map(
-      fn(self $type) => [
-        "value" => $type->value,
-        "label" => ucfirst($type->value),
-      ],
-      self::cases()
-    );
+  public function label(): string {
+    return ucfirst($this->value);
   }
 }

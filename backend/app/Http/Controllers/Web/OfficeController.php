@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Constants\OfficeConstants;
 use App\Enums\ActivityAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\OfficeRequest;
 use App\Models\Office;
 use App\Services\ActivityService;
 use App\Services\Documents\OfficeDocumentGenerator;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -53,7 +53,7 @@ class OfficeController extends Controller {
 
     $offices = $query
       ->withCount('supervisorDetails')
-      ->paginate(20)
+      ->paginate(OfficeConstants::DEFAULT_PER_PAGE)
       ->withQueryString();
 
     return view('shared.offices.index', [

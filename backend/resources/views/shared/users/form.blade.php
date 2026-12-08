@@ -1,5 +1,6 @@
 @php
   use App\Enums\UserRole;
+  use App\Enums\AcademicProgram;
 
   $user = $user ?? null;
   $isEdit = $user !== null;
@@ -383,6 +384,10 @@
         const $roleDisplay = $role.closest("[data-role-display]");
         const $adminOption = $role.find('option[value="admin"]');
 
+        const programMajors = @json(AcademicProgram::majorOptionsMap());
+        const $program = $('select[name="program"]');
+        const $major = $('select[name="major"]');
+
         if (!isEdit) {
           $role.data("admin-option", $adminOption.clone());
         }
@@ -436,6 +441,28 @@
           $role.trigger("change.select2");
         }
 
+        function syncMajors() {
+          if (!$program.length || !$major.length) return;
+
+          const selectedProgram = $program.val();
+          const allowedOptions = programMajors[selectedProgram] ?? [];
+          const currentMajor = $major.val();
+
+          $major.find("option").filter(function () {
+            return $(this).val() !== "";
+          }).remove();
+
+          allowedOptions.forEach(({ label, value }) => {
+            $major.append(new Option(label, value, false, value === currentMajor));
+          });
+
+          if (!allowedOptions.some((opt) => opt.value === currentMajor)) {
+            $major.val("");
+          }
+
+          $major.trigger("change.select2");
+        }
+
         function updateRequired() {
           if (!$status.length) return;
 
@@ -455,6 +482,9 @@
             if ($field.length) toggleRequired($field, isActiveOrSuspended && isStudent);
           });
         }
+
+        $program.on("change", syncMajors);
+        syncMajors();
 
         $status.on("change", updateRequired);
         if (!isEdit) $role.on("change", updateRequired);

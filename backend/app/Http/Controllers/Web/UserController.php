@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Constants\UserConstants;
 use App\Enums\AccountStatus;
 use App\Enums\ActivityAction;
 use App\Enums\UserRole;
@@ -11,7 +12,6 @@ use App\Models\User;
 use App\Services\ActivityService;
 use App\Services\Documents\UserDocumentGenerator;
 use App\Utils\ProfilePictureUtil;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -101,7 +101,7 @@ class UserController extends Controller {
         'supervisorDetail',
         'instructorDetail',
       ])
-      ->paginate(10)
+      ->paginate(UserConstants::DEFAULT_PER_PAGE)
       ->withQueryString();
 
     return view('shared.users.index', [
@@ -125,7 +125,7 @@ class UserController extends Controller {
     $password = $request->input('password');
 
     if ($request->input('status') === AccountStatus::PRE_ACTIVATED->value) {
-      $password = 'ONWARDSUIP';
+      $password = config("ojt.pre_activated_account.default_password");
     }
 
     $createdUser = null;

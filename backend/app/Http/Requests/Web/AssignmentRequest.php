@@ -37,7 +37,7 @@ class AssignmentRequest extends FormRequest {
       $studentProgram = StudentDetail::query()->where('user_id', $this->input('student_id'))->value('program');
       $instructorProgram = InstructorDetail::query()->where('user_id', $this->input('instructor_id'))->value('program');
 
-      // InstructorDetail casts program to AcademicProgram, while student details
+      // InstructorDetail cas ts program to AcademicProgram, while student details
       // store it as a string. Compare their underlying values consistently.
       $studentProgram = $studentProgram?->value ?? $studentProgram;
       $instructorProgram = $instructorProgram?->value ?? $instructorProgram;

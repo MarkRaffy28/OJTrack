@@ -31,6 +31,24 @@ class UserSeeder extends Seeder {
       'activated_at' => now(),
     ]);
 
+    User::updateOrCreate(['user_id' => 'SUPADM-00002'], [
+      'username' => '@developer',
+      'password' => Hash::make('developer'),
+      'first_name' => 'System',
+      'middle_name' => null,
+      'last_name' => 'Super Administrator',
+      'extension_name' => null,
+      'birth_date' => null,
+      'gender' => null,
+      'home_address' => null,
+      'present_address' => null,
+      'contact_number' => null,
+      'email' => null,
+      'role' => 'super-admin',
+      'status' => 'active',
+      'activated_at' => now(),
+    ]);
+
     User::updateOrCreate(['user_id' => 'ADM-00001'], [
       'username' => 'admin',
       'password' => Hash::make('password'),

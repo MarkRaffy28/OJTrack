@@ -66,7 +66,7 @@ class AppVersion extends BaseField {
         'label' => 'Download URL',
         'icon' => 'download',
         'type' => 'url',
-        'required' => true,
+        'required' => false,
       ],
       AppVersionField::RELEASE_NOTES => [
         'id' => AppVersionField::RELEASE_NOTES->value,

@@ -6,7 +6,7 @@ import { useAppForm } from "@/form/hook";
 import { CreateReportForm, CreateReportFormSchema } from "@/schemas/report.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useReportTemplates } from "@/store/settings.store";
-import { getApiErrorMessage } from "@/utils/api.util";
+import { getApiErrorMessage } from "@/utils/api";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";

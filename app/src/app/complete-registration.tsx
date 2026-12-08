@@ -34,7 +34,7 @@ import {
 import { UserResponse } from "@/schemas/user.schema";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useTheme } from "@/store/settings.store";
-import { getApiErrorMessage } from "@/utils/api.util";
+import { getApiErrorMessage } from "@/utils/api";
 import { getMaterialColor } from "@/utils/color.util";
 import { registrationValidator } from "@/validators/auth.validator";
 

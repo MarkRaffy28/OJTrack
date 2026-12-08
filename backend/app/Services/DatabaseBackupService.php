@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Constants\BackupConstants;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -9,7 +10,7 @@ use Symfony\Component\Process\Process;
 use Throwable;
 
 class DatabaseBackupService {
-  private const DIRECTORY = 'backups';
+  private const DIRECTORY = BackupConstants::DIRECTORY;
 
   public function create(bool $automatic = false): string {
     $connection = config('database.default');

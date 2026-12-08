@@ -16,7 +16,7 @@ import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { UpdateEmergencyContactRequestSchema } from "@/schemas/user.schema";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
-import { getApiErrorMessage } from "@/utils/api.util";
+import { getApiErrorMessage } from "@/utils/api";
 
 export default function EmergencyContactScreen() {
   const showSnackbar = useShowSnackbar();

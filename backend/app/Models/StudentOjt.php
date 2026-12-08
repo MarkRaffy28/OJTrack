@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Constants\StudentOjtConstants;
 use App\Enums\OjtStatus;
 use BackedEnum;
 use Illuminate\Database\Eloquent\Builder;
@@ -190,7 +191,7 @@ class StudentOjt extends Model {
     return Attribute::make(
       get: function (): float {
         if ($this->relationLoaded('attendances')) {
-          return round((float) $this->attendances->sum('approved_hours'), 2);
+          return round((float) $this->attendances->sum('approved_hours'), StudentOjtConstants::HOURS_PRECISION);
         }
 
         return array_key_exists('rendered_hours', $this->attributes)
@@ -209,7 +210,7 @@ class StudentOjt extends Model {
           return 0.0;
         }
 
-        return min(100.0, round(($this->rendered_hours / $required) * 100, 1));
+        return min(StudentOjtConstants::MAX_PROGRESS_PERCENTAGE, round(($this->rendered_hours / $required) * StudentOjtConstants::MAX_PROGRESS_PERCENTAGE, 1));
       }
     )->shouldCache();
   }

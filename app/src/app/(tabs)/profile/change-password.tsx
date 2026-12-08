@@ -15,7 +15,7 @@ import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { ChangePasswordRequestSchema } from "@/schemas/auth.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useTheme } from "@/store/settings.store";
-import { getApiErrorMessage } from "@/utils/api.util";
+import { getApiErrorMessage } from "@/utils/api";
 import { changePasswordValidator } from "@/validators/auth.validator";
 
 export default function ChangePasswordScreen() {

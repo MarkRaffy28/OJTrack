@@ -28,7 +28,7 @@ import {
 import { useAuthUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useTheme } from "@/store/settings.store";
-import { getApiErrorMessage } from "@/utils/api.util";
+import { getApiErrorMessage } from "@/utils/api";
 import { formatCountdown } from "@/utils/time.util";
 
 const CONTENT_MAX_WIDTH = 480;

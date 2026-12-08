@@ -2,7 +2,11 @@
 
 namespace App\Enums;
 
+use App\Traits\HasOptions;
+
 enum ActivityAction: string {
+  use HasOptions;
+
   // Authentication & Account
   case USER_REGISTERED = 'user_registered';
   case USER_LOGGED_IN = 'user_logged_in';
@@ -65,8 +69,18 @@ enum ActivityAction: string {
   case EVALUATION_UPDATED = 'evaluation_updated';
   case EVALUATION_CRITERIA_UPDATED = 'evaluation_criteria_updated';
 
+  // Bulk Imports
+  case OFFICES_IMPORTED = 'offices_imported';
+  case STUDENTS_IMPORTED = 'students_imported';
+  case SUPERVISORS_IMPORTED = 'supervisors_imported';
+  case ASSIGNMENTS_IMPORTED = 'assignments_imported';
+
   // System Settings
   case SETTING_UPDATED = 'setting_updated';
+
+  public function label(): string {
+    return ucwords(str_replace('_', ' ', $this->value));
+  }
 
   /**
    * Get a user-friendly label for UI logging displays.
@@ -126,18 +140,13 @@ enum ActivityAction: string {
       self::EVALUATION_UPDATED => 'Evaluation Updated',
       self::EVALUATION_CRITERIA_UPDATED => 'Evaluation Criteria Defaults Updated',
 
+      self::OFFICES_IMPORTED => 'Offices Imported',
+      self::STUDENTS_IMPORTED => 'Students Imported',
+      self::SUPERVISORS_IMPORTED => 'Supervisors Imported',
+      self::ASSIGNMENTS_IMPORTED => 'Assignments Imported',
+
       self::SETTING_UPDATED => 'System Setting Updated',
     };
-  }
-
-  public static function options(): array {
-    return array_map(
-      fn(self $activity) => [
-        "value" => $activity->value,
-        "label" => ucwords(str_replace('_', ' ', $activity->value)),
-      ],
-      self::cases()
-    );
   }
 
   public function tracksChanges(): bool {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Constants\ReportConstants;
 use App\Enums\OjtStatus;
 use App\Enums\ReportStatus;
 use App\Enums\ReportType;
@@ -15,7 +16,6 @@ use App\Models\StudentDetail;
 use App\Models\StudentOjt;
 use App\Models\User;
 use App\Services\Documents\ReportDocumentGenerator;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -256,7 +256,7 @@ class ReportController extends Controller {
     }
 
     $reports = $query
-      ->paginate(10)
+      ->paginate(ReportConstants::DEFAULT_PER_PAGE)
       ->withQueryString();
 
     $office = $officeId ? Office::find($officeId) : null;

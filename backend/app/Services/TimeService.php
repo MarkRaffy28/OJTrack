@@ -3,13 +3,14 @@
 namespace App\Services;
 
 use App\Models\Attendance;
+use App\Constants\AttendanceConstants;
 use App\Models\Office;
 use App\Models\Setting;
 use Carbon\Carbon;
 use Illuminate\Validation\ValidationException;
 
 class TimeService {
-  public const TIMEZONE = 'Asia/Manila'; // GMT+8
+  public const TIMEZONE = AttendanceConstants::TIMEZONE; // GMT+8
   /**
    * Calculate duration in hours between two time strings (HH:MM or HH:MM:SS).
    */

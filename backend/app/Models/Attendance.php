@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Constants\AttendanceConstants;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -138,7 +139,7 @@ class Attendance extends Model {
           $total += $this->sessionHours($this->afternoon_in, $this->afternoon_out);
         }
 
-        return round($total, 2);
+        return round($total, AttendanceConstants::HOURS_PRECISION);
       }
     );
   }
@@ -156,7 +157,7 @@ class Attendance extends Model {
           $total += $this->sessionHours($this->afternoon_in, $this->afternoon_out);
         }
 
-        return round($total, 2);
+        return round($total, AttendanceConstants::HOURS_PRECISION);
       }
     );
   }
@@ -255,7 +256,7 @@ class Attendance extends Model {
     $start = Carbon::parse((string) $timeIn);
     $end = Carbon::parse((string) $timeOut);
 
-    return max(0, round($start->diffInMinutes($end, false) / 60, 2));
+    return max(0, round($start->diffInMinutes($end, false) / AttendanceConstants::MINUTES_PER_HOUR, AttendanceConstants::HOURS_PRECISION));
   }
 
   private function isAfterSchedule(mixed $actual, mixed $scheduled): bool {

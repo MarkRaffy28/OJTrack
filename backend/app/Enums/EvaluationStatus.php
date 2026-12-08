@@ -2,18 +2,16 @@
 
 namespace App\Enums;
 
+use App\Traits\HasOptions;
+
 enum EvaluationStatus: string {
+  use HasOptions;
+
   case DRAFT = 'draft';
   case SUBMITTED = 'submitted';
   case FINALIZED = 'finalized';
 
-  public static function options(): array {
-    return array_map(
-      fn(self $status) => [
-        "value" => $status->value,
-        "label" => ucwords($status->value),
-      ],
-      self::cases()
-    );
+  public function label(): string {
+    return ucwords($this->value);
   }
 }

@@ -174,8 +174,8 @@
                                         <div class="col-md-6">
                                             <label class="form-label small">Gender</label>
                                             <select name="gender" class="form-select" required>
-                                                @foreach (['Male', 'Female', 'Other'] as $gender)
-                                                    <option value="{{ $gender }}" @selected(old('gender', $user->gender) === $gender)>{{ $gender }}</option>
+                                                @foreach (\App\Enums\UserGender::cases() as $gender)
+                                                    <option value="{{ $gender->value }}" @selected(old('gender', $user->gender?->value) === $gender->value)>{{ $gender->label() }}</option>
                                                 @endforeach
                                             </select>
                                         </div>

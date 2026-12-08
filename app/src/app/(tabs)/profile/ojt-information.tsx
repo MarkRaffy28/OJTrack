@@ -19,7 +19,7 @@ import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { OJT } from "@/schemas/ojt.schema";
 import { useAuthOjt, useUpdateOjt } from "@/store/auth.store";
 import { useTheme } from "@/store/settings.store";
-import { getApiErrorMessage } from "@/utils/api.util";
+import { getApiErrorMessage } from "@/utils/api";
 
 export default function OJTInformationScreen() {
   const theme = useTheme();
@@ -54,7 +54,7 @@ export default function OJTInformationScreen() {
       await refetch();
     },
   });
-  
+
   const ojt = storedOjt ?? fetchedOjt;
 
   const ojtForm = useAppForm({

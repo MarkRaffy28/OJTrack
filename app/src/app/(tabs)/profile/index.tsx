@@ -36,7 +36,7 @@ import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useTheme } from "@/store/settings.store";
 import { ImagePickerResult } from "@/types/media.types";
-import { getApiErrorMessage } from "@/utils/api.util";
+import { getApiErrorMessage } from "@/utils/api";
 import { getInitials } from "@/utils/string.util";
 
 interface ProfileItemProps extends ComponentProps<typeof List.Item> {
