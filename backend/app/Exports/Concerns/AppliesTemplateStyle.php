@@ -4,6 +4,7 @@ namespace App\Exports\Concerns;
 
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
+use PhpOffice\PhpSpreadsheet\Document\Properties;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Conditional;
@@ -12,6 +13,36 @@ use PhpOffice\PhpSpreadsheet\Style\Protection;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 trait AppliesTemplateStyle {
+  abstract protected function templateId(): string;
+
+  protected function registerTemplateMetadata(Worksheet $sheet): void {
+    $sheet->getParent()
+      ->getProperties()
+      ->setCustomProperty(
+        'ojtrack_template_id',
+        $this->templateId(),
+        Properties::PROPERTY_TYPE_STRING
+      );
+  }
+
+
+  private function firstColumn(): string {
+    return Coordinate::stringFromColumnIndex(1);
+  }
+
+  /**
+   * Resolve a column letter from its position in headings().
+   */
+  protected function col(string $heading): string {
+    $index = array_search($heading, $this->headings(), true);
+
+    if ($index === false) {
+      throw new \InvalidArgumentException("Unknown heading: {$heading}");
+    }
+
+    return Coordinate::stringFromColumnIndex($index + 1);
+  }
+
   /**
    * Apply standardized header, spacer, protection, conditional highlights,
    * and widest-row/dropdown auto-sizing across all templates.
@@ -22,14 +53,20 @@ trait AppliesTemplateStyle {
     array $requiredColumns = [],
     array $spacerColumns = [],
     array $conditionalColumns = [],
-    string $statusColumn = 'D',
-    string $skipStatusValue = 'pre_activated'
+    ?string $statusColumn = null,
+    string $skipStatusValue = 'pre_activated',
+    array $columnWidths = [],
+    array $uniqueKeys = []
   ): void {
+    $this->registerTemplateMetadata($sheet);
+
     $highestColumn = $sheet->getHighestColumn();
     $highestColumnIndex = Coordinate::columnIndexFromString($highestColumn);
+    $firstColumn = $this->firstColumn();
+    $statusColumn ??= Coordinate::stringFromColumnIndex(2);
 
     // Base header styling (Slate dark theme)
-    $sheet->getStyle("A1:{$highestColumn}1")->applyFromArray([
+    $sheet->getStyle("{$firstColumn}1:{$highestColumn}1")->applyFromArray([
       'font' => [
         'name' => 'Calibri',
         'size' => 11,
@@ -66,7 +103,7 @@ trait AppliesTemplateStyle {
     }
 
     // Subtle grid borders on data cells & unlock editable cells
-    $sheet->getStyle("A2:{$highestColumn}{$lastRow}")->applyFromArray([
+    $sheet->getStyle("{$firstColumn}2:{$highestColumn}{$lastRow}")->applyFromArray([
       'font' => [
         'name' => 'Calibri',
         'size' => 10,
@@ -86,33 +123,28 @@ trait AppliesTemplateStyle {
     ]);
 
     // Keep header row locked so column names cannot be altered
-    $sheet->getStyle("A1:{$highestColumn}1")
+    $sheet->getStyle("{$firstColumn}1:{$highestColumn}1")
       ->getProtection()
       ->setLocked(Protection::PROTECTION_PROTECTED);
 
-    // Style and lock narrow spacer columns
+    // Visual divider: thick left border on each declared spacer column (no empty column)
     foreach ($spacerColumns as $column) {
-      $sheet->getColumnDimension($column)->setAutoSize(false);
-      $sheet->getColumnDimension($column)->setWidth(3);
-
       $sheet->getStyle("{$column}1:{$column}{$lastRow}")->applyFromArray([
-        'fill' => [
-          'fillType' => Fill::FILL_SOLID,
-          'startColor' => ['rgb' => 'F1F5F9'],
-        ],
         'borders' => [
-          'top' => ['borderStyle' => Border::BORDER_NONE],
-          'bottom' => ['borderStyle' => Border::BORDER_NONE],
-          'left' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']],
-          'right' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']],
-        ],
-        'protection' => [
-          'locked' => Protection::PROTECTION_PROTECTED,
+          'left' => [
+            'borderStyle' => Border::BORDER_THICK,
+            'color' => ['rgb' => '64748B'],
+          ],
         ],
       ]);
     }
 
-    // Dynamic row-aware conditional highlights
+    // Conditional highlights. Order matters: the first rule wins on conflicts,
+    // so duplicates (strong red) are added before missing-required (light red).
+    foreach ($uniqueKeys as $keyColumns) {
+      $this->addUniqueHighlight($sheet, (array) $keyColumns, $lastRow);
+    }
+
     foreach ($requiredColumns as $column) {
       $this->addRequiredHighlight($sheet, $column, $lastRow, $highestColumn);
     }
@@ -128,35 +160,8 @@ trait AppliesTemplateStyle {
       );
     }
 
-    // Auto-resize based on widest populated row OR widest dropdown option
-    $dropdownMaxWidths = $this->getDropdownMaxWidths($sheet);
-
-    for ($colIndex = 1; $colIndex <= $highestColumnIndex; $colIndex++) {
-      $colLetter = Coordinate::stringFromColumnIndex($colIndex);
-      if (in_array($colLetter, $spacerColumns, true)) {
-        continue;
-      }
-
-      $sheet->getColumnDimension($colLetter)->setAutoSize(true);
-    }
-
-    $sheet->calculateColumnWidths();
-
-    for ($colIndex = 1; $colIndex <= $highestColumnIndex; $colIndex++) {
-      $colLetter = Coordinate::stringFromColumnIndex($colIndex);
-      if (in_array($colLetter, $spacerColumns, true)) {
-        continue;
-      }
-
-      $dimension = $sheet->getColumnDimension($colLetter);
-      $widestCell = $dimension->getWidth();
-      $widestOption = $dropdownMaxWidths[$colLetter] ?? 0;
-
-      $dimension->setAutoSize(false);
-      $dimension->setWidth(max($widestCell, $widestOption) + 4);
-    }
-
-    $sheet->freezePane('A2');
+    $this->applyColumnWidths($sheet, $highestColumnIndex, $columnWidths);
+    $sheet->freezePane("{$firstColumn}2");
 
     // Enable worksheet protection while preserving user editing in unlocked cells
     $protection = $sheet->getProtection();
@@ -167,6 +172,37 @@ trait AppliesTemplateStyle {
     $protection->setDeleteRows(false);
   }
 
+  private function applyColumnWidths(
+    Worksheet $sheet,
+    int $highestColumnIndex,
+    array $columnWidths
+  ): void {
+    $dropdownWidths = $this->getDropdownMaxWidths($sheet);
+    $defaultWidths = property_exists($this, 'defaultWidths') ? $this->defaultWidths : [];
+
+    for ($colIndex = 1; $colIndex <= $highestColumnIndex; $colIndex++) {
+      $colLetter = Coordinate::stringFromColumnIndex($colIndex);
+
+      $header = (string) $sheet->getCell("{$colLetter}1")->getValue();
+
+      $content = max(
+        mb_strlen($header) * 1.15, // bold 11pt header
+        $dropdownWidths[$colLetter] ?? 0,
+        $defaultWidths[$colLetter] ?? 0
+      );
+
+      $width = min(max($content + 4, 12), 60);
+
+      if (isset($columnWidths[$colLetter])) {
+        $width = max($width, $columnWidths[$colLetter]);
+      }
+
+      $dimension = $sheet->getColumnDimension($colLetter);
+      $dimension->setAutoSize(false);
+      $dimension->setWidth(round($width, 1));
+    }
+  }
+
   protected function addRequiredHighlight(
     Worksheet $sheet,
     string $column,
@@ -174,12 +210,13 @@ trait AppliesTemplateStyle {
     ?string $highestColumn = null
   ): void {
     $highestColumn ??= $sheet->getHighestColumn();
+    $firstColumn = $this->firstColumn();
 
     $this->applyRowHighlightFormula(
       $sheet,
       $column,
       $lastRow,
-      "=AND(SUMPRODUCT(--(LEN(TRIM(\$A2:\${$highestColumn}2))>0))>0,LEN(TRIM({$column}2))=0)"
+      "=AND(SUMPRODUCT(--(LEN(TRIM(\${$firstColumn}2:\${$highestColumn}2))>0))>0,LEN(TRIM({$column}2))=0)"
     );
   }
 
@@ -188,24 +225,50 @@ trait AppliesTemplateStyle {
     string $column,
     int $lastRow,
     ?string $highestColumn = null,
-    string $statusColumn = 'B',
+    ?string $statusColumn = null,
     string $skipStatusValue = 'pre_activated'
   ): void {
     $highestColumn ??= $sheet->getHighestColumn();
+    $firstColumn = $this->firstColumn();
+    $statusColumn ??= Coordinate::stringFromColumnIndex(2);
 
     $this->applyRowHighlightFormula(
       $sheet,
       $column,
       $lastRow,
-      "=AND(SUMPRODUCT(--(LEN(TRIM(\$A2:\${$highestColumn}2))>0))>0,\${$statusColumn}2<>\"{$skipStatusValue}\",LEN(TRIM({$column}2))=0)"
+      "=AND(SUMPRODUCT(--(LEN(TRIM(\${$firstColumn}2:\${$highestColumn}2))>0))>0,\${$statusColumn}2<>\"{$skipStatusValue}\",LEN(TRIM({$column}2))=0)"
     );
+  }
+
+  /**
+   * Highlight rows whose key (one or more columns) appears more than once.
+   * Works for pasted values, which data validation does not check.
+   */
+  protected function addUniqueHighlight(
+    Worksheet $sheet,
+    array $keyColumns,
+    int $lastRow
+  ): void {
+    $first = $keyColumns[0];
+
+    $matches = implode('*', array_map(
+      fn(string $c) => "(\${$c}\$2:\${$c}\${$lastRow}=\${$c}2)",
+      $keyColumns
+    ));
+
+    $formula = "=AND(LEN(TRIM(\${$first}2))>0,SUMPRODUCT(--{$matches})>1)";
+
+    foreach ($keyColumns as $column) {
+      $this->applyRowHighlightFormula($sheet, $column, $lastRow, $formula, 'FCA5A5');
+    }
   }
 
   private function applyRowHighlightFormula(
     Worksheet $sheet,
     string $column,
     int $lastRow,
-    string $formula
+    string $formula,
+    string $rgb = 'FEE2E2'
   ): void {
     $range = "{$column}2:{$column}{$lastRow}";
 
@@ -215,7 +278,7 @@ trait AppliesTemplateStyle {
 
     $conditional->getStyle()->getFill()
       ->setFillType(Fill::FILL_SOLID)
-      ->getStartColor()->setRGB('FEE2E2');
+      ->getStartColor()->setRGB($rgb);
 
     $existingStyles = $sheet->getConditionalStyles($range);
     $existingStyles[] = $conditional;

@@ -50,8 +50,8 @@ class ImportController extends Controller {
 
     $this->logActivity($config['action'], properties: [
       'mode' => $validated['mode'],
-      'created' => $importer->createdCount(),
-      'updated' => $importer->updatedCount(),
+      'created' => $importer->createdCount,
+      'updated' => $importer->updatedCount,
     ]);
 
     return redirect()

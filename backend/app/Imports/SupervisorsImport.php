@@ -11,28 +11,32 @@ use App\Models\SupervisorDetail;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Unique;
 use Maatwebsite\Excel\Concerns\SkipsEmptyRows;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithCalculatedFormulas;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
 class SupervisorsImport implements
-  ToCollection,
-  WithHeadingRow,
-  WithMultipleSheets,
   SkipsEmptyRows,
-  WithCalculatedFormulas {
+  ToCollection,
+  WithCalculatedFormulas,
+  WithEvents,
+  WithHeadingRow,
+  WithMultipleSheets {
   use HandlesSheetImport;
 
-  /** @var array<string, int> Map of lowercase office name => office ID */
   private array $officeIdMap = [];
 
   public function __construct(
     public string $mode = 'create', // 'create' | 'update' | 'upsert'
     public bool $dryRun = false,
   ) {
+  }
+
+  protected function expectedTemplateId(): string {
+    return 'ojtrack.supervisors.v1';
   }
 
   public function sheets(): array {
@@ -56,38 +60,13 @@ class SupervisorsImport implements
       persist: fn(Collection $validPayloads) => $this->persistSupervisors($validPayloads),
       uniqueFields: ['user_id', 'username', 'email'],
       dryRun: $this->dryRun,
+
       shouldSkip: fn(array $data) => match ($this->mode) {
         'create' => $existingCodes->has($data['user_id']),
         'update' => !$existingCodes->has($data['user_id']),
         default => false,
       },
     );
-  }
-
-  protected function summarizeDryRun(Collection $validPayloads): array {
-    $allCodes = $validPayloads->pluck('user_id')->filter()->all();
-
-    $existingCodes = User::whereIn('user_id', $allCodes)
-      ->pluck('user_id')
-      ->flip();
-
-    $create = 0;
-    $update = 0;
-    $skip = 0;
-
-    foreach ($validPayloads as $supervisor) {
-      $exists = $existingCodes->has($supervisor['user_id']);
-
-      if ($this->mode === 'create') {
-        $exists ? $skip++ : $create++;
-      } elseif ($this->mode === 'update') {
-        $exists ? $update++ : $skip++;
-      } else {
-        $exists ? $update++ : $create++;
-      }
-    }
-
-    return compact('create', 'update', 'skip');
   }
 
   private function buildRules(array $data): array {
@@ -125,13 +104,7 @@ class SupervisorsImport implements
 
     // In 'create' mode, skip existing records instead of failing unique validation
     if ($this->mode === 'create') {
-      foreach (['user_id', 'username', 'email'] as $field) {
-        $rules[$field] = array_values(array_filter(
-          (array) ($rules[$field] ?? []),
-          fn($rule) => !($rule instanceof Unique)
-          && (!is_string($rule) || !str_starts_with($rule, 'unique:'))
-        ));
-      }
+      $rules = $this->withoutUniqueRule($rules, 'user_id');
     }
 
     return [
@@ -174,9 +147,9 @@ class SupervisorsImport implements
 
       $rawPassword = $supervisor['password'];
 
-      $hashedPassword = ($supervisor['status'] === AccountStatus::PRE_ACTIVATED->value && empty($rawPassword))
-        ? $defaultPreActivatedHash
-        : (!empty($rawPassword) ? Hash::make($rawPassword) : null);
+      $hashedPassword = filled($rawPassword)
+        ? Hash::make($rawPassword)
+        : ($existingUser?->password ?? $defaultPreActivatedHash);
 
       $userAttributes = [
         'username' => $supervisor['username'],
@@ -193,9 +166,7 @@ class SupervisorsImport implements
         'status' => $supervisor['status'],
       ];
 
-      if ($hashedPassword !== null) {
-        $userAttributes['password'] = $hashedPassword;
-      }
+      $userAttributes['password'] = $hashedPassword;
 
       if ($existingUser) {
         $existingUser->update($userAttributes);
@@ -209,6 +180,7 @@ class SupervisorsImport implements
         );
 
         $totalProcessed++;
+        $this->updatedCount++;
       } else {
         $usersToInsert[] = [
           'profile_picture' => null,
@@ -217,7 +189,6 @@ class SupervisorsImport implements
           'created_at' => $now,
           'updated_at' => $now,
           ...$userAttributes,
-          'password' => $hashedPassword,
         ];
 
         $detailsBySupervisorCode[$supervisorCode] = [
@@ -248,7 +219,8 @@ class SupervisorsImport implements
         SupervisorDetail::insert($supervisorDetailsBatch);
       }
 
-      $totalProcessed += count($usersToInsert);
+      $totalProcessed += \count($usersToInsert);
+      $this->createdCount += \count($usersToInsert);
     }
 
     return $totalProcessed;

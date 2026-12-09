@@ -322,7 +322,7 @@ export default function ProfileScreen() {
 
               <Divider style={styles.rowDivider} />
 
-              {Platform.OS === "web" && (
+              {Platform.OS === "web" && downloadUrl && (
                 <ProfileItem
                   title="Download App (Android)"
                   leftIcon="download"

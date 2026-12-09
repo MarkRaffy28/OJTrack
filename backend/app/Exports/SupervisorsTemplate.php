@@ -12,6 +12,7 @@ use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Events\AfterSheet;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 
 class SupervisorsTemplate implements
   FromArray,
@@ -20,6 +21,10 @@ class SupervisorsTemplate implements
   WithTitle {
   use AppliesTemplateStyle;
   use HasTemplateValidations;
+
+  protected function templateId(): string {
+    return 'ojtrack.supervisors.v1';
+  }
 
   public function title(): string {
     return 'Supervisors';
@@ -31,20 +36,18 @@ class SupervisorsTemplate implements
       'status',          // B
       'username',        // C
       'password',        // D
-      '',                // E (spacer after credentials/status)
-      'first_name',      // F
-      'middle_name',     // G
-      'last_name',       // H
-      'extension_name',  // I
-      'birth_date',      // J
-      'gender',          // K
-      'home_address',    // L
-      'present_address', // M
-      'contact_number',  // N
-      'email',           // O
-      '',                // P (spacer after email)
-      'office',          // Q
-      'position',        // R
+      'first_name',      // E (spacer: thick left border)
+      'middle_name',     // F
+      'last_name',       // G
+      'extension_name',  // H
+      'birth_date',      // I
+      'gender',          // J
+      'home_address',    // K
+      'present_address', // L
+      'contact_number',  // M
+      'email',           // N
+      'office',          // O (spacer: thick left border)
+      'position',        // P
     ];
   }
 
@@ -58,71 +61,109 @@ class SupervisorsTemplate implements
         $sheet = $event->sheet->getDelegate();
         $spreadsheet = $sheet->getParent();
 
+        $userId = $this->col('user_id');
+        $status = $this->col('status');
+        $username = $this->col('username');
+        $password = $this->col('password');
+        $firstName = $this->col('first_name');
+        $middleName = $this->col('middle_name');
+        $lastName = $this->col('last_name');
+        $extension = $this->col('extension_name');
+
+        $birthDate = $this->col('birth_date');
+        $gender = $this->col('gender');
+        $homeAddress = $this->col('home_address');
+        $presentAddress = $this->col('present_address');
+        $contactNumber = $this->col('contact_number');
+        $email = $this->col('email');
+
+        $office = $this->col('office');
+        $position = $this->col('position');
+
         // Create hidden Options sheet & map ranges
         $ranges = $this->createOptionsSheet($spreadsheet, [
           'status' => [
-            'column' => 'A',
+            'column' => Coordinate::stringFromColumnIndex(1),
             'values' => array_map(fn(AccountStatus $s) => $s->value, AccountStatus::cases()),
           ],
           'gender' => [
-            'column' => 'B',
+            'column' => Coordinate::stringFromColumnIndex(2),
             'values' => array_map(fn(UserGender $g) => $g->value, UserGender::cases()),
           ],
           'office' => [
-            'column' => 'C',
+            'column' => Coordinate::stringFromColumnIndex(3),
             'values' => Office::orderBy('name')->pluck('name')->all(),
           ],
         ]);
 
-        // Default status when Column A (user_id) is filled
+        // Default status when the user_id column is filled
         $this->addDefaultWhenTriggerFilled(
           $sheet,
-          'B',
+          $status,
           AccountStatus::PRE_ACTIVATED->value
         );
 
         // Dropdowns pointing to hidden Options ranges
-        $this->addDropdown($sheet, 'B', $ranges['status']);
-        $this->addDropdown($sheet, 'K', $ranges['gender'], true);
-        $this->addDropdown($sheet, 'Q', $ranges['office']);
+        $this->addDropdown($sheet, $status, $ranges['status']);
+        $this->addDropdown($sheet, $gender, $ranges['gender'], allowBlank: true);
+        $this->addDropdown($sheet, $office, $ranges['office']);
 
-        // Always required text fields (including office & position in pre_activated)
-        $this->addRequiredText($sheet, 'A', 50);
-        $this->addRequiredText($sheet, 'F', 100);
-        $this->addRequiredText($sheet, 'H', 50);
-        $this->addRequiredText($sheet, 'R', 255);
+        // Always required text fields (user_id must also be unique in the sheet)
+        $this->addUniqueRequiredText($sheet, $userId, 50);
+        $this->addRequiredText($sheet, $firstName, 100);
+        $this->addRequiredText($sheet, $lastName, 50);
+        $this->addRequiredText($sheet, $position, 255);
 
         // Optional text fields with maximum lengths
-        $this->addOptionalText($sheet, 'G', 50);
-        $this->addOptionalText($sheet, 'I', 10);
+        $this->addOptionalText($sheet, $middleName, 50);
+        $this->addOptionalText($sheet, $extension, 10);
 
         // Status-dependent text fields
-        $this->addConditionalText($sheet, 'C', 100); // username
-        $this->addConditionalText($sheet, 'L', 255); // home_address
-        $this->addConditionalText($sheet, 'M', 255); // present_address
-        $this->addConditionalText($sheet, 'N', 15);  // contact_number
-  
+        $this->addConditionalText($sheet, $username, 100, $status);
+        $this->addConditionalText($sheet, $homeAddress, 255, $status);
+        $this->addConditionalText($sheet, $presentAddress, 255, $status);
+        $this->addConditionalText($sheet, $contactNumber, 15, $status);
+
         // Birth date & email
-        $this->addConditionalDate($sheet, 'J');
-        $this->addConditionalEmail($sheet, 'O', 100);
+        $this->addConditionalDate($sheet, $birthDate, $status);
+        $this->addConditionalEmail($sheet, $email, 100, $status);
 
-        // Number & date formats
-        $this->formatTextColumns($sheet, ['A', 'C', 'D', 'N', 'O', 'Q', 'R']);
-        $this->formatDateColumns($sheet, ['J']);
+        // Number & date formats (text columns stop Excel from converting values like "001" or "1-2")
+        $this->formatTextColumns($sheet, [
+          $userId, $username, $password, $firstName, $middleName, $lastName, $extension,
+          $homeAddress, $presentAddress, $contactNumber, $email, $office, $position,
+        ]);
+        $this->formatDateColumns($sheet, [$birthDate]);
 
-        // Apply shared template styling, conditional highlights, and auto-sizing LAST
+        // Apply shared template styling, conditional highlights, and column widths LAST
         $this->applyTemplateStyle(
           sheet: $sheet,
           lastRow: $this->rowLimit,
-          requiredColumns: ['A', 'B', 'F', 'H', 'Q', 'R'],
-          spacerColumns: ['E', 'P'],
-          conditionalColumns: ['C', 'J', 'L', 'M', 'N', 'O'],
-          statusColumn: 'B',
-          skipStatusValue: AccountStatus::PRE_ACTIVATED->value
-        );
+          requiredColumns: [$userId, $status, $firstName, $lastName, $office, $position],
+          spacerColumns: ['E', 'O'], // thick left border: before personal info, before office info
+  
+          conditionalColumns: [
+            $username, $birthDate, $gender, $homeAddress, $presentAddress, $contactNumber, $email,
+          ],
 
-        // Clamp formula-populated status column width
-        $sheet->getColumnDimension('B')->setWidth(20);
+          statusColumn: $status,
+          skipStatusValue: AccountStatus::PRE_ACTIVATED->value,
+          columnWidths: [
+            $userId => 16,
+            $status => 20,
+            $username => 22,
+            $firstName => 22,
+            $middleName => 22,
+            $lastName => 22,
+            $homeAddress => 45,
+            $presentAddress => 45,
+            $contactNumber => 18,
+            $email => 35,
+            $office => 30, // dropdown width also applies
+            $position => 30,
+          ],
+          uniqueKeys: [[$userId]],
+        );
       },
     ];
   }

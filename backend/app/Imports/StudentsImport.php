@@ -2,7 +2,6 @@
 
 namespace App\Imports;
 
-use App\Enums\AccountStatus;
 use App\Enums\UserRole;
 use App\Http\Requests\Web\UserRequest;
 use App\Imports\Concerns\HandlesSheetImport;
@@ -11,23 +10,30 @@ use App\Models\StudentDetail;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Unique;
 use Maatwebsite\Excel\Concerns\SkipsEmptyRows;
 use Maatwebsite\Excel\Concerns\ToCollection;
+use Maatwebsite\Excel\Concerns\WithCalculatedFormulas;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
 class StudentsImport implements
+  SkipsEmptyRows,
   ToCollection,
+  WithCalculatedFormulas,
+  WithEvents,
   WithHeadingRow,
-  WithMultipleSheets,
-  SkipsEmptyRows {
+  WithMultipleSheets {
   use HandlesSheetImport;
 
   public function __construct(
     public string $mode = 'create', // 'create' | 'update' | 'upsert'
     public bool $dryRun = false,
   ) {
+  }
+
+  protected function expectedTemplateId(): string {
+    return 'ojtrack.students.v1';
   }
 
   public function sheets(): array {
@@ -46,6 +52,7 @@ class StudentsImport implements
       persist: fn(Collection $validPayloads) => $this->persistStudents($validPayloads),
       uniqueFields: ['user_id', 'username', 'email'],
       dryRun: $this->dryRun,
+
       shouldSkip: fn(array $data) => match ($this->mode) {
         'create' => $existingCodes->has($data['user_id']),
         'update' => !$existingCodes->has($data['user_id']),
@@ -76,13 +83,7 @@ class StudentsImport implements
 
     // In 'create' mode, skip existing records instead of failing unique validation
     if ($this->mode === 'create') {
-      foreach (['user_id', 'username', 'email'] as $field) {
-        $rules[$field] = array_values(array_filter(
-          (array) ($rules[$field] ?? []),
-          fn($rule) => !($rule instanceof Unique)
-          && (!is_string($rule) || !str_starts_with($rule, 'unique:'))
-        ));
-      }
+      $rules = $this->withoutUniqueRule($rules, 'user_id');
     }
 
     // In 'update' mode, require the student record to already exist
@@ -137,9 +138,9 @@ class StudentsImport implements
 
         $rawPassword = $student['password'];
 
-        $hashedPassword = ($student['status'] === AccountStatus::PRE_ACTIVATED->value && empty($rawPassword))
-          ? $defaultPreActivatedHash
-          : (!empty($rawPassword) ? Hash::make($rawPassword) : null);
+        $hashedPassword = filled($rawPassword)
+          ? Hash::make($rawPassword)
+          : ($existingUser?->password ?? $defaultPreActivatedHash);
 
         $userAttributes = [
           'username' => $student['username'],
@@ -156,9 +157,7 @@ class StudentsImport implements
           'status' => $student['status'],
         ];
 
-        if ($hashedPassword !== null) {
-          $userAttributes['password'] = $hashedPassword;
-        }
+        $userAttributes['password'] = $hashedPassword;
 
         if ($existingUser) {
           // Update existing user
@@ -170,7 +169,7 @@ class StudentsImport implements
               'year' => $student['year'],
               'program' => $student['program'],
               'major' => $student['major'],
-              'section' => $section,
+              'section' => $student['section'],
             ]
           );
 
@@ -189,6 +188,7 @@ class StudentsImport implements
           }
 
           $totalProcessed++;
+          $this->updatedCount++;
         } else {
           // Queue new user for batch insert
           $usersToInsert[] = [
@@ -198,14 +198,13 @@ class StudentsImport implements
             'created_at' => $now,
             'updated_at' => $now,
             ...$userAttributes,
-            'password' => $hashedPassword,
           ];
 
           $detailsByStudentCode[$studentCode] = [
             'year' => $student['year'],
             'program' => $student['program'],
             'major' => $student['major'],
-            'section' => $section,
+            'section' => $student['section'],
             'created_at' => $now,
             'updated_at' => $now,
           ];
@@ -251,7 +250,8 @@ class StudentsImport implements
           EmergencyContact::insert($emergencyContactsBatch);
         }
 
-        $totalProcessed += count($usersToInsert);
+        $totalProcessed += \count($usersToInsert);
+        $this->createdCount += \count($usersToInsert);
       }
     }
 

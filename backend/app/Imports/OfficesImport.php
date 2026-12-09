@@ -6,25 +6,30 @@ use App\Http\Requests\Web\OfficeRequest;
 use App\Imports\Concerns\HandlesSheetImport;
 use App\Models\Office;
 use Illuminate\Support\Collection;
-use Illuminate\Validation\Rules\Unique;
 use Maatwebsite\Excel\Concerns\SkipsEmptyRows;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithCalculatedFormulas;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
 class OfficesImport implements
-  ToCollection,
-  WithHeadingRow,
-  WithMultipleSheets,
   SkipsEmptyRows,
-  WithCalculatedFormulas {
+  ToCollection,
+  WithCalculatedFormulas,
+  WithEvents,
+  WithHeadingRow,
+  WithMultipleSheets {
   use HandlesSheetImport;
 
   public function __construct(
     public string $mode = 'create',
     public bool $dryRun = false,
   ) {
+  }
+
+  protected function expectedTemplateId(): string {
+    return 'ojtrack.offices.v1';
   }
 
   public function sheets(): array {
@@ -40,32 +45,6 @@ class OfficesImport implements
       uniqueFields: ['name'],
       dryRun: $this->dryRun,
     );
-  }
-
-  protected function summarizeDryRun(Collection $validPayloads): array {
-    $names = $validPayloads->pluck('name')->filter()->all();
-
-    $existingNames = Office::whereIn('name', $names)
-      ->pluck('name')
-      ->flip();
-
-    $create = 0;
-    $update = 0;
-    $skip = 0;
-
-    foreach ($validPayloads as $office) {
-      $exists = $existingNames->has($office['name']);
-
-      if ($this->mode === 'create') {
-        $exists ? $skip++ : $create++;
-      } elseif ($this->mode === 'update') {
-        $exists ? $update++ : $skip++;
-      } else {
-        $exists ? $update++ : $create++;
-      }
-    }
-
-    return compact('create', 'update', 'skip');
   }
 
   private function buildRules(array $data): array {
@@ -88,11 +67,7 @@ class OfficesImport implements
     $rules = $formRequest->rules();
 
     if ($this->mode === 'create') {
-      $rules['name'] = array_values(array_filter(
-        (array) ($rules['name'] ?? []),
-        fn($rule) => !($rule instanceof Unique)
-        && (!is_string($rule) || !str_starts_with($rule, 'unique:'))
-      ));
+      $rules = $this->withoutUniqueRule($rules, 'name');
     }
 
     // In 'update' mode, require the office record to already exist
@@ -154,6 +129,7 @@ class OfficesImport implements
       if ($existing) {
         $existing->update($attributes);
         $totalProcessed++;
+        $this->updatedCount++;
       } else {
         $officesToInsert[] = [
           ...$attributes,
@@ -165,7 +141,8 @@ class OfficesImport implements
 
     if (!empty($officesToInsert)) {
       Office::insert($officesToInsert);
-      $totalProcessed += count($officesToInsert);
+      $totalProcessed += \count($officesToInsert);
+      $this->createdCount += \count($officesToInsert);
     }
 
     return $totalProcessed;

@@ -7,23 +7,40 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\ValidationException;
+use Maatwebsite\Excel\Events\BeforeImport;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 trait HandlesSheetImport {
   public array $errors = [];
   public int $importedCount = 0;
+  public int $createdCount = 0;
+  public int $updatedCount = 0;
+  abstract protected function expectedTemplateId(): string;
+
+  protected function validateTemplateMetadata(BeforeImport $event): void {
+    $actualId = $event->reader
+      ->getDelegate()
+      ->getProperties()
+      ->getCustomPropertyValue('ojtrack_template_id');
+
+    if ($actualId !== $this->expectedTemplateId()) {
+      throw ValidationException::withMessages([
+        'file' => 'Invalid file. Please upload the official template downloaded from this page.',
+      ]);
+    }
+  }
+
+  public function registerEvents(): array {
+    return [
+      BeforeImport::class => fn(BeforeImport $event) => $this->validateTemplateMetadata($event),
+    ];
+  }
 
   /**
    * Validates all rows, aborts atomically on any failure, skips DB on dryRun,
    * and executes $persist inside a DB transaction.
-   *
-   * @param Collection $rows
-   * @param callable $mapRow fn(Collection $row): array
-   * @param callable|string $rules FormRequest class-string or fn(array $data): array
-   * @param callable $persist fn(Collection $validPayloads): int  Returns imported count
-   * @param array $uniqueFields Columns checked for duplicates within the spreadsheet
-   * @param bool $dryRun
    */
   protected function processSheetRows(
     Collection $rows,
@@ -33,9 +50,13 @@ trait HandlesSheetImport {
     array $uniqueFields = [],
     bool $dryRun = false,
     ?callable $shouldSkip = null,
+    ?string $identifierField = null,
   ): void {
     $validPayloads = [];
-    $seen = array_fill_keys($uniqueFields, []);
+    $seen = [];
+
+    $firstUnique = $uniqueFields[0] ?? null;
+    $identifierField ??= \is_array($firstUnique) ? ($firstUnique[0] ?? 'id') : ($firstUnique ?? 'id');
 
     foreach ($rows as $index => $row) {
       if ($this->isRowBlank($row)) {
@@ -60,21 +81,33 @@ trait HandlesSheetImport {
 
       $validator->after(function ($validator) use ($data, $uniqueFields, &$seen) {
         foreach ($uniqueFields as $field) {
-          $value = $data[$field] ?? null;
+          $fields = (array) $field;
+          $values = array_map(fn(string $f) => $data[$f] ?? null, $fields);
 
-          if (!empty($value)) {
-            if (isset($seen[$field][$value])) {
-              $validator->errors()->add($field, "Duplicate {$field} '{$value}' in spreadsheet.");
-            }
-            $seen[$field][$value] = true;
+          // Skip when any part of the key is missing; required rules report that.
+          if (\in_array(null, $values, true) || \in_array('', $values, true)) {
+            continue;
           }
+
+          $label = implode(' + ', $fields);
+          $hash = implode("\0", array_map('strval', $values));
+
+          if (isset($seen[$label][$hash])) {
+            $message = \count($fields) === 1
+              ? "Duplicate {$label} '{$values[0]}' in spreadsheet."
+              : "Duplicate {$label} combination in spreadsheet.";
+
+            $validator->errors()->add($fields[0], $message);
+          }
+
+          $seen[$label][$hash] = true;
         }
       });
 
       if ($validator->fails()) {
         $this->errors[] = [
           'row' => $excelRow,
-          'identifier' => $data[$uniqueFields[0] ?? 'id'] ?? 'N/A',
+          'identifier' => $data[$identifierField] ?? 'N/A',
           'messages' => $validator->errors()->all(),
         ];
         continue;
@@ -98,13 +131,28 @@ trait HandlesSheetImport {
     }
 
     if ($dryRun) {
-      $this->importedCount = count($validPayloads);
+      $this->importedCount = \count($validPayloads);
       return;
     }
 
     DB::transaction(function () use ($validPayloads, $persist) {
       $this->importedCount = $persist(collect($validPayloads));
     });
+  }
+
+  /**
+   * Remove the unique rule for one field (used in 'create' mode, where existing
+   * records are skipped instead of failing). Only touches rule objects and
+   * "unique:" strings inside array rule sets.
+   */
+  protected function withoutUniqueRule(array $rules, string $field): array {
+    $rules[$field] = array_values(array_filter(
+      (array) ($rules[$field] ?? []),
+      fn($rule) => !($rule instanceof Unique)
+      && (!\is_string($rule) || !str_starts_with($rule, 'unique:'))
+    ));
+
+    return $rules;
   }
 
   protected function cleanCell(Collection $row, string $key): ?string {

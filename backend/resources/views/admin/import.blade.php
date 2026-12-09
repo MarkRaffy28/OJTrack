@@ -72,7 +72,7 @@
             </h2>
 
             <p class="text-sm text-text-muted">
-              .xlsx, .xls or .csv, up to 10 MB.
+              .xlsx up to 10 MB.
             </p>
           </div>
         </div>
@@ -85,7 +85,7 @@
           <input
             type="file"
             name="file"
-            accept=".xlsx,.xls,.csv"
+            accept=".xlsx"
             required
             class="block text-sm text-text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-primary-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-700 hover:file:bg-primary-100"
           >

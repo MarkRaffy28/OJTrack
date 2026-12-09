@@ -3,18 +3,19 @@
 namespace App\Exports;
 
 use App\Enums\OjtStatus;
+use App\Enums\SettingKey;
 use App\Exports\Concerns\AppliesTemplateStyle;
 use App\Exports\Concerns\HasTemplateValidations;
 use App\Models\Office;
 use App\Models\Ojt;
 use App\Models\Setting;
 use App\Models\User;
-use App\Enums\SettingKey;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Events\AfterSheet;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 
 class AssignmentsTemplate implements
@@ -25,6 +26,10 @@ class AssignmentsTemplate implements
   use AppliesTemplateStyle;
   use HasTemplateValidations;
 
+  protected function templateId(): string {
+    return 'ojtrack.assignments.v1';
+  }
+
   public function title(): string {
     return 'Assignments';
   }
@@ -34,10 +39,9 @@ class AssignmentsTemplate implements
       'student',        // A
       'office',         // B
       'instructor',     // C
-      '',               // D (spacer after instructor)
-      'ojt_period',     // E
-      'required_hours', // F
-      'status',         // G
+      'ojt_period',     // D (spacer: thick left border)
+      'required_hours', // E
+      'status',         // F
     ];
   }
 
@@ -50,77 +54,122 @@ class AssignmentsTemplate implements
       AfterSheet::class => function (AfterSheet $event) {
         $sheet = $event->sheet->getDelegate();
         $spreadsheet = $sheet->getParent();
+
+        $student = $this->col('student');
+        $office = $this->col('office');
+        $instructor = $this->col('instructor');
+        $period = $this->col('ojt_period');
+        $hours = $this->col('required_hours');
+        $status = $this->col('status');
+
         $latestOjt = Ojt::query()->orderByDesc('start_date')->orderByDesc('id')->first();
 
         $latestPeriod = $latestOjt
           ? "{$latestOjt->academic_year} / {$latestOjt->term->value}"
           : '';
 
-        $requiredHours = Setting::query()->where('setting_key', SettingKey::REQUIRED_HOURS->value)->value('setting_value');
+        $requiredHours = Setting::query()
+          ->where('setting_key', SettingKey::REQUIRED_HOURS->value)
+          ->value('setting_value');
 
+        // Create hidden Options sheet & map ranges
         $ranges = $this->createOptionsSheet($spreadsheet, [
           'student' => [
-            'column' => 'A',
-            'values' => User::query()->where('role', 'student')
+            'column' => Coordinate::stringFromColumnIndex(1),
+            'values' => User::query()
+              ->where('role', 'student')
               ->orderBy('last_name')
               ->get()
-              ->map(fn($user) => "{$user->user_id} - {$user->full_name}")->all()
+              ->map(fn($user) => "{$user->user_id} - {$user->full_name}")
+              ->all(),
           ],
+
           'office' => [
-            'column' => 'B',
-            'values' => Office::orderBy('name')
-              ->pluck('name')
-              ->all()
+            'column' => Coordinate::stringFromColumnIndex(2),
+            'values' => Office::orderBy('name')->pluck('name')->all(),
           ],
+
           'instructor' => [
-            'column' => 'C',
+            'column' => Coordinate::stringFromColumnIndex(3),
             'values' => User::query()
               ->where('role', 'instructor')
               ->orderBy('last_name')
               ->get()
-              ->map(fn($user) => "{$user->user_id} - {$user->full_name}")->all()
+              ->map(fn($user) => "{$user->user_id} - {$user->full_name}")
+              ->all(),
           ],
+
           'ojt_period' => [
-            'column' => 'D',
+            'column' => Coordinate::stringFromColumnIndex(4),
             'values' => Ojt::query()
               ->orderByDesc('start_date')
               ->orderByDesc('id')
               ->get()
-              ->map(fn($ojt) => "{$ojt->academic_year} / {$ojt->term->value}")->all()
+              ->map(fn($ojt) => "{$ojt->academic_year} / {$ojt->term->value}")
+              ->all(),
           ],
+
           'status' => [
-            'column' => 'E',
-            'values' => array_map(fn(OjtStatus $status) => $status->value, OjtStatus::cases())
+            'column' => Coordinate::stringFromColumnIndex(5),
+            'values' => array_map(fn(OjtStatus $status) => $status->value, OjtStatus::cases()),
           ],
         ]);
 
-        $this->addDefaultWhenTriggerFilled($sheet, 'E', $latestPeriod);
-        $this->addDefaultWhenTriggerFilled($sheet, 'F', is_numeric($requiredHours) ? (float) $requiredHours : '');
-        $this->addDefaultWhenTriggerFilled($sheet, 'G', OjtStatus::ONGOING->value);
+        // Default values when the student column is filled
+        $this->addDefaultWhenTriggerFilled($sheet, $period, $latestPeriod);
+        $this->addDefaultWhenTriggerFilled($sheet, $hours, is_numeric($requiredHours) ? (float) $requiredHours : '');
+        $this->addDefaultWhenTriggerFilled($sheet, $status, OjtStatus::ONGOING->value);
 
-        $this->addRequiredText($sheet, 'A', 255);
-        $this->addRequiredText($sheet, 'B', 150);
-        $this->addRequiredText($sheet, 'C', 255);
-        $this->addRequiredText($sheet, 'E', 100);
-        $this->addCustomValidation($sheet, 'F', '=AND(ISNUMBER(F2),F2>0,F2<=999.99)', 'Enter required hours greater than zero.');
+        // Required text fields
+        $this->addRequiredText($sheet, $student, 255);
+        $this->addRequiredText($sheet, $office, 150);
+        $this->addRequiredText($sheet, $instructor, 255);
+        $this->addRequiredText($sheet, $period, 100);
+
+        $this->addCustomValidation(
+          $sheet,
+          $hours,
+          "=AND(ISNUMBER({$hours}2),{$hours}2>0,{$hours}2<=999.99)",
+          'Enter required hours greater than zero.'
+        );
 
         // Apply dropdowns after text validations so they remain available in Excel.
-        foreach (['A' => 'student', 'B' => 'office', 'C' => 'instructor', 'E' => 'ojt_period'] as $column => $key) {
+        // A column holds one validation, so the student + period uniqueness is
+        // enforced by highlight (uniqueKeys) instead of validation.
+        foreach ([
+          $student => 'student',
+          $office => 'office',
+          $instructor => 'instructor',
+          $period => 'ojt_period',
+        ] as $column => $key) {
           $this->addDropdown($sheet, $column, $ranges[$key]);
         }
 
-        $this->addDropdown($sheet, 'G', $ranges['status']);
-        $this->formatTextColumns($sheet, ['A', 'B', 'C', 'E', 'G']);
+        $this->addDropdown($sheet, $status, $ranges['status']);
 
-        $sheet->getStyle("F2:F{$this->rowLimit}")
+        // Number formats
+        $this->formatTextColumns($sheet, [$student, $office, $instructor, $period, $status]);
+
+        $sheet->getStyle("{$hours}2:{$hours}{$this->rowLimit}")
           ->getAlignment()
           ->setHorizontal(Alignment::HORIZONTAL_LEFT);
 
+        // Apply shared template styling, conditional highlights, and column widths LAST.
+        // Student and instructor widths come from the longest "user_id - full name" option.
         $this->applyTemplateStyle(
           sheet: $sheet,
           lastRow: $this->rowLimit,
-          requiredColumns: ['A', 'B', 'C', 'E', 'F', 'G'],
-          spacerColumns: ['D'],
+          requiredColumns: [$student, $office, $instructor, $period, $hours, $status],
+          spacerColumns: ['D'], // thick left border, between instructor and period
+          columnWidths: [
+            $student => 32,
+            $office => 30,
+            $instructor => 32,
+            $period => 22,
+            $hours => 18,
+            $status => 16,
+          ],
+          uniqueKeys: [[$student, $period]],
         );
       },
     ];

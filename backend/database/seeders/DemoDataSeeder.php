@@ -69,7 +69,7 @@ class DemoDataSeeder extends Seeder
                 'activated_at' => now(),
             ]);
             $user->studentDetail()->updateOrCreate([], [
-                'year' => $faker->randomElement([3, 4]),
+                'year' => $faker->randomElement([4]),
                 'program' => $faker->randomElement(AcademicProgram::cases())->value,
                 'major' => $faker->randomElement(AcademicMajor::cases())->value,
                 'section' => $faker->randomElement(['A', 'B', 'C']),

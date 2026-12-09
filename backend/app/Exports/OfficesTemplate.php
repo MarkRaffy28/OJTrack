@@ -9,6 +9,7 @@ use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Events\AfterSheet;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 
 class OfficesTemplate implements
   FromArray,
@@ -17,6 +18,10 @@ class OfficesTemplate implements
   WithTitle {
   use AppliesTemplateStyle;
   use HasTemplateValidations;
+
+  protected function templateId(): string {
+    return 'ojtrack.offices.v1';
+  }
 
   public function title(): string {
     return 'Offices';
@@ -28,17 +33,16 @@ class OfficesTemplate implements
       'address',                   // B
       'contact_email',             // C
       'contact_phone',             // D
-      '',                          // E (spacer after office profile)
-      'morning_in',                // F
-      'morning_out',               // G
-      'afternoon_in',              // H
-      'afternoon_out',             // I
-      'overtime_cutoff',           // J
-      '',                          // K (spacer after schedule times)
-      'allow_saturday_attendance', // L
-      'allow_sunday_attendance',   // M
+      'morning_in',                // E (spacer: thick left border)
+      'morning_out',               // F
+      'afternoon_in',              // G
+      'afternoon_out',             // H
+      'overtime_cutoff',           // I
+      'allow_saturday_attendance', // J (spacer: thick left border)
+      'allow_sunday_attendance',   // K
     ];
   }
+
 
   public function array(): array {
     return [];
@@ -50,57 +54,70 @@ class OfficesTemplate implements
         $sheet = $event->sheet->getDelegate();
         $spreadsheet = $sheet->getParent();
 
+        $name = $this->col('name');
+        $address = $this->col('address');
+        $email = $this->col('contact_email');
+        $phone = $this->col('contact_phone');
+        $morningIn = $this->col('morning_in');
+        $morningOut = $this->col('morning_out');
+        $afternoonIn = $this->col('afternoon_in');
+        $afternoonOut = $this->col('afternoon_out');
+        $overtimeCutoff = $this->col('overtime_cutoff');
+        $saturday = $this->col('allow_saturday_attendance');
+        $sunday = $this->col('allow_sunday_attendance');
+
+        $timeColumns = [$morningIn, $morningOut, $afternoonIn, $afternoonOut, $overtimeCutoff];
+
         // Create hidden Options sheet for boolean dropdowns
         $ranges = $this->createOptionsSheet($spreadsheet, [
           'boolean' => [
-            'column' => 'A',
+            'column' => Coordinate::stringFromColumnIndex(1),
             'values' => ['true', 'false'],
           ],
         ]);
 
-        // Default values when Column A (name) is filled
-        $this->addDefaultWhenTriggerFilled($sheet, 'F', '07:30:00');
-        $this->addDefaultWhenTriggerFilled($sheet, 'G', '12:00:00');
-        $this->addDefaultWhenTriggerFilled($sheet, 'H', '13:00:00');
-        $this->addDefaultWhenTriggerFilled($sheet, 'I', '17:00:00');
-        $this->addDefaultWhenTriggerFilled($sheet, 'J', '17:30:00');
-        $this->addDefaultWhenTriggerFilled($sheet, 'L', 'false');
-        $this->addDefaultWhenTriggerFilled($sheet, 'M', 'false');
+        // Default values when the name column is filled
+        $this->addDefaultWhenTriggerFilled($sheet, $morningIn, '07:30:00');
+        $this->addDefaultWhenTriggerFilled($sheet, $morningOut, '12:00:00');
+        $this->addDefaultWhenTriggerFilled($sheet, $afternoonIn, '13:00:00');
+        $this->addDefaultWhenTriggerFilled($sheet, $afternoonOut, '17:00:00');
+        $this->addDefaultWhenTriggerFilled($sheet, $overtimeCutoff, '17:30:00');
+        $this->addDefaultWhenTriggerFilled($sheet, $saturday, 'false');
+        $this->addDefaultWhenTriggerFilled($sheet, $sunday, 'false');
 
         // Dropdowns
-        $this->addDropdown($sheet, 'L', $ranges['boolean']);
-        $this->addDropdown($sheet, 'M', $ranges['boolean']);
+        $this->addDropdown($sheet, $saturday, $ranges['boolean']);
+        $this->addDropdown($sheet, $sunday, $ranges['boolean']);
 
-        // Required & optional text fields
-        $this->addRequiredText($sheet, 'A', 150);
-        $this->addOptionalText($sheet, 'B', 255);
-        $this->addOptionalEmail($sheet, 'C', 150);
-        $this->addOptionalText($sheet, 'D', 20);
+        // Required & optional text fields (name must also be unique in the sheet)
+        $this->addUniqueRequiredText($sheet, $name, 150);
+        $this->addOptionalText($sheet, $address, 255);
+        $this->addOptionalEmail($sheet, $email, 150);
+        $this->addOptionalText($sheet, $phone, 20);
 
         // Time validations (HH:MM:SS or Excel time serial)
-        foreach (['F', 'G', 'H', 'I', 'J'] as $column) {
+        foreach ($timeColumns as $column) {
           $this->addRequiredTime($sheet, $column);
         }
 
-        // Format text & time columns (keep L & M as text so Excel doesn't coerce to uppercase TRUE/FALSE)
-        $this->formatTextColumns($sheet, ['A', 'B', 'C', 'D', 'L', 'M']);
-        $this->formatTimeColumns($sheet, ['F', 'G', 'H', 'I', 'J']);
+        // Format text & time columns (keep boolean columns as text so Excel doesn't coerce to uppercase TRUE/FALSE)
+        $this->formatTextColumns($sheet, [$name, $address, $email, $phone, $saturday, $sunday]);
+        $this->formatTimeColumns($sheet, $timeColumns);
 
-        // Apply shared template styling, conditional highlights, and auto-sizing
+        // Apply shared template styling, conditional highlights, and column widths LAST
         $this->applyTemplateStyle(
           sheet: $sheet,
           lastRow: $this->rowLimit,
-          requiredColumns: ['A', 'F', 'G', 'H', 'I', 'J', 'L', 'M'],
-          spacerColumns: ['E', 'K']
+          requiredColumns: [$name, ...$timeColumns, $saturday, $sunday],
+          spacerColumns: ['E', 'J'], // thick left border: before schedule times, before weekend flags
+          columnWidths: [
+            $name => 32,
+            $address => 45,
+            $email => 32,
+            $phone => 18,
+          ],
+          uniqueKeys: [[$name]],
         );
-
-        // Clamp formula-populated columns so formula strings don't inflate widths
-        foreach (['F', 'G', 'H', 'I', 'J'] as $column) {
-          $sheet->getColumnDimension($column)->setWidth(18);
-        }
-
-        $sheet->getColumnDimension('L')->setWidth(28);
-        $sheet->getColumnDimension('M')->setWidth(28);
       },
     ];
   }

@@ -2,6 +2,7 @@
 
 namespace App\Exports\Concerns;
 
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
@@ -9,14 +10,8 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 trait HasTemplateValidations {
   protected int $rowLimit = 1000;
 
-  /**
-   * Creates the hidden 'Options' sheet, populates each column, restores the
-   * active sheet to index 0, and returns a map of key => "=Options!$A$1:$A$N".
-   *
-   * @param Spreadsheet $spreadsheet
-   * @param array<string, array{column: string, values: array}> $definitions
-   * @return array<string, string>
-   */
+  protected array $defaultWidths = [];
+
   protected function createOptionsSheet(Spreadsheet $spreadsheet, array $definitions): array {
     $optionsSheet = $spreadsheet->createSheet();
     $optionsSheet->setTitle('Options');
@@ -37,19 +32,22 @@ trait HasTemplateValidations {
     return $ranges;
   }
 
-  /**
-   * Populate a default formula across rows 2..rowLimit that activates
-   * whenever the trigger column (default: Column A) is non-empty.
-   */
   protected function addDefaultWhenTriggerFilled(
     Worksheet $sheet,
     string $targetColumn,
     string|int|float $defaultValue,
-    string $triggerColumn = 'A'
+    ?string $triggerColumn = null
   ): void {
-    $formattedDefault = is_string($defaultValue)
+    $triggerColumn ??= Coordinate::stringFromColumnIndex(1);
+
+    $formattedDefault = \is_string($defaultValue)
       ? '"' . str_replace('"', '""', $defaultValue) . '"'
       : $defaultValue;
+
+    $this->defaultWidths[$targetColumn] = max(
+      $this->defaultWidths[$targetColumn] ?? 0,
+      mb_strlen((string) $defaultValue)
+    );
 
     for ($row = 2; $row <= $this->rowLimit; $row++) {
       $sheet->setCellValue(
@@ -113,6 +111,21 @@ trait HasTemplateValidations {
     );
   }
 
+  protected function addUniqueRequiredText(
+    Worksheet $sheet,
+    string $column,
+    int $maxLength
+  ): void {
+    $range = "\${$column}\$2:\${$column}\${$this->rowLimit}";
+
+    $this->addCustomValidation(
+      $sheet,
+      $column,
+      "=AND(LEN(TRIM({$column}2))>0,LEN({$column}2)<={$maxLength},SUMPRODUCT(--({$range}={$column}2))=1)",
+      "This field is required, must be unique in this sheet, and cannot exceed {$maxLength} characters."
+    );
+  }
+
   protected function addOptionalText(
     Worksheet $sheet,
     string $column,
@@ -130,8 +143,10 @@ trait HasTemplateValidations {
     Worksheet $sheet,
     string $column,
     int $maxLength,
-    string $statusColumn = 'D'
+    ?string $statusColumn = null
   ): void {
+    $statusColumn ??= Coordinate::stringFromColumnIndex(2);
+
     $this->addCustomValidation(
       $sheet,
       $column,
@@ -143,8 +158,10 @@ trait HasTemplateValidations {
   protected function addConditionalDate(
     Worksheet $sheet,
     string $column,
-    string $statusColumn = 'D'
+    ?string $statusColumn = null
   ): void {
+    $statusColumn ??= Coordinate::stringFromColumnIndex(2);
+
     $this->addCustomValidation(
       $sheet,
       $column,
@@ -157,8 +174,10 @@ trait HasTemplateValidations {
     Worksheet $sheet,
     string $column,
     int $maxLength,
-    string $statusColumn = 'D'
+    ?string $statusColumn = null
   ): void {
+    $statusColumn ??= Coordinate::stringFromColumnIndex(2);
+
     $this->addCustomValidation(
       $sheet,
       $column,

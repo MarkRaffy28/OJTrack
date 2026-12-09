@@ -15,15 +15,17 @@ use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Concerns\SkipsEmptyRows;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithCalculatedFormulas;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
 class AssignmentsImport implements
-  ToCollection,
-  WithHeadingRow,
-  WithMultipleSheets,
   SkipsEmptyRows,
-  WithCalculatedFormulas {
+  ToCollection,
+  WithCalculatedFormulas,
+  WithEvents,
+  WithHeadingRow,
+  WithMultipleSheets {
   use HandlesSheetImport;
 
   private array $students = [];
@@ -39,6 +41,10 @@ class AssignmentsImport implements
   ) {
   }
 
+  protected function expectedTemplateId(): string {
+    return 'ojtrack.assignments.v1';
+  }
+
   public function sheets(): array {
     return ['Assignments' => $this];
   }
@@ -51,9 +57,14 @@ class AssignmentsImport implements
       mapRow: fn(Collection $row) => $this->normalizeRow($row),
       rules: fn(array $data) => $this->buildRules($data),
       persist: fn(Collection $validPayloads) => $this->persistAssignments($validPayloads),
-      uniqueFields: ['student_id', 'ojt_id'],
+      uniqueFields: [['student_id', 'ojt_id']],
+      identifierField: 'student',
       dryRun: $this->dryRun,
-      shouldSkip: fn(array $data) => $this->mode === 'create' && StudentOjt::withTrashed()->where('student_id', $data['student_id'] ?? 0)->where('ojt_id', $data['ojt_id'] ?? 0)->exists(),
+
+      shouldSkip: fn(array $data) => $this->mode === 'create' && StudentOjt::withTrashed()
+        ->where('student_id', $data['student_id'] ?? 0)
+        ->where('ojt_id', $data['ojt_id'] ?? 0)
+        ->exists(),
     );
   }
 
@@ -179,6 +190,8 @@ class AssignmentsImport implements
         continue;
       }
 
+      $isNew = !$assignment->exists;
+
       $assignment->fill([
         'office_id' => $data['office_id'],
         'instructor_id' => $data['instructor_id'],
@@ -188,6 +201,12 @@ class AssignmentsImport implements
 
       if ($assignment->trashed()) {
         $assignment->restore();
+      }
+
+      if ($isNew) {
+        $this->createdCount++;
+      } else {
+        $this->updatedCount++;
       }
 
       $count++;
