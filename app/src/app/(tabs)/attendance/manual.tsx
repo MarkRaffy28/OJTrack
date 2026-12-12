@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api";
 import { AttendanceFields } from "@/components/fields/AttendanceFields";
 import { AppView } from "@/components/ui/AppView";
+import { OfflineAttendanceIndicator } from "@/components/ui/OfflineAttendanceIndicator";
 import { RefreshButton } from "@/components/ui/RefreshButton";
 import { SafeView } from "@/components/ui/SafeView";
 import { ICON_SIZES } from "@/constants/icons.constants";
@@ -210,9 +211,20 @@ export default function ManualAttendanceScreen() {
     <SafeView>
       <Appbar.Header elevated statusBarHeight={0}>
         <Appbar.BackAction onPress={() => goBack("/(tabs)/attendance")} />
-        <Appbar.Content title="Manual Attendance" />
 
-        <RefreshButton refreshing={refreshing} onPress={refresh} />
+        <Appbar.Content
+          title={
+            <View style={styles.titleContainer}>
+              <Text variant="titleLarge" numberOfLines={1} style={styles.title}>
+                Manual Attendance
+              </Text>
+
+              <OfflineAttendanceIndicator />
+            </View>
+          }
+        />
+
+        <RefreshButton refreshing={refreshing} onPress={refresh} leftInset />
 
         <Tooltip title="QR Attendance">
           <Appbar.Action
@@ -227,7 +239,7 @@ export default function ManualAttendanceScreen() {
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       >
-        <AppView>
+        <AppView bottomInset>
           {/* Office, date, and progress */}
           <Surface style={[styles.card, styles.summary]} elevation={2}>
             <View style={styles.flex}>
@@ -389,6 +401,13 @@ export default function ManualAttendanceScreen() {
 }
 
 const styles = StyleSheet.create({
+  titleContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  title: {
+    flexShrink: 1,
+  },
   flex: {
     flex: 1,
   },

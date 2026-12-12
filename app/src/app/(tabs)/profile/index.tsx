@@ -62,7 +62,14 @@ function ProfileItem({
 }
 
 export default function ProfileScreen() {
-  const { latestVersion, latestBuild, buildNumber, latestDownloadUrl, availableDownloadUrl } = useAppStore();
+  const {
+    latestVersion,
+    latestBuild,
+    buildNumber,
+    latestDownloadUrl,
+    availableDownloadUrl,
+  } = useAppStore();
+
   const { openUpdateDialog } = useAppUpdate();
   const { pickFromLibrary } = useImagePicker();
   const { refreshing, refreshUser } = useRefreshUser();
@@ -171,7 +178,7 @@ export default function ProfileScreen() {
 
         {/* Full-width white body */}
         <View style={[styles.bodyContent, { backgroundColor: theme.colors.background }]}>
-          <AppView style={styles.innerContainer}>
+          <AppView bottomInset style={styles.innerContainer}>
             {/* Avatar */}
             <View style={styles.avatarWrapper}>
               <Avatar
@@ -430,7 +437,6 @@ const styles = StyleSheet.create({
     width: "100%",
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
-    paddingBottom: 32,
     marginTop: -30,
   },
   innerContainer: {

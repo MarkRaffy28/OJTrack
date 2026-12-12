@@ -13,27 +13,34 @@ const withoutProfilePicture = (session: AuthSession): AuthSession => ({
   },
 });
 
-const storeProfilePicture = async (profilePicture: string | null) => {
-  if (profilePicture) {
-    await AsyncStorage.setItem(PROFILE_PICTURE_KEY, profilePicture);
-  } else {
-    await AsyncStorage.removeItem(PROFILE_PICTURE_KEY);
-  }
-};
+const storeProfilePicture = (profilePicture: string | null) =>
+  profilePicture
+    ? AsyncStorage.setItem(PROFILE_PICTURE_KEY, profilePicture)
+    : AsyncStorage.removeItem(PROFILE_PICTURE_KEY);
 
 export const AuthStorage = {
-  get: async () => {
+  get: async (): Promise<AuthSession | null> => {
     const value = await SecureStore.getItemAsync(KEY);
     if (!value) return null;
 
     const session = JSON.parse(value) as AuthSession;
     const storedProfilePicture = await AsyncStorage.getItem(PROFILE_PICTURE_KEY);
-    const profilePicture = session.user.profilePicture ?? storedProfilePicture;
 
-    // Migrate sessions written before profile pictures were stored separately.
-    if (session.user.profilePicture) {
-      await storeProfilePicture(session.user.profilePicture);
-      await SecureStore.setItemAsync(KEY, JSON.stringify(withoutProfilePicture(session)));
+    const legacyProfilePicture = session.user.profilePicture;
+    const profilePicture = legacyProfilePicture ?? storedProfilePicture;
+
+    // Migrate legacy profile picture without blocking authentication.
+    if (legacyProfilePicture) {
+      try {
+        await storeProfilePicture(legacyProfilePicture);
+
+        await SecureStore.setItemAsync(
+          KEY,
+          JSON.stringify(withoutProfilePicture(session)),
+        );
+      } catch (error) {
+        console.warn("Failed to migrate profile picture:", error);
+      }
     }
 
     return {
@@ -45,12 +52,13 @@ export const AuthStorage = {
     };
   },
 
-  set: async (session: AuthSession) => {
+  set: async (session: AuthSession): Promise<void> => {
     await storeProfilePicture(session.user.profilePicture);
+
     await SecureStore.setItemAsync(KEY, JSON.stringify(withoutProfilePicture(session)));
   },
 
-  clear: async () => {
+  clear: async (): Promise<void> => {
     await SecureStore.deleteItemAsync(KEY);
     await AsyncStorage.removeItem(PROFILE_PICTURE_KEY);
   },

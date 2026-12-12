@@ -9,8 +9,7 @@ export const AuthStorage = {
     return value ? (JSON.parse(value) as AuthSession) : null;
   },
 
-  set: async (session: AuthSession) =>
-    await AsyncStorage.setItem(KEY, JSON.stringify(session)),
+  set: async (session: AuthSession) => AsyncStorage.setItem(KEY, JSON.stringify(session)),
 
-  clear: async () => await AsyncStorage.removeItem(KEY),
+  clear: async () => AsyncStorage.removeItem(KEY),
 };

@@ -34,6 +34,8 @@ const DEFAULT_STATE: AuthState = {
   session: null,
 };
 
+let hydrationPromise: Promise<void> | null = null;
+
 export const useAuthStore = create<AuthStore>()((set, get) => ({
   ...DEFAULT_STATE,
 
@@ -112,59 +114,67 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
     });
   },
 
-  hydrate: async () => {
-    try {
-      const session = await AuthStorage.get();
+  hydrate: () => {
+    if (hydrationPromise) return hydrationPromise;
 
-      if (!session) {
-        set({
-          session: null,
-          isHydrated: true,
-        });
+    hydrationPromise = (async () => {
+      try {
+        const session = await AuthStorage.get();
 
-        return;
-      }
+        if (!session) {
+          set({
+            session: null,
+            isHydrated: true,
+          });
 
-      set({ session });
-
-      const response = await me();
-
-      const updatedSession = {
-        ...session,
-        user: response.user,
-      };
-
-      await AuthStorage.set(updatedSession);
-
-      set({
-        session: updatedSession,
-        isHydrated: true,
-      });
-
-      if (response.user.role === "student") {
-        try {
-          const ojt = await getOJT();
-          await get().updateOjt(ojt);
-        } catch {
-          // A student may not have an assigned OJT yet.
+          return;
         }
-      }
-    } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 401) {
-        await AuthStorage.clear();
+
+        set({ session });
+
+        const response = await me();
+
+        const updatedSession = {
+          ...session,
+          user: response.user,
+        };
+
+        await AuthStorage.set(updatedSession);
 
         set({
-          session: null,
+          session: updatedSession,
           isHydrated: true,
         });
 
-        return;
-      }
+        if (response.user.role === "student") {
+          try {
+            const ojt = await getOJT();
+            await get().updateOjt(ojt);
+          } catch {
+            // A student may not have an assigned OJT yet.
+          }
+        }
+      } catch (error) {
+        if (axios.isAxiosError(error) && error.response?.status === 401) {
+          await AuthStorage.clear();
 
-      set({
-        isHydrated: true,
-      });
-    }
+          set({
+            session: null,
+            isHydrated: true,
+          });
+
+          return;
+        }
+
+        set({
+          isHydrated: true,
+        });
+      }
+    })().finally(() => {
+      hydrationPromise = null;
+    });
+
+    return hydrationPromise;
   },
 
   reset: async () => {

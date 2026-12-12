@@ -129,6 +129,15 @@ export default function OJTInformationScreen() {
     });
   }, [ojt, ojtForm, officeForm, supervisorForm]);
 
+  const appbar = () => (
+    <Appbar.Header elevated statusBarHeight={0}>
+      <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
+      <Appbar.Content title="OJT Information" />
+
+      <RefreshButton refreshing={refreshing} onPress={refresh} rightInset />
+    </Appbar.Header>
+  );
+
   const sectionIcon = (icon: string) => () => (
     <Avatar.Icon
       icon={icon}
@@ -141,12 +150,7 @@ export default function OJTInformationScreen() {
   if (isError && !ojt) {
     return (
       <SafeView>
-        <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
-          <Appbar.Content title="OJT Information" />
-
-          <RefreshButton refreshing={refreshing} onPress={refresh} />
-        </Appbar.Header>
+        {appbar()}
 
         <ScrollView
           contentContainerStyle={styles.scrollContent}
@@ -166,10 +170,7 @@ export default function OJTInformationScreen() {
 
   return (
     <SafeView>
-      <Appbar.Header elevated statusBarHeight={0}>
-        <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
-        <Appbar.Content title="OJT Information" />
-      </Appbar.Header>
+      {appbar()}
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}

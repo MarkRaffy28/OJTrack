@@ -1,6 +1,7 @@
 import * as SQLite from "expo-sqlite";
 
 import { DATABASE_NAME } from "@/constants/database.constants";
+import { useAppStore } from "@/store/app.store";
 import { useSnackbarStore } from "@/store/snackbar.store";
 import { runMigrations } from "./migrations";
 
@@ -19,6 +20,8 @@ export const getDatabase = async () => {
         `);
 
         await runMigrations(database);
+
+        useAppStore.getState().setOfflineAttendanceAvailable(true);
 
         console.log("SQLite database initialized successfully");
 

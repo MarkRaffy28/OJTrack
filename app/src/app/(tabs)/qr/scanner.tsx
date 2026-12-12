@@ -24,6 +24,7 @@ import { api } from "@/api";
 import { Dialog } from "@/components/ui/Dialog";
 import { AppView } from "@/components/ui/AppView";
 import { LiveClock } from "@/components/ui/LiveClock";
+import { OfflineAttendanceIndicator } from "@/components/ui/OfflineAttendanceIndicator";
 import { SafeView } from "@/components/ui/SafeView";
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useAuthOjt } from "@/store/auth.store";
@@ -311,7 +312,14 @@ export default function QRScannerScreen() {
     <SafeView>
       <Appbar.Header elevated statusBarHeight={0}>
         <Appbar.Action icon="qrcode-scan" />
-        <Appbar.Content title="QR Attendance" />
+
+        <View style={styles.titleContainer}>
+          <Text variant="titleLarge" numberOfLines={1} style={styles.title}>
+            QR Attendance
+          </Text>
+
+          <OfflineAttendanceIndicator />
+        </View>
 
         <Tooltip title="Manual Attendance">
           <Appbar.Action
@@ -341,7 +349,7 @@ export default function QRScannerScreen() {
           <View style={[styles.corner, styles.cornerBottomRight, cornerColor]} />
         </Animated.View>
 
-        <AppView pointerEvents="box-none">
+        <AppView bottomInset pointerEvents="box-none">
           <View style={styles.content} pointerEvents="box-none">
             {/* Office, time, and quiet progress */}
             <Surface style={styles.header} elevation={2}>
@@ -424,6 +432,13 @@ export default function QRScannerScreen() {
 }
 
 const styles = StyleSheet.create({
+  titleContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  title: {
+    flexShrink: 1,
+  },
   flex: {
     flex: 1,
   },
@@ -453,7 +468,6 @@ const styles = StyleSheet.create({
   },
   screen: {
     flex: 1,
-    paddingBottom: 30,
   },
   content: {
     flex: 1,

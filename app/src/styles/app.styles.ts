@@ -1,6 +1,7 @@
 import { useMemo } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, ViewStyle } from "react-native";
 
+import { QR_TAB_BOTTOM_INSET } from "@/constants/layout.constants";
 import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { useTheme } from "@/store/settings.store";
 
@@ -18,7 +19,6 @@ export const useAppStyles = () => {
         appView: {
           flex: 1,
           padding: 12,
-          paddingBottom: 0,
           width: "100%",
           maxWidth: CONTENT_MAX_WIDTH,
           alignSelf: "center",
@@ -37,10 +37,15 @@ export const useAppStyles = () => {
     [theme],
   );
 
-  const { listSubheaderContainer, ...rest } = styles;
+  const { appView, listSubheaderContainer, ...rest } = styles;
 
   return {
     ...rest,
+
+    appView: (bottomInset = false): ViewStyle => ({
+      ...appView,
+      paddingBottom: bottomInset ? QR_TAB_BOTTOM_INSET : 0,
+    }),
 
     list: {
       subheader: {

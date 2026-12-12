@@ -14,10 +14,10 @@ export const SettingsStorage = {
     (await AsyncStorage.getItem(KEYS.HAS_SEEN_ONBOARDING)) === "true",
 
   setThemeMode: async (mode: ThemeMode) =>
-    await AsyncStorage.setItem(KEYS.THEME_MODE, mode),
+    AsyncStorage.setItem(KEYS.THEME_MODE, mode),
 
-  setHasSeenOnboarding: async (value: boolean) =>
-    await AsyncStorage.setItem(KEYS.HAS_SEEN_ONBOARDING, value ? "true" : "false"),
+  setHasSeenOnboarding: async (seen: boolean) =>
+    AsyncStorage.setItem(KEYS.HAS_SEEN_ONBOARDING, String(seen)),
 
-  clear: async () => await AsyncStorage.multiRemove([KEYS.THEME_MODE, KEYS.HAS_SEEN_ONBOARDING]),
+  clear: async () => AsyncStorage.multiRemove([KEYS.THEME_MODE, KEYS.HAS_SEEN_ONBOARDING]),
 };

@@ -1,0 +1,1 @@
+export const QR_TAB_BOTTOM_INSET = 30

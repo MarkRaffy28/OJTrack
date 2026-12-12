@@ -19,6 +19,7 @@ type AppState = {
   version: string;
   buildNumber: number | null;
   apiUrl: string;
+  offlineAttendanceAvailable: boolean;
 
   // Server time synchronization
   serverTime: number | null;
@@ -40,6 +41,7 @@ type AppState = {
 
 type AppActions = {
   setApiUrl: (apiUrl: string) => Promise<void>;
+  setOfflineAttendanceAvailable: (available: boolean) => void;
   setServerTime: (serverTime: string) => void;
   setUpdateInfo: (info: AppUpdateInfo) => void;
   setOptionalUpdate: (optionalUpdate: boolean) => void;
@@ -60,6 +62,7 @@ const INITIAL_STATE: AppState = {
   buildNumber: Constants.expoConfig?.android?.versionCode ?? null,
 
   apiUrl: DEFAULT_API_URL,
+  offlineAttendanceAvailable: false,
 
   serverTime: null,
   serverTimeSyncedAt: null,
@@ -86,6 +89,9 @@ export const useAppStore = create<AppStore>((set) => ({
     await AppStorage.setApiUrl(normalizedApiUrl);
     set({ apiUrl: normalizedApiUrl });
   },
+
+  setOfflineAttendanceAvailable: (offlineAttendanceAvailable) =>
+    set({ offlineAttendanceAvailable }),
 
   setServerTime: (serverTime) =>
     set({
@@ -150,6 +156,9 @@ export const useAppVersion = () => useAppStore((s) => s.version);
 export const useAppBuildNumber = () => useAppStore((s) => s.buildNumber);
 export const useApiUrl = () => useAppStore((s) => s.apiUrl);
 
+export const useOfflineAttendanceAvailable = () =>
+  useAppStore((s) => s.offlineAttendanceAvailable);
+
 // Server time
 export const useServerTime = () => useAppStore((s) => s.serverTime);
 
@@ -165,6 +174,10 @@ export const useReleaseNotes = () => useAppStore((s) => s.releaseNotes);
 
 // Actions
 export const useSetApiUrl = () => useAppStore((s) => s.setApiUrl);
+
+export const useSetOfflineAttendanceAvailable = () =>
+  useAppStore((s) => s.setOfflineAttendanceAvailable);
+
 export const useServerTimeSyncedAt = () => useAppStore((s) => s.serverTimeSyncedAt);
 export const useSetUpdateInfo = () => useAppStore((s) => s.setUpdateInfo);
 export const useClearUpdateInfo = () => useAppStore((s) => s.clearUpdateInfo);

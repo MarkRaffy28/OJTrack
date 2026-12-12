@@ -4,14 +4,15 @@ import { View, ViewProps } from "react-native";
 import { useAppStyles } from "@/styles/app.styles";
 
 type Props = ViewProps & {
+  bottomInset?: boolean;
   children: ReactNode;
 };
 
-export function AppView({ children, style, ...props }: Props) {
+export function AppView({ bottomInset = false, children, style, ...props }: Props) {
   const styles = useAppStyles();
 
   return (
-    <View {...props} style={[styles.appView, style]}>
+    <View {...props} style={[styles.appView(bottomInset), style]}>
       {children}
     </View>
   );

@@ -1,17 +1,29 @@
-import { Platform, Pressable, StyleSheet } from "react-native";
+import { Platform, Pressable } from "react-native";
 import { ActivityIndicator, Icon, Tooltip } from "react-native-paper";
 
 import { ICON_SIZES } from "@/constants/icons.constants";
+import { useRefreshButtonStyles } from "./styles";
 
 type Props = {
   refreshing: boolean;
   onPress: () => void;
   color?: string;
   containerColor?: string;
+  leftInset?: boolean;
+  rightInset?: boolean;
 };
 
-export function RefreshButton({ refreshing, onPress, color, containerColor }: Props) {
+export function RefreshButton({
+  refreshing,
+  onPress,
+  color,
+  containerColor,
+  leftInset = false,
+  rightInset = false,
+}: Props) {
   if (Platform.OS !== "web") return null;
+
+  const styles = useRefreshButtonStyles();
 
   return (
     <Tooltip title="Refresh" enterTouchDelay={0}>
@@ -19,7 +31,7 @@ export function RefreshButton({ refreshing, onPress, color, containerColor }: Pr
         onPress={onPress}
         disabled={refreshing}
         style={[
-          styles.button,
+          styles.button(leftInset, rightInset),
           containerColor && styles.filled,
           containerColor && { backgroundColor: containerColor },
         ]}
@@ -33,18 +45,3 @@ export function RefreshButton({ refreshing, onPress, color, containerColor }: Pr
     </Tooltip>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    paddingHorizontal: 16,
-  },
-
-  filled: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    paddingHorizontal: 0,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});

@@ -1,7 +1,7 @@
 import "react-native-gesture-handler";
 import "@/utils/array";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Stack, ThemeProvider, usePathname } from "expo-router";
@@ -45,14 +45,15 @@ const PUBLIC_ROUTES = [
   "/complete-registration",
 ];
 
-export default function RootLayout() {
-  useTrackNavigation();
+// React may replay effects in development. Keep app startup single-flight so
+// replaying the root effect cannot duplicate network requests.
+let appInitializationPromise: Promise<void> | null = null;
 
+export default function RootLayout() {
   const theme = useTheme();
   const styles = useRootLayoutStyles();
 
   const isAuthHydrated = useIsHydrated();
-  const pathname = usePathname();
   const session = useAuthSession();
 
   const snackbarVisible = useSnackbarVisible();
@@ -61,8 +62,6 @@ export default function RootLayout() {
   const snackbarDuration = useSnackbarDuration();
 
   const hideSnackbar = useHideSnackbar();
-  const setRedirectPath = useSetRedirectPath();
-
   const {
     optionalUpdate,
     requiredUpdate,
@@ -74,9 +73,17 @@ export default function RootLayout() {
     dismissOptionalUpdate,
   } = useAppUpdate();
 
+
+  const initializedRef = useRef(false);
+  const loadedTemplatesForUserRef = useRef<number | null>(null);
+
   const [isDatabaseReady, setIsDatabaseReady] = useState(false);
 
   useEffect(() => {
+    if (initializedRef.current) return;
+
+    initializedRef.current = true;
+
     const initialize = async () => {
       try {
         await getDatabase();
@@ -92,25 +99,25 @@ export default function RootLayout() {
       await checkForUpdate();
     };
 
-    initialize();
+    appInitializationPromise ??= initialize().finally(() => {
+      appInitializationPromise = null;
+    });
   }, []);
 
   useEffect(() => {
-    if (!isAuthHydrated || session) return;
-
-    if (!PUBLIC_ROUTES.includes(pathname)) {
-      setRedirectPath(pathname);
-    }
-  }, [isAuthHydrated, session, pathname, setRedirectPath]);
-
-  useEffect(() => {
     if (!isAuthHydrated || !session) return;
+
+    const userId = session.user.id;
+
+    if (loadedTemplatesForUserRef.current === userId) return;
+
+    loadedTemplatesForUserRef.current = userId;
 
     api
       .getReportTemplates()
       .then((templates) => useSettingsStore.getState().setReportTemplates(templates))
       .catch(() => undefined);
-  }, [isAuthHydrated, session]);
+  }, [isAuthHydrated, session?.user.id]);
 
   const studentId = session?.user?.role === "student" ? session.user.id : null;
 
@@ -123,6 +130,7 @@ export default function RootLayout() {
           <BottomSheetModalProvider>
             <ThemeProvider value={styles.navTheme}>
               <QueryClientProvider client={queryClient}>
+                <NavigationEffects />
                 <StatusBar style={styles.statusBar.container} />
 
                 {!isAuthHydrated ? (
@@ -182,4 +190,23 @@ export default function RootLayout() {
       </GestureHandlerRootView>
     </SafeAreaProvider>
   );
+}
+
+function NavigationEffects() {
+  useTrackNavigation();
+
+  const pathname = usePathname();
+  const isAuthHydrated = useIsHydrated();
+  const session = useAuthSession();
+  const setRedirectPath = useSetRedirectPath();
+
+  useEffect(() => {
+    if (!isAuthHydrated || session) return;
+
+    if (!PUBLIC_ROUTES.includes(pathname)) {
+      setRedirectPath(pathname);
+    }
+  }, [isAuthHydrated, session, pathname, setRedirectPath]);
+
+  return null;
 }

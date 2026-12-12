@@ -1,6 +1,7 @@
 import { ComponentProps } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { Tabs } from "expo-router";
+import { PlatformPressable } from "expo-router/react-navigation";
 import { Icon } from "react-native-paper";
 import { IconSource } from "react-native-paper/lib/typescript/components/Icon";
 
@@ -49,7 +50,7 @@ export default function TabLayout() {
         animation: "shift",
 
         tabBarButton: ({ ref, ...props }) => (
-          <Pressable {...props} android_ripple={undefined} />
+          <PlatformPressable {...props} android_ripple={{ color: undefined }} />
         ),
       }}
     >
