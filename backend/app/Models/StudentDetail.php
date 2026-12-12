@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @property int $id
  * @property int $user_id
- * @property int $year
+ * @property AcademicYear $year
  * @property string $program
  * @property string $major
  * @property string $section

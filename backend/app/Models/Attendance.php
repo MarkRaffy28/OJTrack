@@ -28,26 +28,28 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read float $approved_hours
  * @property-read array $attendance_statuses
  * @property-read bool $is_fully_approved
- * @property-read float $total_hours
  * @property-read \App\Models\StudentOjt|null $ojt
  * @property-read \App\Models\User|null $student
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance query()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance whereAfternoonIn($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance whereAfternoonInVerified($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance whereAfternoonOut($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance whereAfternoonOutVerified($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance whereDate($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance whereMorningIn($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance whereMorningInVerified($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance whereMorningOut($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance whereMorningOutVerified($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance whereOjtId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance whereStudentId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Attendance whereUpdatedAt($value)
+ * @property-read float $total_hours
+ * @method static Builder<static>|Attendance filter(array $filters)
+ * @method static Builder<static>|Attendance newModelQuery()
+ * @method static Builder<static>|Attendance newQuery()
+ * @method static Builder<static>|Attendance query()
+ * @method static Builder<static>|Attendance sort(?string $sort = 'date', ?string $direction = 'desc')
+ * @method static Builder<static>|Attendance whereAfternoonIn($value)
+ * @method static Builder<static>|Attendance whereAfternoonInVerified($value)
+ * @method static Builder<static>|Attendance whereAfternoonOut($value)
+ * @method static Builder<static>|Attendance whereAfternoonOutVerified($value)
+ * @method static Builder<static>|Attendance whereCreatedAt($value)
+ * @method static Builder<static>|Attendance whereDate($value)
+ * @method static Builder<static>|Attendance whereId($value)
+ * @method static Builder<static>|Attendance whereMorningIn($value)
+ * @method static Builder<static>|Attendance whereMorningInVerified($value)
+ * @method static Builder<static>|Attendance whereMorningOut($value)
+ * @method static Builder<static>|Attendance whereMorningOutVerified($value)
+ * @method static Builder<static>|Attendance whereOjtId($value)
+ * @method static Builder<static>|Attendance whereStudentId($value)
+ * @method static Builder<static>|Attendance whereUpdatedAt($value)
  * @mixin \Eloquent
  */
 class Attendance extends Model {

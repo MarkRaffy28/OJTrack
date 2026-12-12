@@ -90,10 +90,6 @@ class SupervisorsTemplate implements
             'column' => Coordinate::stringFromColumnIndex(2),
             'values' => array_map(fn(UserGender $g) => $g->value, UserGender::cases()),
           ],
-          'office' => [
-            'column' => Coordinate::stringFromColumnIndex(3),
-            'values' => Office::orderBy('name')->pluck('name')->all(),
-          ],
         ]);
 
         // Default status when the user_id column is filled
@@ -106,7 +102,6 @@ class SupervisorsTemplate implements
         // Dropdowns pointing to hidden Options ranges
         $this->addDropdown($sheet, $status, $ranges['status']);
         $this->addDropdown($sheet, $gender, $ranges['gender'], allowBlank: true);
-        $this->addDropdown($sheet, $office, $ranges['office']);
 
         // Always required text fields (user_id must also be unique in the sheet)
         $this->addUniqueRequiredText($sheet, $userId, 50);
@@ -159,10 +154,16 @@ class SupervisorsTemplate implements
             $presentAddress => 45,
             $contactNumber => 18,
             $email => 35,
-            $office => 30, // dropdown width also applies
+            $office => 40,
             $position => 30,
           ],
           uniqueKeys: [[$userId]],
+        );
+
+        $this->fillLockedColumn(
+          $sheet,
+          $office,
+          Office::orderBy('name')->pluck('name')->all()
         );
       },
     ];

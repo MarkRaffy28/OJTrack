@@ -21,7 +21,7 @@ export function AppUpdateDialog({
   onDismiss,
 }: Props) {
   const theme = useTheme();
-  const { latestVersion, downloadUrl, releaseNotes } = useAppStore();
+  const { latestVersion, latestDownloadUrl, releaseNotes } = useAppStore();
 
   return (
     <Portal>
@@ -72,7 +72,7 @@ export function AppUpdateDialog({
           {!required && <Button onPress={onDismiss}>Later</Button>}
           {required && <Button onPress={() => BackHandler.exitApp()}>Exit App</Button>}
 
-          {!!downloadUrl && (
+          {!!latestDownloadUrl && (
             <Button mode="contained" icon="download" onPress={onUpdate}>
               Update Now
             </Button>

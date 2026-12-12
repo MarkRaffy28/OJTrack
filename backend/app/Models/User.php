@@ -34,7 +34,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $extension_name
  * @property string $user_id
  * @property \Illuminate\Support\Carbon|null $birth_date
- * @property string|null $gender
+ * @property UserGender|null $gender
  * @property string|null $home_address
  * @property string|null $present_address
  * @property string|null $contact_number
@@ -47,7 +47,10 @@ use Laravel\Sanctum\HasApiTokens;
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ReportAssignment> $createdReportAssignments
+ * @property-read int|null $created_report_assignments_count
  * @property-read StudentOjt|null $currentOjt
+ * @property-read string $display_name
  * @property-read \Illuminate\Database\Eloquent\Collection<int, EmergencyContact> $emergencyContacts
  * @property-read int|null $emergency_contacts_count
  * @property-read string $full_name
@@ -57,6 +60,8 @@ use Laravel\Sanctum\HasApiTokens;
  * @property-read StudentDetail|null $studentDetail
  * @property-read \Illuminate\Database\Eloquent\Collection<int, StudentOjt> $studentOjts
  * @property-read int|null $student_ojts_count
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, StudentOjt> $supervisedOjts
+ * @property-read int|null $supervised_ojts_count
  * @property-read SupervisorDetail|null $supervisorDetail
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Sanctum\PersonalAccessToken> $tokens
  * @property-read int|null $tokens_count
@@ -68,6 +73,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @method static Builder<static>|User query()
  * @method static Builder<static>|User search(?string $search)
  * @method static Builder<static>|User sort(?string $sort = 'id', ?string $direction = 'desc')
+ * @method static Builder<static>|User visibleTo(\App\Models\User $viewer)
  * @method static Builder<static>|User whereActivatedAt($value)
  * @method static Builder<static>|User whereBirthDate($value)
  * @method static Builder<static>|User whereContactNumber($value)
@@ -93,8 +99,6 @@ use Laravel\Sanctum\HasApiTokens;
  * @method static Builder<static>|User whereUsername($value)
  * @method static Builder<static>|User withTrashed(bool $withTrashed = true)
  * @method static Builder<static>|User withoutTrashed()
- * @property-read \Illuminate\Database\Eloquent\Collection<int, StudentOjt> $supervisedOjts
- * @property-read int|null $supervised_ojts_count
  * @mixin \Eloquent
  */
 class User extends Authenticatable implements MustVerifyEmail {

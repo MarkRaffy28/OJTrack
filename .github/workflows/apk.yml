@@ -161,11 +161,20 @@ jobs:
           name: ojtrack-apk
           path: apk-deploy
 
+      - name: Validate version
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: Invalid version: $VERSION"
+            exit 1
+          fi
+
       - name: Verify APK artifact
         run: |
           cd apk-deploy
+
           test -s "ojtrack_v${VERSION}.apk"
           test -s "ojtrack_v${VERSION}.apk.sha256"
+
           sha256sum -c "ojtrack_v${VERSION}.apk.sha256"
 
       - name: Ensure release does not exist
@@ -184,5 +193,11 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "OJTrack v${VERSION}" \
             --generate-notes
+
+      - name: Verify GitHub release
+        run: |
+          gh release view "v${VERSION}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --json tagName,assets
 
           echo "SUCCESS: Release v${VERSION} created."

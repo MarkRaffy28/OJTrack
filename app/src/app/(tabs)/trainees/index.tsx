@@ -129,7 +129,7 @@ export default function TraineesScreen() {
   };
 
   return (
-    <SafeView style={{ backgroundColor: theme.colors.background }}>
+    <SafeView>
       <AppView>
         <Appbar.Header elevated statusBarHeight={0}>
           <Appbar.Content title="Assigned Trainees" titleStyle={{ fontWeight: "700" }} />

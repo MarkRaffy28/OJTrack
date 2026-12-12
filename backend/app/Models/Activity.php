@@ -10,28 +10,33 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
  * @property int $id
- * @property int $user_id
+ * @property int|null $user_id
  * @property ActivityAction $action
  * @property string|null $subject_type
  * @property int|null $subject_id
  * @property string|null $description
+ * @property array<array-key, mixed>|null $properties
+ * @property string|null $ip_address
+ * @property string|null $user_agent
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \App\Models\User|null $actor
- * @property-read \App\Models\StudentOjt|null $ojt
  * @property-read Model|\Eloquent|null $subject
  * @method static Builder<static>|Activity filter(array $filters)
- * @method static Builder<static>|Activity sort(?string $sort = 'created_at', ?string $direction = 'desc')
  * @method static Builder<static>|Activity newModelQuery()
  * @method static Builder<static>|Activity newQuery()
  * @method static Builder<static>|Activity query()
+ * @method static Builder<static>|Activity sort(?string $sort = 'created_at', ?string $direction = 'desc')
  * @method static Builder<static>|Activity whereAction($value)
  * @method static Builder<static>|Activity whereCreatedAt($value)
  * @method static Builder<static>|Activity whereDescription($value)
  * @method static Builder<static>|Activity whereId($value)
+ * @method static Builder<static>|Activity whereIpAddress($value)
+ * @method static Builder<static>|Activity whereProperties($value)
  * @method static Builder<static>|Activity whereSubjectId($value)
  * @method static Builder<static>|Activity whereSubjectType($value)
  * @method static Builder<static>|Activity whereUpdatedAt($value)
+ * @method static Builder<static>|Activity whereUserAgent($value)
  * @method static Builder<static>|Activity whereUserId($value)
  * @mixin \Eloquent
  */

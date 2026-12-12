@@ -31,7 +31,8 @@ export function useAppUpdate() {
         minimumVersion: data.minimumVersion,
         minimumBuild: data.minimumBuild,
         webUrl: data.webUrl,
-        downloadUrl: data.downloadUrl,
+        latestDownloadUrl: data.latestDownloadUrl,
+        availableDownloadUrl: data.availableDownloadUrl,
         releaseNotes: data.releaseNotes,
       });
 
@@ -39,8 +40,9 @@ export function useAppUpdate() {
 
       if (Platform.OS !== "android" || buildNumber === null) return;
 
-      const isRequired = buildNumber < data.minimumBuild;
-      const isAvailable = buildNumber < data.latestBuild;
+      const hasDownloadUrl = !!data.latestDownloadUrl?.trim();
+      const isRequired = hasDownloadUrl && buildNumber < data.minimumBuild;
+      const isAvailable = hasDownloadUrl && buildNumber < data.latestBuild;
 
       setRequiredUpdate(isRequired);
       setOptionalUpdate(!isRequired && isAvailable);
@@ -72,12 +74,12 @@ export function useAppUpdate() {
   };
 
   const updateApp = async () => {
-    const { downloadUrl } = useAppStore.getState();
+    const { latestDownloadUrl } = useAppStore.getState();
 
-    if (!downloadUrl) return;
+    if (!latestDownloadUrl) return;
 
     try {
-      await Linking.openURL(downloadUrl);
+      await Linking.openURL(latestDownloadUrl);
     } catch (error) {
       console.error("Failed to open app download:", error);
     }

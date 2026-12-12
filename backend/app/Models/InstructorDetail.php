@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InstructorDetail whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InstructorDetail whereDepartment($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InstructorDetail whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|InstructorDetail whereProgram($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InstructorDetail whereSection($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InstructorDetail whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|InstructorDetail whereUserId($value)

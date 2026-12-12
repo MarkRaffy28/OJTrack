@@ -17,35 +17,49 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string|null $address
  * @property string|null $contact_email
  * @property string|null $contact_phone
- * @property string $morning_in
- * @property string $morning_out
- * @property string $afternoon_in
- * @property string $afternoon_out
- * @property string $overtime_cutoff
+ * @property \Illuminate\Support\Carbon $morning_in
+ * @property \Illuminate\Support\Carbon $morning_out
+ * @property \Illuminate\Support\Carbon $afternoon_in
+ * @property \Illuminate\Support\Carbon $afternoon_out
+ * @property \Illuminate\Support\Carbon $overtime_cutoff
  * @property bool $allow_saturday_attendance
  * @property bool $allow_sunday_attendance
- * @property string|null $deleted_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\SupervisorDetail> $supervisorDetail
- * @property-read int|null $supervisor_detail_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\SupervisorDetail> $supervisors
- * @property-read int|null $supervisors_count
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Office newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Office newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Office query()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Office whereAddress($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Office whereAfternoonIn($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Office whereAfternoonOut($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Office whereContactEmail($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Office whereContactPhone($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Office whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Office whereDeletedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Office whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Office whereMorningIn($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Office whereMorningOut($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Office whereName($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Office whereUpdatedAt($value)
+ * @property-read string|null $afternoon_shift
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Attendance> $attendances
+ * @property-read int|null $attendances_count
+ * @property-read string|null $morning_shift
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Report> $reports
+ * @property-read int|null $reports_count
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\StudentOjt> $studentOjts
+ * @property-read int|null $student_ojts_count
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\SupervisorDetail> $supervisorDetails
+ * @property-read int|null $supervisor_details_count
+ * @method static Builder<static>|Office newModelQuery()
+ * @method static Builder<static>|Office newQuery()
+ * @method static Builder<static>|Office onlyTrashed()
+ * @method static Builder<static>|Office query()
+ * @method static Builder<static>|Office search(?string $search)
+ * @method static Builder<static>|Office sort(?string $sort = 'id', ?string $direction = 'desc')
+ * @method static Builder<static>|Office whereAddress($value)
+ * @method static Builder<static>|Office whereAfternoonIn($value)
+ * @method static Builder<static>|Office whereAfternoonOut($value)
+ * @method static Builder<static>|Office whereAllowSaturdayAttendance($value)
+ * @method static Builder<static>|Office whereAllowSundayAttendance($value)
+ * @method static Builder<static>|Office whereContactEmail($value)
+ * @method static Builder<static>|Office whereContactPhone($value)
+ * @method static Builder<static>|Office whereCreatedAt($value)
+ * @method static Builder<static>|Office whereDeletedAt($value)
+ * @method static Builder<static>|Office whereId($value)
+ * @method static Builder<static>|Office whereMorningIn($value)
+ * @method static Builder<static>|Office whereMorningOut($value)
+ * @method static Builder<static>|Office whereName($value)
+ * @method static Builder<static>|Office whereOvertimeCutoff($value)
+ * @method static Builder<static>|Office whereUpdatedAt($value)
+ * @method static Builder<static>|Office withTrashed(bool $withTrashed = true)
+ * @method static Builder<static>|Office withoutTrashed()
  * @mixin \Eloquent
  */
 class Office extends Model {

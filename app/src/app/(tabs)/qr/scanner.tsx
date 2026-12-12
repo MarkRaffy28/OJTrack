@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, LayoutChangeEvent, Linking, StyleSheet, View } from "react-native";
+import { ComponentRef, useCallback, useEffect, useRef, useState } from "react";
+import { AppState, Linking, StyleSheet, View } from "react-native";
 import { BarcodeScanningResult, CameraView, useCameraPermissions } from "expo-camera";
 import { router, useIsFocused } from "expo-router";
 import Animated, {
@@ -60,6 +60,8 @@ export default function QRScannerScreen() {
 
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const frameInitializedRef = useRef(false);
+  const screenRef = useRef<ComponentRef<typeof View>>(null);
+  const slotRef = useRef<ComponentRef<typeof View>>(null);
 
   const frameX = useSharedValue(0);
   const frameY = useSharedValue(0);
@@ -70,7 +72,7 @@ export default function QRScannerScreen() {
   const [permissionDismissed, setPermissionDismissed] = useState(false);
   const [scanning, setScanning] = useState(true);
   const [processing, setProcessing] = useState(false);
-  const [layout, setLayout] = useState({ width: 0, height: 0 });
+  const [slot, setSlot] = useState<Rect | null>(null);
 
   const frameStyle = useAnimatedStyle(() => ({
     left: frameX.value,
@@ -89,20 +91,26 @@ export default function QRScannerScreen() {
     [frameX, frameY, frameWidth, frameHeight],
   );
 
-  const handleLayout = useCallback((event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout;
-    setLayout({ width, height });
+  // Measure the empty area between the header and bottom cards, relative to the camera
+  const measureSlot = useCallback(() => {
+    if (!screenRef.current) {
+      return;
+    }
+
+    slotRef.current?.measureLayout(screenRef.current, (x, y, width, height) => {
+      setSlot({ x, y, width, height });
+    });
   }, []);
 
   // Keep the frame centered while idle; snapping to the QR bounds is handled on scan
   useEffect(() => {
-    if (!layout.width || !layout.height) {
+    if (!slot) {
       return;
     }
 
     const centered: Rect = {
-      x: (layout.width - FRAME_SIZE) / 2,
-      y: (layout.height - FRAME_SIZE) / 2,
+      x: slot.x + (slot.width - FRAME_SIZE) / 2,
+      y: slot.y + (slot.height - FRAME_SIZE) / 2,
       width: FRAME_SIZE,
       height: FRAME_SIZE,
     };
@@ -120,7 +128,7 @@ export default function QRScannerScreen() {
       animateFrameTo(centered);
     }
   }, [
-    layout,
+    slot,
     scanning,
     processing,
     animateFrameTo,
@@ -313,7 +321,7 @@ export default function QRScannerScreen() {
         </Tooltip>
       </Appbar.Header>
 
-      <View style={styles.screen} onLayout={handleLayout}>
+      <View ref={screenRef} style={styles.screen}>
         {isFocused && (
           <CameraView
             style={StyleSheet.absoluteFill}
@@ -368,6 +376,15 @@ export default function QRScannerScreen() {
                 </Text>
               </View>
             </Surface>
+
+            {/* Empty area that the scanner frame is centered in */}
+            <View
+              ref={slotRef}
+              style={styles.flex}
+              onLayout={measureSlot}
+              pointerEvents="none"
+              collapsable={false}
+            />
 
             <View style={styles.bottom} pointerEvents="box-none">
               <Surface style={styles.instruction} elevation={2}>
@@ -436,6 +453,7 @@ const styles = StyleSheet.create({
   },
   screen: {
     flex: 1,
+    paddingBottom: 30,
   },
   content: {
     flex: 1,

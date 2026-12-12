@@ -33,7 +33,7 @@ export function SupervisorDashboardScreen() {
 
   if (isLoading) {
     return (
-      <SafeView style={{ backgroundColor: theme.colors.background }}>
+      <SafeView>
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={theme.colors.primary} />
         </View>
@@ -45,7 +45,7 @@ export function SupervisorDashboardScreen() {
   const stats = data?.stats;
 
   return (
-    <SafeView style={{ backgroundColor: theme.colors.background }}>
+    <SafeView>
       <AppView>
         <ScrollView
           contentContainerStyle={styles.scrollContent}

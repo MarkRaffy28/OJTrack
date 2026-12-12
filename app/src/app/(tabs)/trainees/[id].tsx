@@ -117,7 +117,7 @@ export default function TraineeDetailScreen() {
 
   if (isLoadingOJT) {
     return (
-      <SafeView style={{ backgroundColor: theme.colors.background }}>
+      <SafeView>
         <View style={styles.centeredFill}>
           <ActivityIndicator size="large" color={theme.colors.primary} />
         </View>
@@ -127,7 +127,7 @@ export default function TraineeDetailScreen() {
 
   if (isErrorOJT || !ojt) {
     return (
-      <SafeView style={{ backgroundColor: theme.colors.background }}>
+      <SafeView>
         <Appbar.Header elevated statusBarHeight={0}>
           <Appbar.BackAction onPress={() => goBack("/(tabs)/trainees")} />
           <Appbar.Content title="Trainee Details" />
@@ -176,7 +176,7 @@ export default function TraineeDetailScreen() {
   };
 
   return (
-    <SafeView style={{ backgroundColor: theme.colors.background }}>
+    <SafeView>
       <AppView>
         <Appbar.Header elevated statusBarHeight={0}>
           <Appbar.BackAction onPress={() => goBack("/(tabs)/trainees")} />

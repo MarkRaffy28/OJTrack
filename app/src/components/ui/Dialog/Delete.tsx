@@ -2,7 +2,6 @@ import { ReactNode } from "react";
 import { View } from "react-native";
 import { Button } from "react-native-paper";
 
-import { useTheme } from "@/store/settings.store";
 import { capitalize } from "@/utils/string.util";
 import { Dialog, type BaseDialogProps } from "./Dialog";
 import { useDialogStyles } from "./styles";
@@ -23,7 +22,6 @@ export function DeleteDialog({
   onCancel,
   onDelete,
 }: Props) {
-  const theme = useTheme();
   const styles = useDialogStyles();
 
   const defaultTitle = title ?? `Delete ${capitalize(item ?? "")}`;
@@ -49,8 +47,7 @@ export function DeleteDialog({
             onPress={onDelete}
             loading={loading}
             disabled={loading}
-            buttonColor={theme.colors.error}
-            textColor={theme.colors.onError}
+            {...styles.button(true)}
           >
             {deleteLabel}
           </Button>

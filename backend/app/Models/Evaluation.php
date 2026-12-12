@@ -12,20 +12,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $student_ojt_id
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\EvaluationDetail> $details
+ * @property-read int|null $details_count
  * @property-read \App\Models\StudentOjt|null $studentOjt
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Evaluation newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Evaluation newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Evaluation query()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Evaluation whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Evaluation whereCriteriaScores($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Evaluation whereEvaluatorId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Evaluation whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Evaluation whereRemarks($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Evaluation whereStatus($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Evaluation whereStudentOjtId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Evaluation whereSubmittedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Evaluation whereTotalPoints($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Evaluation whereUpdatedAt($value)
+ * @method static Builder<static>|Evaluation filter(array $filters)
+ * @method static Builder<static>|Evaluation newModelQuery()
+ * @method static Builder<static>|Evaluation newQuery()
+ * @method static Builder<static>|Evaluation query()
+ * @method static Builder<static>|Evaluation sort(?string $sort = 'id', ?string $direction = 'desc')
+ * @method static Builder<static>|Evaluation whereCreatedAt($value)
+ * @method static Builder<static>|Evaluation whereId($value)
+ * @method static Builder<static>|Evaluation whereStudentOjtId($value)
+ * @method static Builder<static>|Evaluation whereUpdatedAt($value)
  * @mixin \Eloquent
  */
 class Evaluation extends Model {

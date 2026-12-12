@@ -27,36 +27,40 @@ use Illuminate\Support\Facades\DB;
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read string|null $academic_year
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Attendance> $attendances
  * @property-read int|null $attendances_count
+ * @property-read string|null $cohort
+ * @property-read mixed $end_date
  * @property-read \App\Models\Evaluation|null $evaluation
- * @property-read string|null $academic_year
- * @property-read mixed|null $end_date
+ * @property-read \App\Models\User|null $instructor
+ * @property-read \App\Models\Office|null $office
+ * @property-read \App\Models\Ojt $ojt
  * @property-read float $progress_percent
  * @property-read float $rendered_hours
- * @property-read mixed|null $start_date
- * @property-read mixed|null $term
- * @property-read \App\Models\User|null $instructor
- * @property-read \App\Models\Office $office
- * @property-read \App\Models\Ojt $ojt
+ * @property-read mixed $start_date
  * @property-read \App\Models\User|null $student
  * @property-read \App\Models\User|null $supervisor
- * @method static \Illuminate\Database\Eloquent\Builder<static>|StudentOjt newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|StudentOjt newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|StudentOjt onlyTrashed()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|StudentOjt query()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|StudentOjt whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|StudentOjt whereDeletedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|StudentOjt whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|StudentOjt whereInstructorId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|StudentOjt whereOfficeId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|StudentOjt whereOjtId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|StudentOjt whereRequiredHours($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|StudentOjt whereStatus($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|StudentOjt whereStudentId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|StudentOjt whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|StudentOjt withTrashed(bool $withTrashed = true)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|StudentOjt withoutTrashed()
+ * @property-read mixed $term
+ * @method static Builder<static>|StudentOjt filter(array $filters)
+ * @method static Builder<static>|StudentOjt newModelQuery()
+ * @method static Builder<static>|StudentOjt newQuery()
+ * @method static Builder<static>|StudentOjt onlyTrashed()
+ * @method static Builder<static>|StudentOjt query()
+ * @method static Builder<static>|StudentOjt search(?string $search)
+ * @method static Builder<static>|StudentOjt sort(?string $sort = 'id', ?string $direction = 'desc')
+ * @method static Builder<static>|StudentOjt whereCreatedAt($value)
+ * @method static Builder<static>|StudentOjt whereDeletedAt($value)
+ * @method static Builder<static>|StudentOjt whereId($value)
+ * @method static Builder<static>|StudentOjt whereInstructorId($value)
+ * @method static Builder<static>|StudentOjt whereOfficeId($value)
+ * @method static Builder<static>|StudentOjt whereOjtId($value)
+ * @method static Builder<static>|StudentOjt whereRequiredHours($value)
+ * @method static Builder<static>|StudentOjt whereStatus($value)
+ * @method static Builder<static>|StudentOjt whereStudentId($value)
+ * @method static Builder<static>|StudentOjt whereUpdatedAt($value)
+ * @method static Builder<static>|StudentOjt withTrashed(bool $withTrashed = true)
+ * @method static Builder<static>|StudentOjt withoutTrashed()
  * @mixin \Eloquent
  */
 class StudentOjt extends Model {

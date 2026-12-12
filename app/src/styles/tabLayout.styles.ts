@@ -8,7 +8,7 @@ export const useTabLayoutStyles = () => {
 
   const styles = StyleSheet.create({
     tabBarContainer: {
-      backgroundColor: theme.colors.elevation.level1,
+      backgroundColor: theme.colors.elevation.level2,
       borderTopWidth: 0,
       elevation: 0,
       height: 60 + insets.bottom,

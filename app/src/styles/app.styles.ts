@@ -18,7 +18,7 @@ export const useAppStyles = () => {
         appView: {
           flex: 1,
           padding: 12,
-          paddingBottom: 20,
+          paddingBottom: 0,
           width: "100%",
           maxWidth: CONTENT_MAX_WIDTH,
           alignSelf: "center",

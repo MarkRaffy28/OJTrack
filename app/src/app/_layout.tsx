@@ -159,7 +159,6 @@ export default function RootLayout() {
                   visible={optionalUpdate}
                   type="info"
                   message="A new update is available."
-                  position="top"
                   duration={10000}
                   onDismiss={dismissOptionalUpdate}
                   action={{

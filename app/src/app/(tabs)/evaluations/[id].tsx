@@ -88,7 +88,7 @@ export default function EvaluationScreen() {
 
   if (isLoading)
     return (
-      <SafeView style={{ backgroundColor: theme.colors.background }}>
+      <SafeView>
         <View style={styles.center}>
           <ActivityIndicator size="large" />
         </View>
@@ -96,7 +96,7 @@ export default function EvaluationScreen() {
     );
   if (isError || !data)
     return (
-      <SafeView style={{ backgroundColor: theme.colors.background }}>
+      <SafeView>
         <Appbar.Header statusBarHeight={0}>
           <Appbar.BackAction onPress={() => goBack("/(tabs)/evaluations")} />
           <Appbar.Content title="Evaluation" />
@@ -109,7 +109,7 @@ export default function EvaluationScreen() {
     );
   if (!data.eligible && !data.evaluation)
     return (
-      <SafeView style={{ backgroundColor: theme.colors.background }}>
+      <SafeView>
         <Appbar.Header statusBarHeight={0}>
           <Appbar.BackAction onPress={() => goBack("/(tabs)/evaluations")} />
           <Appbar.Content title="Evaluation" />
@@ -123,7 +123,7 @@ export default function EvaluationScreen() {
 
   const disabled = !data.canEdit || mutation.isPending;
   return (
-    <SafeView style={{ backgroundColor: theme.colors.background }}>
+    <SafeView>
       <AppView>
         <Appbar.Header elevated statusBarHeight={0}>
           <Appbar.BackAction onPress={() => goBack("/(tabs)/evaluations")} />

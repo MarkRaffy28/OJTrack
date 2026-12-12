@@ -24,7 +24,11 @@ export function SafeView({ style, children, ...props }: Props) {
   });
 
   return (
-    <AnimatedSafeAreaView style={[styles.safeView, animatedStyle, style]} {...props}>
+    <AnimatedSafeAreaView
+      edges={["top", "left", "right"]}
+      style={[styles.safeView, animatedStyle, style]}
+      {...props}
+    >
       {children}
     </AnimatedSafeAreaView>
   );

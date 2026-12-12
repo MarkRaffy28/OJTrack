@@ -27,29 +27,34 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\Models\ReportAssignment|null $reportAssignment
+ * @property-read mixed $deadline
  * @property-read \App\Models\StudentOjt|null $ojt
+ * @property-read ReportAssignment|null $reportAssignment
  * @property-read \App\Models\User|null $reviewer
  * @property-read \App\Models\User|null $student
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report onlyTrashed()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report query()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report whereDeletedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report whereDocumentPaths($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report whereFeedback($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report whereOjtId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report whereReportDate($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report whereReviewedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report whereReviewedBy($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report whereStatus($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report whereStudentId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report whereType($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report withTrashed(bool $withTrashed = true)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Report withoutTrashed()
+ * @property-read mixed $type
+ * @method static Builder<static>|Report filter(array $filters)
+ * @method static Builder<static>|Report newModelQuery()
+ * @method static Builder<static>|Report newQuery()
+ * @method static Builder<static>|Report onlyTrashed()
+ * @method static Builder<static>|Report query()
+ * @method static Builder<static>|Report sort(?string $sort = 'id', ?string $direction = 'desc')
+ * @method static Builder<static>|Report whereCreatedAt($value)
+ * @method static Builder<static>|Report whereDeletedAt($value)
+ * @method static Builder<static>|Report whereDocumentPaths($value)
+ * @method static Builder<static>|Report whereFeedback($value)
+ * @method static Builder<static>|Report whereId($value)
+ * @method static Builder<static>|Report whereIsLate($value)
+ * @method static Builder<static>|Report whereOjtId($value)
+ * @method static Builder<static>|Report whereReportAssignmentId($value)
+ * @method static Builder<static>|Report whereReportDate($value)
+ * @method static Builder<static>|Report whereReviewedAt($value)
+ * @method static Builder<static>|Report whereReviewedBy($value)
+ * @method static Builder<static>|Report whereStatus($value)
+ * @method static Builder<static>|Report whereStudentId($value)
+ * @method static Builder<static>|Report whereUpdatedAt($value)
+ * @method static Builder<static>|Report withTrashed(bool $withTrashed = true)
+ * @method static Builder<static>|Report withoutTrashed()
  * @mixin \Eloquent
  */
 class Report extends Model {

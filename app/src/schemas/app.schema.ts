@@ -8,6 +8,7 @@ export const AppVersionSchema = z.object({
   minimumBuild: z.number().int(),
 
   webUrl: z.url(),
-  downloadUrl: z.url(),
+  latestDownloadUrl: z.url().nullable(),
+  availableDownloadUrl: z.url().nullable(),
   releaseNotes: z.string().nullable(),
 }).nullable();

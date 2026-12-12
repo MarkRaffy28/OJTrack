@@ -19,7 +19,7 @@ export function Snackbar({
   type = "success",
   message,
   duration = 3000,
-  position = "bottom",
+  position = "top",
   style,
   wrapperStyle,
   contentStyle,

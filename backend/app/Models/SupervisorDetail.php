@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $position
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read Office $office
+ * @property-read Office|null $office
  * @property-read \App\Models\User|null $user
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SupervisorDetail newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SupervisorDetail newQuery()

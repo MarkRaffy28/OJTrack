@@ -8,7 +8,8 @@ type AppUpdateInfo = {
   latestBuild: number;
   minimumVersion: string;
   minimumBuild: number;
-  downloadUrl: string;
+  latestDownloadUrl: string | null;
+  availableDownloadUrl: string | null;
   webUrl: string;
   releaseNotes: string | null;
 };
@@ -28,7 +29,8 @@ type AppState = {
   latestBuild: number | null;
   minimumVersion: string | null;
   minimumBuild: number | null;
-  downloadUrl: string | null;
+  latestDownloadUrl: string | null;
+  availableDownloadUrl: string | null;
   webUrl: string | null;
   releaseNotes: string | null;
   optionalUpdate: boolean;
@@ -67,7 +69,8 @@ const INITIAL_STATE: AppState = {
   minimumVersion: null,
   minimumBuild: null,
   webUrl: null,
-  downloadUrl: null,
+  latestDownloadUrl: null,
+  availableDownloadUrl: null,
   releaseNotes: null,
   optionalUpdate: false,
   requiredUpdate: false,
@@ -99,7 +102,8 @@ export const useAppStore = create<AppStore>((set) => ({
       minimumVersion: info.minimumVersion,
       minimumBuild: info.minimumBuild,
       webUrl: info.webUrl,
-      downloadUrl: info.downloadUrl,
+      latestDownloadUrl: info.latestDownloadUrl,
+      availableDownloadUrl: info.availableDownloadUrl,
       releaseNotes: info.releaseNotes,
     });
   },
@@ -115,7 +119,8 @@ export const useAppStore = create<AppStore>((set) => ({
       minimumVersion: null,
       minimumBuild: null,
       webUrl: null,
-      downloadUrl: null,
+      latestDownloadUrl: null,
+      availableDownloadUrl: null,
       releaseNotes: null,
     }),
 
@@ -154,7 +159,8 @@ export const useLatestBuild = () => useAppStore((s) => s.latestBuild);
 export const useMinimumVersion = () => useAppStore((s) => s.minimumVersion);
 export const useMinimumBuild = () => useAppStore((s) => s.minimumBuild);
 export const useWebUrl = () => useAppStore((s) => s.webUrl);
-export const useDownloadUrl = () => useAppStore((s) => s.downloadUrl);
+export const useLatestDownloadUrl = () => useAppStore((s) => s.latestDownloadUrl);
+export const useAvailableDownloadUrl = () => useAppStore((s) => s.availableDownloadUrl);
 export const useReleaseNotes = () => useAppStore((s) => s.releaseNotes);
 
 // Actions

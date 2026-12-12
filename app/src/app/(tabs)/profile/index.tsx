@@ -62,7 +62,7 @@ function ProfileItem({
 }
 
 export default function ProfileScreen() {
-  const { latestVersion, latestBuild, buildNumber, downloadUrl } = useAppStore();
+  const { latestVersion, latestBuild, buildNumber, latestDownloadUrl, availableDownloadUrl } = useAppStore();
   const { openUpdateDialog } = useAppUpdate();
   const { pickFromLibrary } = useImagePicker();
   const { refreshing, refreshUser } = useRefreshUser();
@@ -91,7 +91,10 @@ export default function ProfileScreen() {
   const isSupervisor = user?.role === "supervisor";
 
   const hasUpdate =
-    buildNumber !== null && latestBuild !== null && buildNumber < latestBuild;
+    !!latestDownloadUrl &&
+    buildNumber != null &&
+    latestBuild != null &&
+    buildNumber < latestBuild;
 
   const mutation = useMutation({
     mutationFn: api.updateProfilePicture,
@@ -141,7 +144,7 @@ export default function ProfileScreen() {
   );
 
   return (
-    <SafeView edges={["bottom"]} style={{ backgroundColor: theme.colors.primary }}>
+    <SafeView>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={
@@ -322,11 +325,11 @@ export default function ProfileScreen() {
 
               <Divider style={styles.rowDivider} />
 
-              {Platform.OS === "web" && downloadUrl && (
+              {Platform.OS === "web" && availableDownloadUrl && (
                 <ProfileItem
                   title="Download App (Android)"
                   leftIcon="download"
-                  onPress={() => Linking.openURL(downloadUrl ?? "")}
+                  onPress={() => Linking.openURL(availableDownloadUrl ?? "")}
                 />
               )}
 

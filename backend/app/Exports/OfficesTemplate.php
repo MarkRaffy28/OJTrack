@@ -77,7 +77,7 @@ class OfficesTemplate implements
         ]);
 
         // Default values when the name column is filled
-        $this->addDefaultWhenTriggerFilled($sheet, $morningIn, '07:30:00');
+        $this->addDefaultWhenTriggerFilled($sheet, $morningIn, '08:00:00');
         $this->addDefaultWhenTriggerFilled($sheet, $morningOut, '12:00:00');
         $this->addDefaultWhenTriggerFilled($sheet, $afternoonIn, '13:00:00');
         $this->addDefaultWhenTriggerFilled($sheet, $afternoonOut, '17:00:00');
@@ -111,7 +111,7 @@ class OfficesTemplate implements
           requiredColumns: [$name, ...$timeColumns, $saturday, $sunday],
           spacerColumns: ['E', 'J'], // thick left border: before schedule times, before weekend flags
           columnWidths: [
-            $name => 32,
+            $name => 40,
             $address => 45,
             $email => 32,
             $phone => 18,

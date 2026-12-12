@@ -8,7 +8,7 @@ import { useDialogStyles } from "./styles";
 
 interface Props extends BaseDialogProps {
   actionLabel?: ReactNode;
-  destructive?: Boolean;
+  destructive?: boolean;
   onAction: () => void;
 }
 
@@ -46,10 +46,10 @@ export function ConfirmDialog({
 
           <Button
             mode="contained"
-            buttonColor={destructive ? "red" : undefined}
             onPress={onAction}
             loading={loading}
             disabled={loading}
+            {...styles.button(destructive)}
           >
             {actionLabel}
           </Button>

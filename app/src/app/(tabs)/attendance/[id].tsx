@@ -149,7 +149,7 @@ export default function AttendanceDetailScreen() {
   ];
 
   return (
-    <SafeView style={{ backgroundColor: theme.colors.background }}>
+    <SafeView>
       <Appbar.Header elevated statusBarHeight={0}>
         <Appbar.BackAction onPress={() => goBack("/(tabs)/attendance")} />
         <Appbar.Content title="Attendance Details" titleStyle={{ fontWeight: "700" }} />

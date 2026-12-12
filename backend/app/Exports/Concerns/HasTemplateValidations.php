@@ -3,8 +3,10 @@
 namespace App\Exports\Concerns;
 
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Protection;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 trait HasTemplateValidations {
@@ -232,6 +234,39 @@ trait HasTemplateValidations {
       "{$column}2:{$column}{$this->rowLimit}",
       $validation
     );
+  }
+
+  protected function fillLockedColumn(
+    Worksheet $sheet,
+    string $column,
+    array $values
+  ): void {
+    $values = array_values($values);
+
+    foreach ($values as $index => $value) {
+      $sheet->setCellValueExplicit(
+        $column . ($index + 2),
+        $value,
+        DataType::TYPE_STRING
+      );
+    }
+
+    // Unlock every data cell, then lock only the filled cells of this column
+    $lastColumn = $sheet->getHighestColumn();
+
+    $sheet->getStyle("A2:{$lastColumn}{$this->rowLimit}")
+      ->getProtection()
+      ->setLocked(Protection::PROTECTION_UNPROTECTED);
+
+    if ($values !== []) {
+      $lastRow = \count($values) + 1;
+
+      $sheet->getStyle("{$column}2:{$column}{$lastRow}")
+        ->getProtection()
+        ->setLocked(Protection::PROTECTION_PROTECTED);
+    }
+
+    $sheet->getProtection()->setSheet(true);
   }
 
   protected function formatTextColumns(Worksheet $sheet, array $columns): void {
