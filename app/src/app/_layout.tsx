@@ -1,5 +1,5 @@
 import "react-native-gesture-handler";
-import "@/utils/array";
+import "@/utils/array.utils";
 
 import { useEffect, useRef, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -14,11 +14,13 @@ import { api } from "@/api";
 import { queryClient } from "@/api/queryClient";
 import { AppUpdateDialog } from "@/components/ui/AppUpdateDialog";
 import { Snackbar } from "@/components/ui/Snackbar";
-import { SplashScreen } from "@/components/ui/SplashScreen";
 import { getDatabase } from "@/database";
 import { useAppUpdate } from "@/hooks/useAppUpdate";
 import { useAttendanceSync } from "@/hooks/useAttendanceSync";
 import { useTrackNavigation } from "@/hooks/useBackNavigation";
+import { MandatoryUpdateScreen } from "@/screens/MandatoryUpdateScreen";
+import { SplashScreen } from "@/screens/SplashScreen";
+
 import { useAppStore } from "@/store/app.store";
 import {
   useAuthSession,
@@ -67,12 +69,10 @@ export default function RootLayout() {
     requiredUpdate,
     manualUpdateDialog,
     checkForUpdate,
-    openWebUrl,
     updateApp,
     closeUpdateDialog,
     dismissOptionalUpdate,
   } = useAppUpdate();
-
 
   const initializedRef = useRef(false);
   const loadedTemplatesForUserRef = useRef<number | null>(null);
@@ -133,35 +133,37 @@ export default function RootLayout() {
                 <NavigationEffects />
                 <StatusBar style={styles.statusBar.container} />
 
-                {!isAuthHydrated ? (
+                {requiredUpdate ? (
+                  <MandatoryUpdateScreen />
+                ) : !isAuthHydrated ? (
                   <SplashScreen />
                 ) : (
-                  <Stack
-                    screenOptions={{
-                      headerShown: false,
-                    }}
-                  >
-                    <Stack.Protected guard={!session}>
-                      <Stack.Screen name="(auth)" />
-                    </Stack.Protected>
+                  <>
+                    <Stack
+                      screenOptions={{
+                        headerShown: false,
+                      }}
+                    >
+                      <Stack.Protected guard={!session}>
+                        <Stack.Screen name="(auth)" />
+                      </Stack.Protected>
 
-                    <Stack.Protected guard={session?.user?.status === "pre_activated"}>
-                      <Stack.Screen name="complete-registration" />
-                    </Stack.Protected>
+                      <Stack.Protected guard={session?.user?.status === "pre_activated"}>
+                        <Stack.Screen name="complete-registration" />
+                      </Stack.Protected>
 
-                    <Stack.Protected guard={session?.user?.status === "active"}>
-                      <Stack.Screen name="(tabs)" />
-                    </Stack.Protected>
-                  </Stack>
+                      <Stack.Protected guard={session?.user?.status === "active"}>
+                        <Stack.Screen name="(tabs)" />
+                      </Stack.Protected>
+                    </Stack>
+
+                    <AppUpdateDialog
+                      visible={manualUpdateDialog}
+                      onUpdate={updateApp}
+                      onDismiss={closeUpdateDialog}
+                    />
+                  </>
                 )}
-
-                <AppUpdateDialog
-                  visible={requiredUpdate || manualUpdateDialog}
-                  required={requiredUpdate}
-                  onOpenWeb={openWebUrl}
-                  onUpdate={updateApp}
-                  onDismiss={closeUpdateDialog}
-                />
 
                 <Snackbar
                   visible={optionalUpdate}

@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 import { View } from "react-native";
 import { Button } from "react-native-paper";
 
-import { capitalize } from "@/utils/string.util";
+import { capitalize } from "@/utils/string.utils";
 import { Dialog, type BaseDialogProps } from "./Dialog";
 import { useDialogStyles } from "./styles";
 
@@ -29,8 +29,7 @@ export function ConfirmDialog({
   const defaultTitle = title ?? capitalize(item ?? "Confirm");
 
   const defaultDescription =
-    description ??
-    `Are you sure you want to ${item?.toLowerCase() ?? "continue"}?`;
+    description ?? `Are you sure you want to ${item?.toLowerCase() ?? "continue"}?`;
 
   return (
     <Dialog

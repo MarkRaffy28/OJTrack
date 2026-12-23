@@ -9,6 +9,7 @@ use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Events\AfterSheet;
+use App\Constants\AttendanceConstants;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 
 class OfficesTemplate implements
@@ -20,7 +21,7 @@ class OfficesTemplate implements
   use HasTemplateValidations;
 
   protected function templateId(): string {
-    return 'ojtrack.offices.v1';
+    return 'ojtrack.offices.v2';
   }
 
   public function title(): string {
@@ -38,8 +39,9 @@ class OfficesTemplate implements
       'afternoon_in',              // G
       'afternoon_out',             // H
       'overtime_cutoff',           // I
-      'allow_saturday_attendance', // J (spacer: thick left border)
-      'allow_sunday_attendance',   // K
+      'overtime_minutes',          // J
+      'allow_saturday_attendance', // K (spacer: thick left border)
+      'allow_sunday_attendance',   // L
     ];
   }
 
@@ -63,6 +65,7 @@ class OfficesTemplate implements
         $afternoonIn = $this->col('afternoon_in');
         $afternoonOut = $this->col('afternoon_out');
         $overtimeCutoff = $this->col('overtime_cutoff');
+        $overtimeMinutes = $this->col('overtime_minutes');
         $saturday = $this->col('allow_saturday_attendance');
         $sunday = $this->col('allow_sunday_attendance');
 
@@ -77,11 +80,12 @@ class OfficesTemplate implements
         ]);
 
         // Default values when the name column is filled
-        $this->addDefaultWhenTriggerFilled($sheet, $morningIn, '08:00:00');
-        $this->addDefaultWhenTriggerFilled($sheet, $morningOut, '12:00:00');
-        $this->addDefaultWhenTriggerFilled($sheet, $afternoonIn, '13:00:00');
-        $this->addDefaultWhenTriggerFilled($sheet, $afternoonOut, '17:00:00');
-        $this->addDefaultWhenTriggerFilled($sheet, $overtimeCutoff, '17:30:00');
+        $this->addDefaultWhenTriggerFilled($sheet, $morningIn, AttendanceConstants::DEFAULT_MORNING_IN_TIME);
+        $this->addDefaultWhenTriggerFilled($sheet, $morningOut, AttendanceConstants::DEFAULT_MORNING_OUT_TIME);
+        $this->addDefaultWhenTriggerFilled($sheet, $afternoonIn, AttendanceConstants::DEFAULT_AFTERNOON_IN_TIME);
+        $this->addDefaultWhenTriggerFilled($sheet, $afternoonOut, AttendanceConstants::DEFAULT_AFTERNOON_OUT_TIME);
+        $this->addDefaultWhenTriggerFilled($sheet, $overtimeCutoff, AttendanceConstants::DEFAULT_OVERTIME_CUTOFF_TIME);
+        $this->addDefaultWhenTriggerFilled($sheet, $overtimeMinutes, '15');
         $this->addDefaultWhenTriggerFilled($sheet, $saturday, 'false');
         $this->addDefaultWhenTriggerFilled($sheet, $sunday, 'false');
 
@@ -94,6 +98,7 @@ class OfficesTemplate implements
         $this->addOptionalText($sheet, $address, 255);
         $this->addOptionalEmail($sheet, $email, 150);
         $this->addOptionalText($sheet, $phone, 20);
+        $this->addRequiredInteger($sheet, $overtimeMinutes, 0, 1440);
 
         // Time validations (HH:MM:SS or Excel time serial)
         foreach ($timeColumns as $column) {
@@ -108,13 +113,14 @@ class OfficesTemplate implements
         $this->applyTemplateStyle(
           sheet: $sheet,
           lastRow: $this->rowLimit,
-          requiredColumns: [$name, ...$timeColumns, $saturday, $sunday],
-          spacerColumns: ['E', 'J'], // thick left border: before schedule times, before weekend flags
+          requiredColumns: [$name, ...$timeColumns, $overtimeMinutes, $saturday, $sunday],
+          spacerColumns: ['E', 'K'], // thick left border: before schedule times, before weekend flags
           columnWidths: [
             $name => 40,
             $address => 45,
             $email => 32,
             $phone => 18,
+            $overtimeMinutes => 18,
           ],
           uniqueKeys: [[$name]],
         );

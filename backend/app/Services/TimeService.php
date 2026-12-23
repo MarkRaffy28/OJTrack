@@ -2,15 +2,120 @@
 
 namespace App\Services;
 
-use App\Models\Attendance;
 use App\Constants\AttendanceConstants;
+use App\Models\Attendance;
 use App\Models\Office;
 use App\Models\Setting;
+use App\Models\StudentOjt;
 use Carbon\Carbon;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 class TimeService {
   public const TIMEZONE = AttendanceConstants::TIMEZONE; // GMT+8
+
+  /**
+   * Determine the status of one attendance session for an OJT assignment.
+   */
+  public function getAttendanceStatus(
+    int $ojtId,
+    string $session,
+    ?\DateTimeInterface $date = null
+  ): string {
+    $validSessions = ['morning_in', 'morning_out', 'afternoon_in', 'afternoon_out'];
+
+    if (!in_array($session, $validSessions, true)) {
+      throw new InvalidArgumentException('Invalid attendance session.');
+    }
+
+    $now = Carbon::now(self::TIMEZONE);
+
+    $dateKey = $date
+      ? Carbon::instance($date)->setTimezone(self::TIMEZONE)->toDateString()
+      : $now->toDateString();
+
+    $targetDate = Carbon::parse($dateKey, self::TIMEZONE);
+
+    $ojt = StudentOjt::query()
+      ->with('office')
+      ->find($ojtId);
+
+    $office = $ojt?->office;
+
+    $attendance = $ojt?->attendances()
+      ->whereDate('date', $dateKey)
+      ->first();
+
+    $schedule = function (string $field, string $fallback) use ($office, $targetDate): Carbon {
+      $time = data_get($office, $field) ?: $fallback;
+
+      return $targetDate->copy()->setTimeFromTimeString(
+        Carbon::parse((string) $time, self::TIMEZONE)->format('H:i:s')
+      );
+    };
+
+    $morningIn = $schedule('morning_in', AttendanceConstants::DEFAULT_MORNING_IN_TIME);
+    $afternoonIn = $schedule('afternoon_in', AttendanceConstants::DEFAULT_AFTERNOON_IN_TIME);
+    $afternoonOut = $schedule('afternoon_out', AttendanceConstants::DEFAULT_AFTERNOON_OUT_TIME);
+    $cutoff = $schedule('overtime_cutoff', AttendanceConstants::DEFAULT_OVERTIME_CUTOFF_TIME);
+    $graceMinutes = max(0, (int) ($office?->overtime_minutes ?? 15));
+
+    $parseAttendanceTime = function (mixed $time) use ($targetDate): ?Carbon {
+      if (!$time) {
+        return null;
+      }
+
+      return $targetDate->copy()->setTimeFromTimeString(
+        Carbon::parse((string) $time, self::TIMEZONE)->format('H:i:s')
+      );
+    };
+
+    $timeInSession = in_array($session, ['morning_in', 'afternoon_in'], true);
+
+    $inSession = $session === 'morning_in' || $session === 'morning_out'
+      ? 'morning_in'
+      : 'afternoon_in';
+
+    $outSession = $session === 'morning_in' || $session === 'morning_out'
+      ? 'morning_out'
+      : 'afternoon_out';
+
+    $verifiedField = $session . '_verified';
+
+    $loggedTime = $attendance?->{$session};
+    $timeIn = $parseAttendanceTime($attendance?->{$inSession});
+    $timeOut = $parseAttendanceTime($attendance?->{$outSession});
+
+    $isPastDay = $dateKey < $now->toDateString();
+    $isOpen = !$isPastDay && $now->lessThanOrEqualTo($cutoff);
+
+    if (!$timeIn) {
+      return $isOpen ? 'notStarted' : 'absent';
+    }
+
+    if (!$timeInSession && !$timeOut) {
+      return $isOpen ? 'inProgress' : 'incomplete';
+    }
+
+    if (!(bool) $attendance->{$verifiedField}) {
+      return 'pending';
+    }
+
+    if ($timeInSession) {
+      $scheduledIn = $session === 'morning_in' ? $morningIn : $afternoonIn;
+
+      if ($loggedTime && $parseAttendanceTime($loggedTime)?->greaterThan($scheduledIn->copy()->addMinutes($graceMinutes))) {
+        return 'late';
+      }
+    }
+
+    if ($session === 'afternoon_out' && $timeOut?->greaterThan($afternoonOut)) {
+      return 'overtime';
+    }
+
+    return 'verified';
+  }
+
   /**
    * Calculate duration in hours between two time strings (HH:MM or HH:MM:SS).
    */
@@ -52,11 +157,11 @@ class TimeService {
 
   /**
    * Determine and log the next available attendance slot based on current GMT+8 time and constraints:
-   * - morning in:    >= office->morning_in (falls back to 07:30 if not set)
+   * - morning in:    >= office->morning_in (falls back to 08:00 if not set)
    * - morning out:   >= morning_in + 1 min, < 13:00
    * - afternoon in:  > 12:00, <= the office overtime cutoff
    * - afternoon out: >= afternoon_in + 1 min, <= the office overtime cutoff
-   * - overall window: office->morning_in (or 07:30) – the office overtime cutoff
+   * - overall window: office->morning_in (or 08:00) – the office overtime cutoff
    */
   public function logNextSlot(
     Attendance $attendance,
@@ -77,30 +182,39 @@ class TimeService {
 
     $timeString = $now->format('H:i:s');
 
-    $sevenThirtyAm = Carbon::today(self::TIMEZONE)->setTime(7, 30, 0);
+    $defaultMorningIn = Carbon::today(self::TIMEZONE)->setTime(
+      AttendanceConstants::DEFAULT_MORNING_IN_HOUR,
+      AttendanceConstants::DEFAULT_MORNING_IN_MINUTE,
+      0
+    );
+
     $twelvePm = Carbon::today(self::TIMEZONE)->setTime(12, 0, 0);
 
     // Resolve office schedule (always eager-loaded via Attendance::getWith)
     $office = $attendance->ojt?->office;
 
-    // Earliest allowed check-in: office morning_in if set, otherwise 07:30
+    // Earliest allowed check-in: office morning_in if set, otherwise 08:00
     $earliestMorningIn = ($office?->morning_in)
       ? Carbon::today(self::TIMEZONE)->setTimeFromTimeString(
         Carbon::parse($office->morning_in)->format('H:i:s')
       )
-      : $sevenThirtyAm;
+      : $defaultMorningIn;
 
     // Keep 5:30 PM as the fallback for offices created before the setting existed.
     $overtimeCutoff = $office?->overtime_cutoff
       ? Carbon::today(self::TIMEZONE)->setTimeFromTimeString(
         Carbon::parse($office->overtime_cutoff)->format('H:i:s')
       )
-      : Carbon::today(self::TIMEZONE)->setTime(17, 30, 0);
+      : Carbon::today(self::TIMEZONE)->setTime(
+        AttendanceConstants::DEFAULT_AFTERNOON_OUT_HOUR,
+        AttendanceConstants::DEFAULT_AFTERNOON_OUT_MINUTE,
+        0
+      );
 
     // Global window guard
-    if ($now->lessThan($sevenThirtyAm)) {
+    if ($now->lessThan($earliestMorningIn)) {
       throw ValidationException::withMessages([
-        'attendance' => ['Attendance logging is only allowed from 7:30 AM.'],
+        'attendance' => ['Attendance logging is only allowed from ' . $earliestMorningIn->format('g:i A') . '.'],
       ]);
     }
 
@@ -207,7 +321,8 @@ class TimeService {
       if ($now->lessThan($earliestMorningIn)) {
         $label = $office?->morning_in
           ? Carbon::parse($office->morning_in)->format('h:i A')
-          : '7:30 AM';
+          : AttendanceConstants::DEFAULT_MORNING_IN_LABEL;
+
         throw ValidationException::withMessages([
           'morningIn' => ["Morning check-in is not allowed before the office schedule at {$label}."],
         ]);
@@ -388,7 +503,7 @@ class TimeService {
     }
   }
 
-    /**
+  /**
    * Validate offline attendance times against the office schedule.
    */
   public function validateOfflineSlots(
@@ -418,15 +533,15 @@ class TimeService {
 
     $earliestMorningIn = $office?->morning_in
       ? Carbon::parse($office->morning_in, $timezone)
-      : Carbon::parse('07:30:00', $timezone);
+      : Carbon::parse(AttendanceConstants::DEFAULT_MORNING_IN_TIME, $timezone);
 
     $overtimeCutoff = $office?->overtime_cutoff
       ? Carbon::parse($office->overtime_cutoff, $timezone)
-      : Carbon::parse('17:30:00', $timezone);
+      : Carbon::parse(AttendanceConstants::DEFAULT_OVERTIME_CUTOFF_TIME, $timezone);
 
     $afternoonStart = $office?->afternoon_in
       ? Carbon::parse($office->afternoon_in, $timezone)
-      : Carbon::parse('12:00:00', $timezone);
+      : Carbon::parse(AttendanceConstants::DEFAULT_MORNING_OUT_TIME, $timezone);
 
     $errors = [];
 

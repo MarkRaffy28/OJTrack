@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api";
 import { AttendanceFields } from "@/components/fields/AttendanceFields";
 import { AppView } from "@/components/ui/AppView";
+import { AttendanceIndicators } from "@/components/ui/AttendanceIndicators";
 import { OfflineAttendanceIndicator } from "@/components/ui/OfflineAttendanceIndicator";
 import { RefreshButton } from "@/components/ui/RefreshButton";
 import { SafeView } from "@/components/ui/SafeView";
@@ -16,7 +17,6 @@ import { useAppForm } from "@/form/hook";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useRefresh } from "@/hooks/useRefresh";
 import {
-  AttendanceHistoryItem,
   ManualAttendanceRequest,
   ManualAttendanceRequestSchema,
 } from "@/schemas/attendance.schema";
@@ -25,15 +25,18 @@ import { AttendanceSlot } from "@/types/database.types";
 import { submitAttendance } from "@/services/attendanceSubmission.service";
 import { useAuthOjt, useAuthSession } from "@/store/auth.store";
 import { useTheme } from "@/store/settings.store";
-import { getApiErrorMessage } from "@/utils/api";
+import { getApiErrorMessage } from "@/utils/api.utils";
+import { mapAttendance } from "@/utils/attendance.utils";
 import {
   formatDateOnly,
-  formatNamedDate,
+  formatDate,
+} from "@/utils/date.utils";
+import {
   formatTimeOnly,
-  getManilaHour,
-  getManilaTimeParts,
-} from "@/utils/date.util";
-import { getEstimatedServerTime } from "@/utils/serverTime";
+  getCurrentHour,
+  getTimeParts,
+} from "@/utils/time.utils";
+import { getEstimatedServerTime } from "@/utils/serverTime.utils";
 import { manualAttendanceValidator } from "@/validators/attendance.validator";
 
 const TIPS = [
@@ -58,9 +61,9 @@ export default function ManualAttendanceScreen() {
   const { data: attendance, refetch } = useQuery({
     queryKey: ["attendance", "today"],
     enabled: studentId !== null,
-    queryFn: async (): Promise<AttendanceHistoryItem | null> => {
+    queryFn: async () => {
       try {
-        return await api.getTodayAttendance();
+        return mapAttendance(await api.getTodayAttendance());
       } catch (error) {
         const local = studentId
           ? await attendanceRepository.getByDate(studentId, formatDateOnly())
@@ -95,7 +98,7 @@ export default function ManualAttendanceScreen() {
 
   const mutation = useMutation({
     mutationFn: async (data: ManualAttendanceRequest) => {
-      if (isEditing && data.id > 0) {
+      if (isEditing && data.id && data.id > 0) {
         return api.updateManualAttendance(data);
       }
 
@@ -104,7 +107,7 @@ export default function ManualAttendanceScreen() {
       }
 
       const currentTime = new Date(getEstimatedServerTime() ?? Date.now());
-      const isAfternoon = getManilaHour(currentTime) >= 12;
+      const isAfternoon = getCurrentHour(currentTime) >= 12;
 
       const slot: AttendanceSlot =
         data.slot ??
@@ -185,16 +188,8 @@ export default function ManualAttendanceScreen() {
     form.setFieldValue("slot", undefined);
   }, [attendance]);
 
-  const slots = [
-    Boolean(attendance?.morningIn),
-    Boolean(attendance?.morningOut),
-    Boolean(attendance?.afternoonIn),
-    Boolean(attendance?.afternoonOut),
-  ];
-
-  const loggedCount = slots.filter(Boolean).length;
   const currentAttendanceTime = new Date(getEstimatedServerTime() ?? Date.now());
-  const currentTimeParts = getManilaTimeParts(currentAttendanceTime);
+  const currentTimeParts = getTimeParts(currentAttendanceTime);
 
   const isAfterChoiceThreshold =
     currentTimeParts.hour > 12 ||
@@ -248,26 +243,11 @@ export default function ManualAttendanceScreen() {
               </Text>
 
               <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                {formatNamedDate()}
+                {formatDate()}
               </Text>
             </View>
 
-            <View style={styles.progress}>
-              <View style={styles.dots}>
-                {slots.map((logged, index) => (
-                  <Icon
-                    key={index}
-                    source="circle"
-                    size={ICON_SIZES.xs}
-                    color={logged ? theme.colors.primary : theme.colors.outlineVariant}
-                  />
-                ))}
-              </View>
-
-              <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                {loggedCount}/4 logged
-              </Text>
-            </View>
+            <AttendanceIndicators attendance={attendance} office={ojt?.office} />
           </Surface>
 
           {/* QR shortcut */}
@@ -421,14 +401,6 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
-  },
-  progress: {
-    alignItems: "flex-end",
-    gap: 4,
-  },
-  dots: {
-    flexDirection: "row",
-    gap: 4,
   },
   section: {
     padding: 16,

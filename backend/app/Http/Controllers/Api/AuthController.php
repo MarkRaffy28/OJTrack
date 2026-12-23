@@ -19,6 +19,7 @@ use App\Services\EmailVerificationTokenService;
 use App\Services\PasswordResetTokenService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -66,7 +67,7 @@ class AuthController extends Controller {
     ]);
   }
 
-  public function registerStudent(RegisterStudentRequest $request): JsonResponse {
+  public function registerStudent(RegisterStudentRequest $request): JsonResource {
     $user = $request->user();
     $data = $request->validated();
 
@@ -115,12 +116,10 @@ class AuthController extends Controller {
 
     $this->activityService->log($updatedUser, ActivityAction::USER_REGISTERED, $updatedUser);
 
-    return response()->json([
-      'user' => new UserResource($updatedUser),
-    ]);
+    return UserResource::make($updatedUser);
   }
 
-  public function registerSupervisor(RegisterSupervisorRequest $request): JsonResponse {
+  public function registerSupervisor(RegisterSupervisorRequest $request): JsonResource {
     $user = $request->user();
     $data = $request->validated();
 
@@ -155,9 +154,7 @@ class AuthController extends Controller {
 
     $this->activityService->log($user, ActivityAction::USER_REGISTERED, $user);
 
-    return response()->json([
-      'user' => new UserResource($user),
-    ]);
+    return UserResource::make($user);
   }
 
   public function sendEmailVerificationLink(Request $request): JsonResponse {
@@ -269,7 +266,7 @@ class AuthController extends Controller {
     ]);
   }
 
-  public function me(Request $request): JsonResponse {
+  public function me(Request $request): JsonResource {
     $user = $request->user();
   
     $user->loadMissing([
@@ -279,9 +276,7 @@ class AuthController extends Controller {
       'emergencyContacts',
     ]);
 
-    return response()->json([
-      'user' => new UserResource($user),
-    ]);
+    return UserResource::make($user);
   }
 
   public function logout(Request $request): JsonResponse {

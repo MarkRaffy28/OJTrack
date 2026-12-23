@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { OJTStatusSchema } from "./ojt.schema";
-import { AttendanceHistoryItemSchema } from "./attendance.schema";
+import { AttendanceHistoryItemResponseSchema } from "./attendance.schema";
 
 export const StudentDashboardSchema = z.object({
   student: z.object({
@@ -17,7 +17,7 @@ export const StudentDashboardSchema = z.object({
     progress: z.coerce.number(),
   }).nullable(),
 
-  attendance: AttendanceHistoryItemSchema.pick({
+  attendance: AttendanceHistoryItemResponseSchema.pick({
     morningIn: true,
     morningOut: true,
     afternoonIn: true,

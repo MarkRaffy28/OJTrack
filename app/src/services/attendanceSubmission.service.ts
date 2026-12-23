@@ -3,9 +3,16 @@ import NetInfo from "@react-native-community/netinfo";
 
 import { api } from "@/api";
 import { attendanceRepository } from "@/database/repositories/attendance.repository";
+
+import {
+  DEFAULT_AFTERNOON_OUT_TIME,
+  DEFAULT_MORNING_IN_TIME,
+} from "@/constants/attendance.constants";
+
 import { officeRepository } from "@/database/repositories/office.repository";
 import { ManualAttendanceRequest } from "@/schemas/attendance.schema";
 import { AttendanceSlot } from "@/types/database.types";
+import { parseDateOnly } from "@/utils/date.utils";
 
 type SubmitAttendanceParams = {
   studentId: number;
@@ -14,7 +21,7 @@ type SubmitAttendanceParams = {
   slot: AttendanceSlot;
   time: string;
   overtimeCutoff?: string | null;
-  payload: ManualAttendanceRequest;
+  payload: ManualAttendanceRequest & { id?: number };
 };
 
 export const submitAttendance = async ({
@@ -47,7 +54,7 @@ export const submitAttendance = async ({
 
   // Seed the local record when the student goes offline after previously
   // loading today's server attendance but before any local sync was created.
-  if (!existing && payload.id > 0) {
+  if (!existing && payload.id && payload.id > 0) {
     await attendanceRepository.saveFromServer(
       {
         id: payload.id,
@@ -97,12 +104,14 @@ export const submitAttendance = async ({
   const cachedOffice = await officeRepository.get();
 
   const normalizedTime = time.length === 5 ? `${time}:00` : time;
-  const cutoff = overtimeCutoff ?? cachedOffice?.overtimeCutoff ?? "17:30:00";
+  const cutoff =
+    overtimeCutoff ?? cachedOffice?.overtimeCutoff ?? DEFAULT_AFTERNOON_OUT_TIME;
+
   const normalizedCutoff = cutoff.length === 5 ? `${cutoff}:00` : cutoff;
 
   // Apply the cached office rules immediately while offline. The server
   // repeats these checks when the record is synchronized.
-  const dayOfWeek = new Date(`${date}T00:00:00Z`).getUTCDay();
+  const dayOfWeek = parseDateOnly(date).getUTCDay() ;
 
   if (
     (dayOfWeek === 6 && cachedOffice?.allowSaturdayAttendance === 0) ||
@@ -111,7 +120,7 @@ export const submitAttendance = async ({
     throw new Error("Attendance is not allowed on this date.");
   }
 
-  const earliestMorningIn = cachedOffice?.morningIn ?? "07:30:00";
+  const earliestMorningIn = cachedOffice?.morningIn ?? DEFAULT_MORNING_IN_TIME;
   const afternoonStart = cachedOffice?.afternoonIn ?? "12:00:00";
 
   if (normalizedTime > normalizedCutoff) {

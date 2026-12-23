@@ -76,4 +76,13 @@ class OfficeRules {
       "after:afternoon_out",
     ];
   }
+
+  public static function overtimeMinutes(): array {
+    return [
+      "required",
+      "integer",
+      "min:0",
+      "max:1440",
+    ];
+  }
 }

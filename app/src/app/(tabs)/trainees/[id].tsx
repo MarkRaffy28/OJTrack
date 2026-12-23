@@ -3,10 +3,10 @@ import { Chip } from "@/components/ui/Chip";
 import { SafeView } from "@/components/ui/SafeView";
 import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 import { AppView } from "@/components/ui/AppView";
-import { AttendanceHistoryItem } from "@/schemas/attendance.schema";
 import { Report } from "@/schemas/report.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";
-import { capitalize } from "@/utils/string.util";
+import { mapAttendance } from "@/utils/attendance.utils";
+import { capitalize } from "@/utils/string.utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
@@ -59,7 +59,14 @@ export default function TraineeDetailScreen() {
     refetch: refetchAttendance,
   } = useQuery({
     queryKey: ["attendance", "trainee", studentId],
-    queryFn: () => api.getTraineeAttendanceHistory(studentId),
+    queryFn: async () => {
+      const history = await api.getTraineeAttendanceHistory(studentId);
+      return history.flatMap((group) =>
+        group.days
+          .filter((d): d is NonNullable<typeof d> => d !== null)
+          .map(mapAttendance),
+      ).filter((item): item is NonNullable<typeof item> => item !== null);
+    },
     enabled: !!studentId,
   });
 
@@ -360,7 +367,7 @@ export default function TraineeDetailScreen() {
                   description="This trainee has not logged any attendance entries yet."
                 />
               ) : (
-                attendanceHistory.map((item: AttendanceHistoryItem) => {
+                attendanceHistory.map((item) => {
                   const hasUnverified =
                     !item.morningInVerified ||
                     !item.morningOutVerified ||

@@ -17,6 +17,7 @@ use App\Models\Setting;
 use App\Enums\SettingKey;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Validation\ValidationException;
 
 class ReportController extends Controller {
@@ -75,7 +76,7 @@ class ReportController extends Controller {
    * GET /reports
    * Return all reports for the authenticated student or supervisor's trainees.
    */
-  public function index(Request $request): JsonResponse {
+  public function index(Request $request): JsonResource {
     $user = $request->user();
 
     if ($user->role === UserRole::SUPERVISOR) {
@@ -92,7 +93,7 @@ class ReportController extends Controller {
         ->get();
     }
 
-    return response()->json(ReportResource::collection($reports));
+    return ReportResource::collection($reports);
   }
 
   /** Return published assignments for the student's current OJT cohort. */
@@ -121,7 +122,7 @@ class ReportController extends Controller {
    * GET /reports/{id}
    * Return a single report belonging to the authenticated student or supervisor's trainee.
    */
-  public function show(Request $request, int $id): JsonResponse {
+  public function show(Request $request, int $id): JsonResource|JsonResponse {
     $user = $request->user();
 
     $query = Report::with(['student', 'reviewer', 'reportAssignment'])->where('id', $id);
@@ -140,14 +141,14 @@ class ReportController extends Controller {
       return response()->json(['message' => 'Report not found.'], 404);
     }
 
-    return response()->json(ReportResource::make($report));
+    return ReportResource::make($report);
   }
 
   /**
    * POST /reports
    * Create a new report for the authenticated student.
    */
-  public function store(CreateReportRequest $request): JsonResponse {
+  public function store(CreateReportRequest $request): JsonResource|JsonResponse {
     $user = $request->user();
     $ojt  = $this->getOngoingOjt($user);
     $data = $request->validated();
@@ -186,7 +187,7 @@ class ReportController extends Controller {
 
     $report->load(['student', 'reviewer', 'reportAssignment']);
 
-    return response()->json(ReportResource::make($report), 201);
+    return ReportResource::make($report);
   }
 
   /**
@@ -194,7 +195,7 @@ class ReportController extends Controller {
    * Update an existing report. Only the owning student may update,
    * and only while the report is still pending.
    */
-  public function update(UpdateReportRequest $request, int $id): JsonResponse {
+  public function update(UpdateReportRequest $request, int $id): JsonResource|JsonResponse {
     $user = $request->user();
 
     $report = Report::where('id', $id)
@@ -222,7 +223,7 @@ class ReportController extends Controller {
     $report->save();
     $report->load(['student', 'reviewer', 'reportAssignment']);
 
-    return response()->json(ReportResource::make($report));
+    return ReportResource::make($report);
   }
 
   /**
@@ -254,7 +255,7 @@ class ReportController extends Controller {
    * POST /reports/{id}/review
    * Supervisor review of a report (approve or reject with feedback).
    */
-  public function review(Request $request, int $id): JsonResponse {
+  public function review(Request $request, int $id): JsonResource|JsonResponse {
     $user = $request->user();
 
     if (!$user->isSupervisor() && !$user->isAdmin() && !$user->isSuperAdmin()) {
@@ -288,7 +289,7 @@ class ReportController extends Controller {
 
     $report->load(['student', 'reviewer', 'reportAssignment']);
 
-    return response()->json(ReportResource::make($report));
+    return ReportResource::make($report);
   }
 
 }

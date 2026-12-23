@@ -15,7 +15,7 @@ import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { ChangePasswordRequestSchema } from "@/schemas/auth.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useTheme } from "@/store/settings.store";
-import { getApiErrorMessage } from "@/utils/api";
+import { getApiErrorMessage } from "@/utils/api.utils";
 import { changePasswordValidator } from "@/validators/auth.validator";
 
 export default function ChangePasswordScreen() {
@@ -65,7 +65,7 @@ export default function ChangePasswordScreen() {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.scrollContent}
           >
-            <AppView>
+            <AppView bottomInset>
               <ChangePasswordFields form={form} />
 
               <Button
@@ -103,7 +103,6 @@ export default function ChangePasswordScreen() {
 const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 20,
   },
   forgotWrap: {
     alignSelf: "flex-end",

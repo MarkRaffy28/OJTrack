@@ -34,8 +34,8 @@ import {
 import { UserResponse } from "@/schemas/user.schema";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useTheme } from "@/store/settings.store";
-import { getApiErrorMessage } from "@/utils/api";
-import { getMaterialColor } from "@/utils/color.util";
+import { getApiErrorMessage } from "@/utils/api.utils";
+import { getMaterialColor } from "@/utils/color.utils";
 import { registrationValidator } from "@/validators/auth.validator";
 
 const TOP_HEIGHT = 240;
@@ -108,8 +108,8 @@ export default function CompleteRegistrationScreen() {
     },
   };
 
-  const onSuccess = async (data: UserResponse) => {
-    updateUser(data.user);
+  const onSuccess = async (user: UserResponse) => {
+    updateUser(user);
     router.replace("(tabs)/home");
   };
 

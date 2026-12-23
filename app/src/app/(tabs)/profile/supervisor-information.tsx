@@ -47,6 +47,7 @@ export default function SupervisorInformationScreen() {
       afternoonIn: office?.afternoonIn ?? "",
       afternoonOut: office?.afternoonOut ?? "",
       overtimeCutoff: office?.overtimeCutoff ?? "",
+      overtimeMinutes: office?.overtimeMinutes ?? 15,
       allowSaturdayAttendance: office?.allowSaturdayAttendance ?? false,
       allowSundayAttendance: office?.allowSundayAttendance ?? false,
     },
@@ -70,6 +71,7 @@ export default function SupervisorInformationScreen() {
       afternoonIn: office?.afternoonIn ?? "",
       afternoonOut: office?.afternoonOut ?? "",
       overtimeCutoff: office?.overtimeCutoff ?? "",
+      overtimeMinutes: office?.overtimeMinutes ?? 15,
       allowSaturdayAttendance: office?.allowSaturdayAttendance ?? false,
       allowSundayAttendance: office?.allowSundayAttendance ?? false,
     });
@@ -89,7 +91,7 @@ export default function SupervisorInformationScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={refreshUser} />
         }
       >
-        <AppView>
+        <AppView bottomInset>
           {/* Supervisor Details Section */}
           <Card style={{ marginBottom: 16 }}>
             <Card.Title title="Supervisor Details" />

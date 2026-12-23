@@ -4,8 +4,8 @@ import {
   ReportTypeSchema,
   UpdateReportForm,
 } from "@/schemas/report.schema";
-import { getPastDateRange } from "@/utils/date.util";
-import { capitalize } from "@/utils/string.util";
+import { getPastDateRange } from "@/utils/date.utils";
+import { capitalize } from "@/utils/string.utils";
 
 type ReportFormValues = UpdateReportForm;
 

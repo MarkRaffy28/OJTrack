@@ -16,7 +16,7 @@ import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { UpdateEmergencyContactRequestSchema } from "@/schemas/user.schema";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
-import { getApiErrorMessage } from "@/utils/api";
+import { getApiErrorMessage } from "@/utils/api.utils";
 
 export default function EmergencyContactScreen() {
   const showSnackbar = useShowSnackbar();
@@ -51,8 +51,8 @@ export default function EmergencyContactScreen() {
 
   const mutation = useMutation({
     mutationFn: api.updateEmergencyContact,
-    onSuccess: (data) => {
-      updateUser(data.user);
+    onSuccess: (user) => {
+      updateUser(user);
 
       setIsEditing(false);
       showSnackbar("Emergency contact updated successfully");

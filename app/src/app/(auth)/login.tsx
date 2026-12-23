@@ -31,8 +31,8 @@ import { LoginRequestSchema } from "@/schemas/auth.schema";
 import { useLogin, useRedirectPath, useSetRedirectPath } from "@/store/auth.store";
 import { useApiUrl, useSetApiUrl } from "@/store/app.store";
 import { useTheme } from "@/store/settings.store";
-import { getApiErrorMessage } from "@/utils/api";
-import { getMaterialColor } from "@/utils/color.util";
+import { getApiErrorMessage } from "@/utils/api.utils";
+import { getMaterialColor } from "@/utils/color.utils";
 
 const TOP_HEIGHT = 300;
 const WAVE_HEIGHT = 70;

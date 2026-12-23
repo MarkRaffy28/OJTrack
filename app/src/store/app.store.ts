@@ -10,7 +10,7 @@ type AppUpdateInfo = {
   minimumBuild: number;
   latestDownloadUrl: string | null;
   availableDownloadUrl: string | null;
-  webUrl: string;
+  webUrl: string | null;
   releaseNotes: string | null;
 };
 
@@ -43,7 +43,7 @@ type AppActions = {
   setApiUrl: (apiUrl: string) => Promise<void>;
   setOfflineAttendanceAvailable: (available: boolean) => void;
   setServerTime: (serverTime: string) => void;
-  setUpdateInfo: (info: AppUpdateInfo) => void;
+  setUpdateInfo: (info: AppUpdateInfo) => Promise<void>;
   setOptionalUpdate: (optionalUpdate: boolean) => void;
   setRequiredUpdate: (requiredUpdate: boolean) => void;
   setManualUpdateDialog: (manualUpdateDialog: boolean) => void;

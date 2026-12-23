@@ -1,0 +1,16 @@
+export type CaseType =
+  | "camel"
+  | "pascal"
+  | "snake"
+  | "screamingSnake"
+  | "kebab"
+  | "train"
+  | "title"
+  | "sentence"
+  | "dot"
+  | "path"
+  | "lower"
+  | "upper"
+  | "capital"
+  | "capsLock"
+  | "lowerRaw";

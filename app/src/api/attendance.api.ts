@@ -1,7 +1,11 @@
 import {
+  AttendanceDisabledDatesResponseSchema,
   AttendanceHistoryItemResponseSchema,
   AttendanceHistoryResponseSchema,
-  AttendanceResponseSchema,
+  AttendanceDayResponseSchema,
+  AttendanceSummaryRequest,
+  AttendanceSummaryRequestSchema,
+  AttendanceSummaryResponseSchema,
   ManualAttendanceRequest,
   ManualAttendanceRequestSchema,
   OfflineAttendanceSyncRequest,
@@ -14,8 +18,11 @@ import {
 } from "@/schemas/attendance.schema";
 import { get, patch, post } from "./request.api";
 
+export const getDisabledAttendanceDates = async () =>
+  get("/attendance/disabled-dates", AttendanceDisabledDatesResponseSchema);
+
 export const getTodayAttendance = async () =>
-  get("/attendance/today", AttendanceResponseSchema);
+  get("/attendance/today", AttendanceDayResponseSchema);
 
 export const submitManualAttendance = async (data: ManualAttendanceRequest) =>
   post("/attendance/manual", data, ManualAttendanceRequestSchema);
@@ -40,6 +47,14 @@ export const syncOfflineAttendance = async (data: OfflineAttendanceSyncRequest) 
   );
 };
 
+export const getAttendanceSummary = async (params?: AttendanceSummaryRequest) =>
+  get(
+    "/attendance/summary",
+    AttendanceSummaryResponseSchema,
+    params,
+    AttendanceSummaryRequestSchema,
+  );
+
 export const getAttendanceHistory = async () =>
   get("/attendance", AttendanceHistoryResponseSchema);
 
@@ -62,3 +77,4 @@ export const approveAttendance = async (id: number, slot?: string) =>
 
 export const getQrCode = async () =>
   get("/attendance/supervisor/qr", QRCodeResponseSchema);
+

@@ -18,7 +18,7 @@ import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { UpdatePersonalInformationRequestSchema } from "@/schemas/user.schema";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
-import { getApiErrorMessage } from "@/utils/api";
+import { getApiErrorMessage } from "@/utils/api.utils";
 
 export default function PersonalInformationScreen() {
   const showSnackbar = useShowSnackbar();
@@ -47,7 +47,7 @@ export default function PersonalInformationScreen() {
 
   const mutation = useMutation({
     mutationFn: api.updatePersonalInformation,
-    onSuccess: async ({ user }) => {
+    onSuccess: async (user) => {
       updateUser(user);
 
       setIsEditing(false);

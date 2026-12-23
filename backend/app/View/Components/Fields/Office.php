@@ -95,6 +95,16 @@ class Office extends BaseField {
         'type' => 'time',
         'required' => true,
       ],
+      OfficeField::OVERTIME_MINUTES => [
+        'id' => 'overtime_minutes',
+        'name' => 'overtime_minutes',
+        'label' => 'Overtime Minutes',
+        'icon' => 'timer',
+        'type' => 'number',
+        'required' => true,
+        'min' => 0,
+        'max' => 1440,
+      ],
       OfficeField::ALLOW_SATURDAY_ATTENDANCE => [
         'id' => 'allow_saturday_attendance',
         'name' => 'allow_saturday_attendance',
@@ -150,6 +160,7 @@ class Office extends BaseField {
       OfficeField::AFTERNOON_IN => $this->office->afternoon_in,
       OfficeField::AFTERNOON_OUT => $this->office->afternoon_out,
       OfficeField::OVERTIME_CUTOFF => $this->office->overtime_cutoff ?? '17:30:00',
+      OfficeField::OVERTIME_MINUTES => $this->office->overtime_minutes ?? 15,
       OfficeField::ALLOW_SATURDAY_ATTENDANCE => (bool) $this->office->allow_saturday_attendance,
       OfficeField::ALLOW_SUNDAY_ATTENDANCE => (bool) $this->office->allow_sunday_attendance,
     };

@@ -5,8 +5,10 @@ import { AppView } from "@/components/ui/AppView";
 import { SafeView } from "@/components/ui/SafeView";
 import { useRefresh } from "@/hooks/useRefresh";
 import { StudentDashboardSchema } from "@/schemas/dashboard.schema";
-import { formatDay, formatRelativeDate, getGreeting } from "@/utils/date.util";
-import { getInitials } from "@/utils/string.util";
+import { mapAttendance } from "@/utils/attendance.utils";
+import { getGreeting } from "@/utils/time.utils";
+import { formatDay, formatRelativeDate } from "@/utils/date.utils";
+import { getInitials } from "@/utils/string.utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
@@ -35,7 +37,7 @@ export function StudentDashboardScreen() {
     queryKey: ["dashboard", "student"],
     queryFn: api.getStudentDashboardMetrics,
   });
-  
+
   const { refreshing, refresh } = useRefresh({
     onRefresh: async () => {
       await queryClient.invalidateQueries({ queryKey: ["dashboard", "student"] });
@@ -48,7 +50,12 @@ export function StudentDashboardScreen() {
     queryKey: ["attendance", "recent"],
     queryFn: async () => {
       const history = await api.getAttendanceHistory();
-      return history?.slice(0, 3) || [];
+      const days = history.flatMap((group) =>
+        group.days
+          .filter((d): d is NonNullable<typeof d> => d !== null)
+          .map(mapAttendance),
+      );
+      return days.filter((item): item is NonNullable<typeof item> => item !== null).slice(0, 3);
     },
   });
 
@@ -62,420 +69,435 @@ export function StudentDashboardScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={refresh} />
-        }
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       >
         <AppView>
-        {/* 1. Header Section: Profile & Dynamic Greeting */}
-        <View style={styles.profileHeader}>
-          <View style={styles.greetingGroup}>
-            <Text
-              variant="labelMedium"
-              style={{ color: theme.colors.primary, letterSpacing: 0.8 }}
-            >
-              {getGreeting().toUpperCase()}
-            </Text>
-            <Text
-              variant="headlineSmall"
-              style={[styles.studentName, { color: theme.colors.onBackground }]}
-            >
-              {student?.name || "Student Trainee"}
-            </Text>
-            {ojt?.officeName && (
-              <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                Assigned to: {ojt.officeName}
+          {/* 1. Header Section: Profile & Dynamic Greeting */}
+          <View style={styles.profileHeader}>
+            <View style={styles.greetingGroup}>
+              <Text
+                variant="labelMedium"
+                style={{ color: theme.colors.primary, letterSpacing: 0.8 }}
+              >
+                {getGreeting().toUpperCase()}
               </Text>
-            )}
+              <Text
+                variant="headlineSmall"
+                style={[styles.studentName, { color: theme.colors.onBackground }]}
+              >
+                {student?.name || "Student Trainee"}
+              </Text>
+              {ojt?.officeName && (
+                <Text
+                  variant="bodySmall"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
+                  Assigned to: {ojt.officeName}
+                </Text>
+              )}
+            </View>
+
+            <Avatar
+              source={student?.profilePicture}
+              text={getInitials(student?.name ?? "")}
+              mode="view"
+              variant="medium"
+            />
           </View>
 
-          <Avatar
-            source={student?.profilePicture}
-            text={getInitials(student?.name ?? "")}
-            mode="view"
-            variant="medium"
-          />
-        </View>
+          {/* 2. Quick Action Banner */}
+          <Surface
+            elevation={0}
+            style={[
+              styles.heroCard,
+              {
+                backgroundColor: theme.colors.primaryContainer,
+                borderColor: theme.colors.outlineVariant,
+              },
+            ]}
+          >
+            <View style={styles.heroBody}>
+              <View style={styles.heroTextGroup}>
+                <View style={styles.badgeRow}>
+                  <View
+                    style={[
+                      styles.statusDot,
+                      { backgroundColor: theme.colors.onPrimaryContainer },
+                    ]}
+                  />
+                  <Text
+                    variant="labelSmall"
+                    style={{
+                      color: theme.colors.onPrimaryContainer,
+                      fontWeight: "700",
+                      letterSpacing: 0.8,
+                    }}
+                  >
+                    QUICK ACTION
+                  </Text>
+                </View>
 
-        {/* 2. Quick Action Banner */}
-        <Surface
-          elevation={0}
-          style={[
-            styles.heroCard,
-            {
-              backgroundColor: theme.colors.primaryContainer,
-              borderColor: theme.colors.outlineVariant,
-            },
-          ]}
-        >
-          <View style={styles.heroBody}>
-            <View style={styles.heroTextGroup}>
-              <View style={styles.badgeRow}>
-                <View
-                  style={[
-                    styles.statusDot,
-                    { backgroundColor: theme.colors.onPrimaryContainer },
-                  ]}
-                />
                 <Text
-                  variant="labelSmall"
+                  variant="headlineSmall"
+                  style={[styles.heroTitle, { color: theme.colors.onPrimaryContainer }]}
+                >
+                  Time Tracking
+                </Text>
+                <Text
+                  variant="bodySmall"
                   style={{
                     color: theme.colors.onPrimaryContainer,
-                    fontWeight: "700",
-                    letterSpacing: 0.8,
+                    opacity: 0.85,
                   }}
                 >
-                  QUICK ACTION
+                  Scan supervisor QR code to verify and log daily shift attendance.
                 </Text>
               </View>
 
-              <Text
-                variant="headlineSmall"
-                style={[styles.heroTitle, { color: theme.colors.onPrimaryContainer }]}
+              <View
+                style={[styles.heroIconBadge, { backgroundColor: theme.colors.surface }]}
               >
-                Time Tracking
-              </Text>
-              <Text
-                variant="bodySmall"
-                style={{
-                  color: theme.colors.onPrimaryContainer,
-                  opacity: 0.85,
-                }}
-              >
-                Scan supervisor QR code to verify and log daily shift attendance.
-              </Text>
+                <Icon source="qrcode-scan" size={28} color={theme.colors.primary} />
+              </View>
             </View>
 
-            <View style={[styles.heroIconBadge, { backgroundColor: theme.colors.surface }]}>
-              <Icon source="qrcode-scan" size={28} color={theme.colors.primary} />
-            </View>
-          </View>
+            <Button
+              mode="contained"
+              icon="camera"
+              buttonColor={theme.colors.onPrimaryContainer}
+              textColor={theme.colors.primaryContainer}
+              style={styles.actionButton}
+              contentStyle={styles.actionButtonContent}
+              labelStyle={styles.actionButtonLabel}
+              onPress={() => router.push("/qr/scanner")}
+            >
+              Scan Attendance QR
+            </Button>
+          </Surface>
 
-          <Button
-            mode="contained"
-            icon="camera"
-            buttonColor={theme.colors.onPrimaryContainer}
-            textColor={theme.colors.primaryContainer}
-            style={styles.actionButton}
-            contentStyle={styles.actionButtonContent}
-            labelStyle={styles.actionButtonLabel}
-            onPress={() => router.push("/qr/scanner")}
+          {/* 3. OJT Hours Progress Surface */}
+          <Surface
+            elevation={1}
+            style={[
+              styles.card,
+              {
+                backgroundColor: theme.colors.elevation.level1,
+                borderColor: theme.colors.outlineVariant,
+              },
+            ]}
           >
-            Scan Attendance QR
-          </Button>
-        </Surface>
-
-        {/* 3. OJT Hours Progress Surface */}
-        <Surface
-          elevation={1}
-          style={[
-            styles.card,
-            {
-              backgroundColor: theme.colors.elevation.level1,
-              borderColor: theme.colors.outlineVariant,
-            },
-          ]}
-        >
-          <View style={styles.cardHeader}>
-            <View style={styles.cardHeaderTitleGroup}>
-              <View
-                style={[
-                  styles.iconBox,
-                  { backgroundColor: theme.colors.secondaryContainer },
-                ]}
-              >
-                <Icon
-                  source="clock-outline"
-                  size={18}
-                  color={theme.colors.onSecondaryContainer}
-                />
-              </View>
-              <Text
-                variant="titleMedium"
-                style={[styles.cardTitle, { color: theme.colors.onSurface }]}
-              >
-                Progress Overview
-              </Text>
-            </View>
-            <Text
-              variant="labelLarge"
-              style={{ color: theme.colors.primary, fontWeight: "700" }}
-            >
-              {Math.round(progressRatio * 100)}%
-            </Text>
-          </View>
-
-          {isMetricsLoading ? (
-            <View style={styles.loaderBox}>
-              <ActivityIndicator size="small" color={theme.colors.primary} />
-            </View>
-          ) : (
-            <View style={styles.progressBody}>
-              <ProgressBar
-                progress={progressRatio}
-                color={theme.colors.primary}
-                style={[
-                  styles.progressBar,
-                  { backgroundColor: theme.colors.surfaceVariant },
-                ]}
-              />
-
-              {/* Stat Counter Grid */}
-              <View style={styles.statsGrid}>
-                <View style={styles.statCell}>
-                  <Text
-                    variant="labelSmall"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    COMPLETED
-                  </Text>
-                  <Text
-                    variant="titleMedium"
-                    style={[styles.statValue, { color: theme.colors.onSurface }]}
-                  >
-                    {ojt?.completedHours ?? 0}{" "}
-                    <Text
-                      variant="bodySmall"
-                      style={{ color: theme.colors.onSurfaceVariant }}
-                    >
-                      hrs
-                    </Text>
-                  </Text>
-                </View>
-
-                <Divider style={styles.verticalDivider} />
-
-                <View style={styles.statCell}>
-                  <Text
-                    variant="labelSmall"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    REMAINING
-                  </Text>
-                  <Text
-                    variant="titleMedium"
-                    style={[styles.statValue, { color: theme.colors.onSurface }]}
-                  >
-                    {ojt?.remainingHours ?? 0}{" "}
-                    <Text
-                      variant="bodySmall"
-                      style={{ color: theme.colors.onSurfaceVariant }}
-                    >
-                      hrs
-                    </Text>
-                  </Text>
-                </View>
-
-                <Divider style={styles.verticalDivider} />
-
-                <View style={styles.statCell}>
-                  <Text
-                    variant="labelSmall"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    REQUIRED
-                  </Text>
-                  <Text
-                    variant="titleMedium"
-                    style={[styles.statValue, { color: theme.colors.onSurface }]}
-                  >
-                    {ojt?.requiredHours ?? 0}{" "}
-                    <Text
-                      variant="bodySmall"
-                      style={{ color: theme.colors.onSurfaceVariant }}
-                    >
-                      hrs
-                    </Text>
-                  </Text>
-                </View>
-              </View>
-            </View>
-          )}
-        </Surface>
-
-        {/* 4. Report Submission Summary Row */}
-        <Surface
-          elevation={1}
-          style={[
-            styles.card,
-            {
-              backgroundColor: theme.colors.elevation.level1,
-              borderColor: theme.colors.outlineVariant,
-            },
-          ]}
-        >
-          <View style={styles.cardHeader}>
-            <View style={styles.cardHeaderTitleGroup}>
-              <View
-                style={[
-                  styles.iconBox,
-                  { backgroundColor: theme.colors.secondaryContainer },
-                ]}
-              >
-                <Icon
-                  source="file-document-outline"
-                  size={18}
-                  color={theme.colors.onSecondaryContainer}
-                />
-              </View>
-              <Text
-                variant="titleMedium"
-                style={[styles.cardTitle, { color: theme.colors.onSurface }]}
-              >
-                Reports Tracker
-              </Text>
-            </View>
-
-            <Button
-              compact
-              mode="text"
-              labelStyle={{ fontWeight: "700" }}
-              onPress={() => router.push("/reports")}
-            >
-              Manage
-            </Button>
-          </View>
-
-          <Divider />
-
-          <View style={styles.reportsGrid}>
-            <View style={styles.reportItem}>
-              <Text
-                variant="titleLarge"
-                style={[styles.reportCount, { color: theme.colors.primary }]}
-              >
-                {reports?.submitted ?? 0}
-              </Text>
-              <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                Submitted
-              </Text>
-            </View>
-
-            <Divider style={styles.verticalDivider} />
-
-            <View style={styles.reportItem}>
-              <Text
-                variant="titleLarge"
-                style={[styles.reportCount, { color: theme.colors.secondary }]}
-              >
-                {reports?.approved ?? 0}
-              </Text>
-              <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                Approved
-              </Text>
-            </View>
-
-            <Divider style={styles.verticalDivider} />
-
-            <View style={styles.reportItem}>
-              <Text
-                variant="titleLarge"
-                style={[styles.reportCount, { color: theme.colors.error }]}
-              >
-                {reports?.rejected ?? 0}
-              </Text>
-              <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                Rejected
-              </Text>
-            </View>
-          </View>
-        </Surface>
-
-        {/* 5. Recent Attendance Logs */}
-        <Surface
-          elevation={1}
-          style={[
-            styles.card,
-            {
-              backgroundColor: theme.colors.elevation.level1,
-              borderColor: theme.colors.outlineVariant,
-            },
-          ]}
-        >
-          <View style={styles.cardHeader}>
-            <View style={styles.cardHeaderTitleGroup}>
-              <View
-                style={[
-                  styles.iconBox,
-                  { backgroundColor: theme.colors.secondaryContainer },
-                ]}
-              >
-                <Icon
-                  source="history"
-                  size={18}
-                  color={theme.colors.onSecondaryContainer}
-                />
-              </View>
-              <Text
-                variant="titleMedium"
-                style={[styles.cardTitle, { color: theme.colors.onSurface }]}
-              >
-                Recent Logs
-              </Text>
-            </View>
-
-            <Button
-              compact
-              mode="text"
-              labelStyle={{ fontWeight: "700" }}
-              onPress={() => router.push("/attendance")}
-            >
-              View All
-            </Button>
-          </View>
-
-          <Divider />
-
-          {isAttendanceLoading ? (
-            <View style={styles.loaderBox}>
-              <ActivityIndicator size="small" color={theme.colors.primary} />
-            </View>
-          ) : !attendance || attendance.length === 0 ? (
-            <View style={styles.emptyBox}>
-              <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-                No attendance logs registered yet.
-              </Text>
-            </View>
-          ) : (
-            <View>
-              {attendance.map((item, index) => (
-                <View key={item.id}>
-                  <List.Item
-                    title={formatRelativeDate(new Date(item.date))}
-                    titleStyle={[styles.listTitle, { color: theme.colors.onSurface }]}
-                    description={`Logged ${item.totalHours} hours`}
-                    descriptionStyle={{ color: theme.colors.onSurfaceVariant }}
-                    left={() => (
-                      <View style={styles.chipWrapper}>
-                        <Chip
-                          text={formatDay(new Date(item.date))}
-                          variant="filled"
-                          tone="neutral"
-                          size="small"
-                        />
-                      </View>
-                    )}
-                    right={(props) => (
-                      <IconButton
-                        {...props}
-                        icon="chevron-right"
-                        size={20}
-                        iconColor={theme.colors.onSurfaceVariant}
-                      />
-                    )}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/attendance/[id]",
-                        params: { id: item.id },
-                      })
-                    }
+            <View style={styles.cardHeader}>
+              <View style={styles.cardHeaderTitleGroup}>
+                <View
+                  style={[
+                    styles.iconBox,
+                    { backgroundColor: theme.colors.secondaryContainer },
+                  ]}
+                >
+                  <Icon
+                    source="clock-outline"
+                    size={18}
+                    color={theme.colors.onSecondaryContainer}
                   />
-                  {index < attendance.length - 1 && <Divider />}
                 </View>
-              ))}
+                <Text
+                  variant="titleMedium"
+                  style={[styles.cardTitle, { color: theme.colors.onSurface }]}
+                >
+                  Progress Overview
+                </Text>
+              </View>
+              <Text
+                variant="labelLarge"
+                style={{ color: theme.colors.primary, fontWeight: "700" }}
+              >
+                {Math.round(progressRatio * 100)}%
+              </Text>
             </View>
-          )}
-        </Surface>
+
+            {isMetricsLoading ? (
+              <View style={styles.loaderBox}>
+                <ActivityIndicator size="small" color={theme.colors.primary} />
+              </View>
+            ) : (
+              <View style={styles.progressBody}>
+                <ProgressBar
+                  progress={progressRatio}
+                  color={theme.colors.primary}
+                  style={[
+                    styles.progressBar,
+                    { backgroundColor: theme.colors.surfaceVariant },
+                  ]}
+                />
+
+                {/* Stat Counter Grid */}
+                <View style={styles.statsGrid}>
+                  <View style={styles.statCell}>
+                    <Text
+                      variant="labelSmall"
+                      style={{ color: theme.colors.onSurfaceVariant }}
+                    >
+                      COMPLETED
+                    </Text>
+                    <Text
+                      variant="titleMedium"
+                      style={[styles.statValue, { color: theme.colors.onSurface }]}
+                    >
+                      {ojt?.completedHours ?? 0}{" "}
+                      <Text
+                        variant="bodySmall"
+                        style={{ color: theme.colors.onSurfaceVariant }}
+                      >
+                        hrs
+                      </Text>
+                    </Text>
+                  </View>
+
+                  <Divider style={styles.verticalDivider} />
+
+                  <View style={styles.statCell}>
+                    <Text
+                      variant="labelSmall"
+                      style={{ color: theme.colors.onSurfaceVariant }}
+                    >
+                      REMAINING
+                    </Text>
+                    <Text
+                      variant="titleMedium"
+                      style={[styles.statValue, { color: theme.colors.onSurface }]}
+                    >
+                      {ojt?.remainingHours ?? 0}{" "}
+                      <Text
+                        variant="bodySmall"
+                        style={{ color: theme.colors.onSurfaceVariant }}
+                      >
+                        hrs
+                      </Text>
+                    </Text>
+                  </View>
+
+                  <Divider style={styles.verticalDivider} />
+
+                  <View style={styles.statCell}>
+                    <Text
+                      variant="labelSmall"
+                      style={{ color: theme.colors.onSurfaceVariant }}
+                    >
+                      REQUIRED
+                    </Text>
+                    <Text
+                      variant="titleMedium"
+                      style={[styles.statValue, { color: theme.colors.onSurface }]}
+                    >
+                      {ojt?.requiredHours ?? 0}{" "}
+                      <Text
+                        variant="bodySmall"
+                        style={{ color: theme.colors.onSurfaceVariant }}
+                      >
+                        hrs
+                      </Text>
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            )}
+          </Surface>
+
+          {/* 4. Report Submission Summary Row */}
+          <Surface
+            elevation={1}
+            style={[
+              styles.card,
+              {
+                backgroundColor: theme.colors.elevation.level1,
+                borderColor: theme.colors.outlineVariant,
+              },
+            ]}
+          >
+            <View style={styles.cardHeader}>
+              <View style={styles.cardHeaderTitleGroup}>
+                <View
+                  style={[
+                    styles.iconBox,
+                    { backgroundColor: theme.colors.secondaryContainer },
+                  ]}
+                >
+                  <Icon
+                    source="file-document-outline"
+                    size={18}
+                    color={theme.colors.onSecondaryContainer}
+                  />
+                </View>
+                <Text
+                  variant="titleMedium"
+                  style={[styles.cardTitle, { color: theme.colors.onSurface }]}
+                >
+                  Reports Tracker
+                </Text>
+              </View>
+
+              <Button
+                compact
+                mode="text"
+                labelStyle={{ fontWeight: "700" }}
+                onPress={() => router.push("/reports")}
+              >
+                Manage
+              </Button>
+            </View>
+
+            <Divider />
+
+            <View style={styles.reportsGrid}>
+              <View style={styles.reportItem}>
+                <Text
+                  variant="titleLarge"
+                  style={[styles.reportCount, { color: theme.colors.primary }]}
+                >
+                  {reports?.submitted ?? 0}
+                </Text>
+                <Text
+                  variant="labelSmall"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
+                  Submitted
+                </Text>
+              </View>
+
+              <Divider style={styles.verticalDivider} />
+
+              <View style={styles.reportItem}>
+                <Text
+                  variant="titleLarge"
+                  style={[styles.reportCount, { color: theme.colors.secondary }]}
+                >
+                  {reports?.approved ?? 0}
+                </Text>
+                <Text
+                  variant="labelSmall"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
+                  Approved
+                </Text>
+              </View>
+
+              <Divider style={styles.verticalDivider} />
+
+              <View style={styles.reportItem}>
+                <Text
+                  variant="titleLarge"
+                  style={[styles.reportCount, { color: theme.colors.error }]}
+                >
+                  {reports?.rejected ?? 0}
+                </Text>
+                <Text
+                  variant="labelSmall"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
+                  Rejected
+                </Text>
+              </View>
+            </View>
+          </Surface>
+
+          {/* 5. Recent Attendance Logs */}
+          <Surface
+            elevation={1}
+            style={[
+              styles.card,
+              {
+                backgroundColor: theme.colors.elevation.level1,
+                borderColor: theme.colors.outlineVariant,
+              },
+            ]}
+          >
+            <View style={styles.cardHeader}>
+              <View style={styles.cardHeaderTitleGroup}>
+                <View
+                  style={[
+                    styles.iconBox,
+                    { backgroundColor: theme.colors.secondaryContainer },
+                  ]}
+                >
+                  <Icon
+                    source="history"
+                    size={18}
+                    color={theme.colors.onSecondaryContainer}
+                  />
+                </View>
+                <Text
+                  variant="titleMedium"
+                  style={[styles.cardTitle, { color: theme.colors.onSurface }]}
+                >
+                  Recent Logs
+                </Text>
+              </View>
+
+              <Button
+                compact
+                mode="text"
+                labelStyle={{ fontWeight: "700" }}
+                onPress={() => router.push("/attendance")}
+              >
+                View All
+              </Button>
+            </View>
+
+            <Divider />
+
+            {isAttendanceLoading ? (
+              <View style={styles.loaderBox}>
+                <ActivityIndicator size="small" color={theme.colors.primary} />
+              </View>
+            ) : !attendance || attendance.length === 0 ? (
+              <View style={styles.emptyBox}>
+                <Text
+                  variant="bodyMedium"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
+                  No attendance logs registered yet.
+                </Text>
+              </View>
+            ) : (
+              <View>
+                {attendance.map((item, index) => (
+                  <View key={item.id}>
+                    <List.Item
+                      title={formatRelativeDate(item.date)}
+                      titleStyle={[styles.listTitle, { color: theme.colors.onSurface }]}
+                      description={`Logged ${item.totalHours} hours`}
+                      descriptionStyle={{ color: theme.colors.onSurfaceVariant }}
+                      left={() => (
+                        <View style={styles.chipWrapper}>
+                          <Chip
+                            text={formatDay(item.date)}
+                            variant="filled"
+                            tone="neutral"
+                            size="small"
+                          />
+                        </View>
+                      )}
+                      right={(props) => (
+                        <IconButton
+                          {...props}
+                          icon="chevron-right"
+                          size={20}
+                          iconColor={theme.colors.onSurfaceVariant}
+                        />
+                      )}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/attendance/[id]",
+                          params: { id: item.id },
+                        })
+                      }
+                    />
+                    {index < attendance.length - 1 && <Divider />}
+                  </View>
+                ))}
+              </View>
+            )}
+          </Surface>
         </AppView>
       </ScrollView>
     </SafeView>

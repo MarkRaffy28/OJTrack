@@ -17,10 +17,10 @@ export const officeRepository = {
     await db.runAsync(
       `INSERT OR REPLACE INTO offices (
         id, name, address, contactEmail, contactPhone,
-        morningIn, morningOut, afternoonIn, afternoonOut, overtimeCutoff,
+        morningIn, morningOut, afternoonIn, afternoonOut, overtimeCutoff, overtimeMinutes,
         allowSaturdayAttendance, allowSundayAttendance,
         syncedAt
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       office.id,
       office.name,
       office.address,
@@ -31,6 +31,7 @@ export const officeRepository = {
       office.afternoonIn,
       office.afternoonOut,
       office.overtimeCutoff,
+      office.overtimeMinutes,
       office.allowSaturdayAttendance,
       office.allowSundayAttendance,
       office.syncedAt
@@ -49,6 +50,7 @@ export const officeRepository = {
       afternoonIn: office.afternoonIn,
       afternoonOut: office.afternoonOut,
       overtimeCutoff: office.overtimeCutoff,
+      overtimeMinutes: office.overtimeMinutes ?? 15,
       allowSaturdayAttendance: Number(office.allowSaturdayAttendance),
       allowSundayAttendance: Number(office.allowSundayAttendance),
       syncedAt: new Date().toISOString(),

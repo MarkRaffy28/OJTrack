@@ -9,7 +9,7 @@ import { AppView } from "@/components/ui/AppView";
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useTheme } from "@/store/settings.store";
-import { getInitials } from "@/utils/string.util";
+import { getInitials } from "@/utils/string.utils";
 
 const IMAGE_BASE_URL = "https://ojtrack.online/team-images";
 

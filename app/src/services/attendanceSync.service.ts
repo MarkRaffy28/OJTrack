@@ -1,6 +1,6 @@
 import { syncOfflineAttendance } from "@/api/attendance.api";
 import { attendanceRepository } from "@/database/repositories/attendance.repository";
-import { classifyAttendanceSyncError } from "@/utils/attendanceSync";
+import { classifyAttendanceSyncError } from "@/utils/attendanceSync.utils";
 
 export const syncPendingAttendance = async (studentId: number) => {
   const pendingRecords = (await attendanceRepository.getPending(studentId)).filter(

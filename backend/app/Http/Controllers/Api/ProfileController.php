@@ -11,11 +11,11 @@ use App\Http\Resources\UserResource;
 use App\Models\EmergencyContact;
 use App\Models\User;
 use App\Utils\ProfilePictureUtil;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\JsonResource;
 use LogicException;
 
 class ProfileController extends Controller {
-  public function updateEmergencyContact(UpdateEmergencyContactRequest $request): JsonResponse {
+  public function updateEmergencyContact(UpdateEmergencyContactRequest $request): JsonResource {
     $user = $request->user();
     $data = $request->validated();
 
@@ -40,12 +40,10 @@ class ProfileController extends Controller {
       $contactData
     );
 
-    return response()->json([
-      'user' => UserResource::make($this->freshUserWithProfileDetails($user)),
-    ]);
+    return UserResource::make($this->freshUserWithProfileDetails($user));
   }
 
-  public function updatePersonalInformation(UpdatePersonalInformationRequest $request): JsonResponse {
+  public function updatePersonalInformation(UpdatePersonalInformationRequest $request): JsonResource {
     $user = $request->user();
     $data = $request->validated();
 
@@ -66,12 +64,10 @@ class ProfileController extends Controller {
       'email_verified_at' => $email_changed ? null : $user->email_verified_at,
     ])->save();
 
-    return response()->json([
-      'user' => UserResource::make($this->freshUserWithProfileDetails($user)),
-    ]);
+    return UserResource::make($this->freshUserWithProfileDetails($user));
   }
 
-  public function updateProfilePicture(UpdateProfilePictureRequest $request): JsonResponse {
+  public function updateProfilePicture(UpdateProfilePictureRequest $request): JsonResource {
     $user = $request->user();
     $uploadedFile = $request->file('profile_picture');
 
@@ -79,9 +75,7 @@ class ProfileController extends Controller {
       'profile_picture' => ProfilePictureUtil::optimize($uploadedFile->getContent()),
     ]);
 
-    return response()->json([
-      'user' => UserResource::make($this->freshUserWithProfileDetails($user)),
-    ]);
+    return UserResource::make($this->freshUserWithProfileDetails($user));
   }
 
   private function freshUserWithProfileDetails(User $user): User {

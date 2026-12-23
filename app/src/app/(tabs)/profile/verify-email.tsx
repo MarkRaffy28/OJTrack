@@ -26,8 +26,8 @@ import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useTheme } from "@/store/settings.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
-import { formatCountdown } from "@/utils/time.util";
-import { getApiErrorMessage } from "@/utils/api";
+import { formatCountdown } from "@/utils/time.utils";
+import { getApiErrorMessage } from "@/utils/api.utils";
 import { ICON_SIZES } from "@/constants/icons.constants";
 
 const NEXT_STEPS = [
@@ -77,7 +77,7 @@ export default function VerifyEmailScreen() {
     queryKey: ["auth", "me"],
     queryFn: api.me,
     refetchInterval: (query) => {
-      const user = query.state.data?.user;
+      const user = query.state.data;
 
       return user?.emailVerifiedAt ? false : 5000;
     },
@@ -110,7 +110,7 @@ export default function VerifyEmailScreen() {
   }, [resendAvailableAt]);
 
   useEffect(() => {
-    const verifiedUser = meQuery.data?.user;
+    const verifiedUser = meQuery.data;
 
     if (!verifiedUser?.emailVerifiedAt) return;
 
@@ -118,7 +118,7 @@ export default function VerifyEmailScreen() {
 
     showSnackbar("Email verified successfully!");
     router.replace("/(tabs)");
-  }, [meQuery.data?.user?.emailVerifiedAt]);
+  }, [meQuery.data?.emailVerifiedAt]);
 
   const handleResend = () => {
     sendMutation.mutate(true);
@@ -142,7 +142,7 @@ export default function VerifyEmailScreen() {
       </Appbar.Header>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <AppView>
+        <AppView bottomInset>
           <View style={styles.content}>
             <View style={styles.header}>
               <Animated.View
@@ -371,7 +371,6 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     alignItems: "center",
     gap: 12,
-    paddingBottom: 16,
   },
   button: {
     alignSelf: "stretch",

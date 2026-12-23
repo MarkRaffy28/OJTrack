@@ -2,100 +2,68 @@
 
 namespace App\Http\Resources;
 
-use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
+use App\Constants\AttendanceConstants;
+use App\Models\Attendance;
 use Carbon\Carbon;
-use Carbon\CarbonInterface;
+use Illuminate\Http\Request;
 
-class AttendanceResource extends JsonResource {
-  /**
-   * Transform the resource into an array.
-   *
-   * @return array<string, mixed>
-   */
-  public function toArray(Request $request): array {
+/**
+ * @mixin Attendance
+ */
+class AttendanceResource extends BaseResource {
+  protected function default(Request $request): array {
     return [
       'id' => $this->id,
-      'date' => $this->date ? $this->date->format('Y-m-d') : null,
+      'date' => $this->date?->format('Y-m-d'),
 
-      'morningIn' => $this->formatTime($this->morning_in),
-      'morningInVerified' => (bool) $this->morning_in_verified,
+      'flags' => $this->getFlags(),
 
-      'morningOut' => $this->formatTime($this->morning_out),
-      'morningOutVerified' => (bool) $this->morning_out_verified,
+      'logs' => [
+        $this->formatTime($this->morning_in),
+        $this->formatTime($this->morning_out),
+        $this->formatTime($this->afternoon_in),
+        $this->formatTime($this->afternoon_out),
+      ],
 
-      'afternoonIn' => $this->formatTime($this->afternoon_in),
-      'afternoonInVerified' => (bool) $this->afternoon_in_verified,
-
-      'afternoonOut' => $this->formatTime($this->afternoon_out),
-      'afternoonOutVerified' => (bool) $this->afternoon_out_verified,
-
-      'totalHours' => $this->computeTotalHours(),
-      'overtimeHours' => $this->computeOvertimeHours(),
-      'overtimeApproved' => (bool) $this->afternoon_out_verified && $this->computeOvertimeHours() > 0,
+      'totalHours' => $this->total_hours,
+      'overtimeHours' => $this->overtime_hours,
+      'overtimeApproved' => (bool) $this->is_overtime_approved,
     ];
   }
 
-  /**
-   * Compute total logged hours from morning and afternoon sessions.
-   */
-  private function computeTotalHours(): float {
-    $total = 0.0;
-
-    if ($this->morning_in && $this->morning_out) {
-      $in = Carbon::parse($this->morning_in);
-      $out = Carbon::parse($this->morning_out);
-
-      $total += max(0, $in->diffInMinutes($out, false)) / 60;
-    }
-
-    if ($this->afternoon_in && $this->afternoon_out) {
-      $in = Carbon::parse($this->afternoon_in);
-      $out = Carbon::parse($this->afternoon_out);
-
-      $total += max(0, $in->diffInMinutes($out, false)) / 60;
-    }
-
-    return round($total, 2);
+  protected function monthly(Request $request): array {
+    return collect($this->resource)->map(fn(object $group) => [
+      'month' => $group->month,
+      'days' => collect($group->days)->map(
+        fn($day) => (new static($day))->default($request)
+      )->values()->all(),
+    ])->values()->all();
   }
 
-  /** Calculate time after scheduled afternoon end, capped at the office cutoff. */
-  private function computeOvertimeHours(): float {
-    $office = $this->ojt?->office;
+  private function getFlags(): int {
+    $flags = 0;
 
-    if (!$office || !$this->afternoon_out || !$office->afternoon_out) {
-      return 0.0;
+    $values = [
+      'morning_in' => $this->morning_in,
+      'morning_out' => $this->morning_out,
+      'afternoon_in' => $this->afternoon_in,
+      'afternoon_out' => $this->afternoon_out,
+    ];
+
+    foreach ($values as $slot => $value) {
+      if ($value !== null) {
+        $flags |= AttendanceConstants::FLAGS[$slot];
+      }
+
+      if ($value !== null && $this->{"{$slot}_verified"}) {
+        $flags |= AttendanceConstants::FLAGS["{$slot}_verified"];
+      }
     }
 
-    $start = Carbon::parse($office->afternoon_out);
-    $cutoff = Carbon::parse($office->overtime_cutoff ?? '17:30:00');
-    $out = Carbon::parse($this->afternoon_out);
-
-    if ($out->lessThanOrEqualTo($start)) {
-      return 0.0;
-    }
-
-    $effectiveOut = $out->greaterThan($cutoff) ? $cutoff : $out;
-
-    return round(max(0, $start->diffInMinutes($effectiveOut, false)) / 60, 2);
+    return $flags;
   }
 
-  /**
-   * Keep attendance times in the HH:mm shape expected by the mobile app.
-   */
-  private function formatTime(mixed $value): ?string {
-    if ($value === null || $value === '') {
-      return null;
-    }
-
-    if ($value instanceof CarbonInterface) {
-      return $value->format('H:i');
-    }
-
-    try {
-      return Carbon::parse((string) $value)->format('H:i');
-    } catch (\Throwable) {
-      return null;
-    }
+  private function formatTime(?Carbon $time): ?string {
+    return $time?->format('H:i');
   }
 }

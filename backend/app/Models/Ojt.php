@@ -8,26 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * @property int $id
- * @property string $academic_year
- * @property OjtTerm $term
- * @property \Illuminate\Support\Carbon $start_date
- * @property \Illuminate\Support\Carbon $end_date
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\StudentOjt> $studentOjts
- * @property-read int|null $student_ojts_count
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Ojt newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Ojt newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Ojt query()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Ojt whereAcademicYear($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Ojt whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Ojt whereEndDate($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Ojt whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Ojt whereStartDate($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Ojt whereTerm($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Ojt whereUpdatedAt($value)
- * @mixin \Eloquent
+ * @mixin IdeHelperOjt
  */
 class Ojt extends Model {
   use HasFactory;

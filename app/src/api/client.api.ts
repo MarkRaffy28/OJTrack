@@ -1,4 +1,7 @@
 import axios from "axios";
+import Constants from "expo-constants";
+import { Platform } from "react-native";
+
 import { useAppStore } from "@/store/app.store";
 import { useAuthStore } from "@/store/auth.store";
 
@@ -16,6 +19,14 @@ api.interceptors.request.use((config) => {
   const apiUrl = useAppStore.getState().apiUrl;
 
   if (apiUrl) config.baseURL = apiUrl;
+
+  config.headers["X-App-Version"] = Constants.expoConfig?.version ?? "unknown";
+
+  config.headers["X-App-Build"] = String(
+    Constants.expoConfig?.android?.versionCode ?? "unknown",
+  );
+
+  config.headers["X-Platform"] = Platform.OS;
 
   if (session?.accessToken && config.url !== "/auth/login") {
     config.headers.Authorization = `${session.tokenType} ${session.accessToken}`;
@@ -44,6 +55,30 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 426 &&
+      error.response.data?.code === "APP_UPDATE_REQUIRED"
+    ) {
+      const data = error.response.data.data;
+
+      const store = useAppStore.getState();
+
+      void store.setUpdateInfo({
+        latestVersion: data.latestVersion,
+        latestBuild: data.latestBuild,
+        minimumVersion: data.minimumVersion,
+        minimumBuild: data.minimumBuild,
+        webUrl: data.webUrl,
+        latestDownloadUrl: data.latestDownloadUrl,
+        availableDownloadUrl: data.availableDownloadUrl,
+        releaseNotes: data.releaseNotes,
+      });
+
+      store.setOptionalUpdate(false);
+      store.setRequiredUpdate(true);
+    }
+
     if (__DEV__) {
       if (axios.isAxiosError(error)) {
         console.group();

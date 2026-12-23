@@ -4,6 +4,7 @@ use App\Enums\AccountStatus;
 use App\Enums\UserRole;
 use App\Exceptions\InvalidCredentialsException;
 use App\Http\Middleware\AppendServerTime;
+use App\Http\Middleware\EnsureSupportedAppVersion;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
   ->withMiddleware(function (Middleware $middleware): void {
     $middleware->appendToGroup('api', [
       AppendServerTime::class,
+      EnsureSupportedAppVersion::class,
     ]);
 
     $middleware->alias([

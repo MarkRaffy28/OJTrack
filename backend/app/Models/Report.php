@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\ReportStatus;
-use App\Enums\ReportType;
 use App\Models\ReportAssignment;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -13,49 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * @property int $id
- * @property int $report_assignment_id
- * @property int $student_id
- * @property int $ojt_id
- * @property \Illuminate\Support\Carbon $report_date
- * @property array<array-key, mixed>|null $document_paths
- * @property bool $is_late
- * @property ReportStatus $status
- * @property int|null $reviewed_by
- * @property \Illuminate\Support\Carbon|null $reviewed_at
- * @property string|null $feedback
- * @property \Illuminate\Support\Carbon|null $deleted_at
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read mixed $deadline
- * @property-read \App\Models\StudentOjt|null $ojt
- * @property-read ReportAssignment|null $reportAssignment
- * @property-read \App\Models\User|null $reviewer
- * @property-read \App\Models\User|null $student
- * @property-read mixed $type
- * @method static Builder<static>|Report filter(array $filters)
- * @method static Builder<static>|Report newModelQuery()
- * @method static Builder<static>|Report newQuery()
- * @method static Builder<static>|Report onlyTrashed()
- * @method static Builder<static>|Report query()
- * @method static Builder<static>|Report sort(?string $sort = 'id', ?string $direction = 'desc')
- * @method static Builder<static>|Report whereCreatedAt($value)
- * @method static Builder<static>|Report whereDeletedAt($value)
- * @method static Builder<static>|Report whereDocumentPaths($value)
- * @method static Builder<static>|Report whereFeedback($value)
- * @method static Builder<static>|Report whereId($value)
- * @method static Builder<static>|Report whereIsLate($value)
- * @method static Builder<static>|Report whereOjtId($value)
- * @method static Builder<static>|Report whereReportAssignmentId($value)
- * @method static Builder<static>|Report whereReportDate($value)
- * @method static Builder<static>|Report whereReviewedAt($value)
- * @method static Builder<static>|Report whereReviewedBy($value)
- * @method static Builder<static>|Report whereStatus($value)
- * @method static Builder<static>|Report whereStudentId($value)
- * @method static Builder<static>|Report whereUpdatedAt($value)
- * @method static Builder<static>|Report withTrashed(bool $withTrashed = true)
- * @method static Builder<static>|Report withoutTrashed()
- * @mixin \Eloquent
+ * @mixin IdeHelperReport
  */
 class Report extends Model {
   use HasFactory, SoftDeletes;

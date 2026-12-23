@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 
 import { useShowSnackbar } from "@/store/snackbar.store";
-import { getApiErrorMessage } from "@/utils/api";
+import { getApiErrorMessage } from "@/utils/api.utils";
 
 type UseRefreshProps = {
   onRefresh: () => Promise<void>;

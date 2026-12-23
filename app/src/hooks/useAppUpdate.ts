@@ -40,8 +40,11 @@ export function useAppUpdate() {
 
       if (Platform.OS !== "android" || buildNumber === null) return;
 
-      const hasDownloadUrl = !!data.latestDownloadUrl?.trim();
-      const isRequired = hasDownloadUrl && buildNumber < data.minimumBuild;
+      const hasDownloadUrl = !!(
+        data.latestDownloadUrl?.trim() || data.availableDownloadUrl?.trim()
+      );
+
+      const isRequired = buildNumber < data.minimumBuild;
       const isAvailable = hasDownloadUrl && buildNumber < data.latestBuild;
 
       setRequiredUpdate(isRequired);
@@ -61,25 +64,15 @@ export function useAppUpdate() {
     setManualUpdateDialog(false);
   };
 
-  const openWebUrl = async () => {
-    const { webUrl } = useAppStore.getState();
-
-    if (!webUrl) return;
-
-    try {
-      await Linking.openURL(webUrl);
-    } catch (error) {
-      console.error("Failed to open web URL:", error);
-    }
-  };
-
   const updateApp = async () => {
-    const { latestDownloadUrl } = useAppStore.getState();
+    const { latestDownloadUrl, availableDownloadUrl } = useAppStore.getState();
 
-    if (!latestDownloadUrl) return;
+    const url = latestDownloadUrl ?? availableDownloadUrl;
+
+    if (!url) return;
 
     try {
-      await Linking.openURL(latestDownloadUrl);
+      await Linking.openURL(url);
     } catch (error) {
       console.error("Failed to open app download:", error);
     }
@@ -97,7 +90,6 @@ export function useAppUpdate() {
     checkForUpdate,
     openUpdateDialog,
     closeUpdateDialog,
-    openWebUrl,
     updateApp,
     dismissOptionalUpdate,
   };

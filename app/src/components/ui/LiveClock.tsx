@@ -1,7 +1,7 @@
 import { ComponentProps, useEffect, useState } from "react";
 import { Text } from "react-native-paper";
 
-import { formatDateTime } from "@/utils/date.util";
+import { formatDateTime } from "@/utils/date.utils";
 
 type Props = Omit<ComponentProps<typeof Text>, "children"> & {
   intervalMs?: number;

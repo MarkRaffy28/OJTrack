@@ -3,54 +3,17 @@
 namespace App\Models;
 
 use App\Constants\AttendanceConstants;
+use App\Http\Resources\AttendanceResource;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
 
 /**
- * @property int $id
- * @property int $student_id
- * @property int $ojt_id
- * @property \Illuminate\Support\Carbon $date
- * @property \Illuminate\Support\Carbon|null $morning_in
- * @property bool $morning_in_verified
- * @property \Illuminate\Support\Carbon|null $morning_out
- * @property bool $morning_out_verified
- * @property \Illuminate\Support\Carbon|null $afternoon_in
- * @property bool $afternoon_in_verified
- * @property \Illuminate\Support\Carbon|null $afternoon_out
- * @property bool $afternoon_out_verified
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read float $approved_hours
- * @property-read array $attendance_statuses
- * @property-read bool $is_fully_approved
- * @property-read \App\Models\StudentOjt|null $ojt
- * @property-read \App\Models\User|null $student
- * @property-read float $total_hours
- * @method static Builder<static>|Attendance filter(array $filters)
- * @method static Builder<static>|Attendance newModelQuery()
- * @method static Builder<static>|Attendance newQuery()
- * @method static Builder<static>|Attendance query()
- * @method static Builder<static>|Attendance sort(?string $sort = 'date', ?string $direction = 'desc')
- * @method static Builder<static>|Attendance whereAfternoonIn($value)
- * @method static Builder<static>|Attendance whereAfternoonInVerified($value)
- * @method static Builder<static>|Attendance whereAfternoonOut($value)
- * @method static Builder<static>|Attendance whereAfternoonOutVerified($value)
- * @method static Builder<static>|Attendance whereCreatedAt($value)
- * @method static Builder<static>|Attendance whereDate($value)
- * @method static Builder<static>|Attendance whereId($value)
- * @method static Builder<static>|Attendance whereMorningIn($value)
- * @method static Builder<static>|Attendance whereMorningInVerified($value)
- * @method static Builder<static>|Attendance whereMorningOut($value)
- * @method static Builder<static>|Attendance whereMorningOutVerified($value)
- * @method static Builder<static>|Attendance whereOjtId($value)
- * @method static Builder<static>|Attendance whereStudentId($value)
- * @method static Builder<static>|Attendance whereUpdatedAt($value)
- * @mixin \Eloquent
+ * @mixin IdeHelperAttendance
  */
 class Attendance extends Model {
   use HasFactory;
@@ -102,8 +65,12 @@ class Attendance extends Model {
    */
   public function getAppends(): array {
     return [
+      'day',
+      'month',
       'approved_hours',
       'total_hours',
+      'overtime_hours',
+      'is_overtime_approved',
       'is_fully_approved',
       'attendance_statuses',
     ];
@@ -126,6 +93,18 @@ class Attendance extends Model {
       'afternoon_in_verified' => 'boolean',
       'afternoon_out_verified' => 'boolean',
     ];
+  }
+
+  protected function day(): Attribute {
+    return Attribute::make(
+      get: fn(): ?string => $this->date?->format('Y-m-d'),
+    );
+  }
+
+  protected function month(): Attribute {
+    return Attribute::make(
+      get: fn(): ?string => $this->date?->format('Y-m'),
+    );
   }
 
   protected function approvedHours(): Attribute {
@@ -161,6 +140,37 @@ class Attendance extends Model {
 
         return round($total, AttendanceConstants::HOURS_PRECISION);
       }
+    );
+  }
+
+  protected function overtimeHours(): Attribute {
+    return Attribute::make(
+      get: function (): float {
+        $office = $this->ojt?->office;
+
+        if (!$office || !$this->afternoon_out || !$office->afternoon_out) {
+          return 0.0;
+        }
+
+        $start = Carbon::parse($office->afternoon_out);
+        $cutoff = Carbon::parse($office->overtime_cutoff ?? AttendanceConstants::DEFAULT_OVERTIME_CUTOFF_TIME);
+        $out = Carbon::parse($this->afternoon_out);
+
+        if ($out->lessThanOrEqualTo($start)) {
+          return 0.0;
+        }
+
+        $effectiveOut = $out->greaterThan($cutoff) ? $cutoff : $out;
+
+        return round(max(0, $start->diffInMinutes($effectiveOut, false)) /
+          AttendanceConstants::MINUTES_PER_HOUR, AttendanceConstants::HOURS_PRECISION);
+      }
+    );
+  }
+
+  protected function isOvertimeApproved(): Attribute {
+    return Attribute::make(
+      get: fn(): bool => (bool) $this->afternoon_out_verified && $this->overtime_hours > 0
     );
   }
 
@@ -244,6 +254,16 @@ class Attendance extends Model {
       'date' => $query->orderBy($sort, $direction),
       default => $query->orderBy('date', $direction),
     };
+  }
+
+  public static function groupByMonth(Collection $attendances): Collection {
+    return $attendances
+      ->groupBy(fn(self $attendance) => $attendance->date?->format('Y-m'))
+      ->map(fn(Collection $days, string $month) => (object) [
+        'month' => $month,
+        'days' => AttendanceResource::collection($days->values()),
+      ])
+      ->values();
   }
 
   public function student(): BelongsTo {

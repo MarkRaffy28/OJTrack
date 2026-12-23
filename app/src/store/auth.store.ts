@@ -52,8 +52,8 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
         const ojt = await getOJT();
         await get().updateOjt(ojt);
       } else if (session.user.role === "supervisor") {
-        const response = await me();
-        await get().updateUser(response.user);
+        const user = await me();
+        await get().updateUser(user);
       }
     } catch {
       // Non-blocking: student may lack an assigned OJT record, or supervisor profile refresh failed
@@ -132,11 +132,11 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
 
         set({ session });
 
-        const response = await me();
+        const user = await me();
 
         const updatedSession = {
           ...session,
-          user: response.user,
+          user,
         };
 
         await AuthStorage.set(updatedSession);
@@ -146,7 +146,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
           isHydrated: true,
         });
 
-        if (response.user.role === "student") {
+        if (user.role === "student") {
           try {
             const ojt = await getOJT();
             await get().updateOjt(ojt);

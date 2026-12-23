@@ -29,6 +29,7 @@ abstract class Controller {
 
     app(ActivityService::class)->log($actor, $action, $subject, $properties);
   }
+
   /**
    * Restrict a query to the cohort selected in the web session.
    *

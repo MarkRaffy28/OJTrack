@@ -13,16 +13,9 @@ use App\Support\EvaluationCriteria;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class EvaluationController extends Controller {
-  private const MAX_POINTS = [
-    'quality' => 40,
-    'productivity' => 20,
-    'initiative' => 20,
-    'timeManagementPunctuality' => 10,
-    'properAttireGrooming' => 10,
-  ];
-
   public function show(Request $request, int $ojtId): JsonResponse {
     $ojt = $this->accessibleOjt($request, $ojtId);
     $evaluation = $ojt->evaluation?->details?->firstWhere('evaluation_type', 'supervisor');
@@ -38,7 +31,7 @@ class EvaluationController extends Controller {
     ]);
   }
 
-  public function save(Request $request, int $ojtId): JsonResponse {
+  public function save(Request $request, int $ojtId): JsonResource|JsonResponse {
     $ojt = $this->accessibleOjt($request, $ojtId);
     $this->ensureSupervisor($request);
     if (!$this->isOpen($ojt)) {
@@ -55,10 +48,10 @@ class EvaluationController extends Controller {
     $evaluation->status = EvaluationStatus::DRAFT;
     $evaluation->save();
 
-    return response()->json(EvaluationResource::make($evaluation));
+    return EvaluationResource::make($evaluation);
   }
 
-  public function submit(Request $request, int $ojtId): JsonResponse {
+  public function submit(Request $request, int $ojtId): JsonResource|JsonResponse {
     $ojt = $this->accessibleOjt($request, $ojtId);
     $this->ensureSupervisor($request);
     if (!$this->isOpen($ojt)) {
@@ -76,10 +69,10 @@ class EvaluationController extends Controller {
     $evaluation->submitted_at = now();
     $evaluation->save();
 
-    return response()->json(EvaluationResource::make($evaluation));
+    return EvaluationResource::make($evaluation);
   }
 
-  public function finalize(Request $request, int $ojtId): JsonResponse {
+  public function finalize(Request $request, int $ojtId): JsonResource|JsonResponse {
     $ojt = $this->accessibleOjt($request, $ojtId);
     $this->ensureSupervisor($request);
     $evaluation = $ojt->evaluation?->details?->firstWhere('evaluation_type', 'supervisor');
@@ -89,7 +82,8 @@ class EvaluationController extends Controller {
 
     $evaluation->status = EvaluationStatus::FINALIZED;
     $evaluation->save();
-    return response()->json(EvaluationResource::make($evaluation));
+
+    return EvaluationResource::make($evaluation);
   }
 
   private function accessibleOjt(Request $request, int $ojtId): StudentOjt {

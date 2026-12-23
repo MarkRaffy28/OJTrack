@@ -23,6 +23,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api";
 import { Dialog } from "@/components/ui/Dialog";
 import { AppView } from "@/components/ui/AppView";
+import { AttendanceIndicators } from "@/components/ui/AttendanceIndicators";
 import { LiveClock } from "@/components/ui/LiveClock";
 import { OfflineAttendanceIndicator } from "@/components/ui/OfflineAttendanceIndicator";
 import { SafeView } from "@/components/ui/SafeView";
@@ -30,7 +31,8 @@ import { ICON_SIZES } from "@/constants/icons.constants";
 import { useAuthOjt } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useTheme } from "@/store/settings.store";
-import { getApiErrorMessage } from "@/utils/api";
+import { getApiErrorMessage } from "@/utils/api.utils";
+import { mapAttendance } from "@/utils/attendance.utils";
 
 const FRAME_SIZE = 240;
 const FRAME_PADDING = 8;
@@ -169,7 +171,7 @@ export default function QRScannerScreen() {
 
   const { data: attendance } = useQuery({
     queryKey: ["attendance", "today"],
-    queryFn: api.getTodayAttendance,
+    queryFn: async () => mapAttendance(await api.getTodayAttendance()),
   });
 
   const qrAttendanceMutation = useMutation({
@@ -298,14 +300,6 @@ export default function QRScannerScreen() {
     );
   }
 
-  const slots = [
-    Boolean(attendance?.morningIn),
-    Boolean(attendance?.morningOut),
-    Boolean(attendance?.afternoonIn),
-    Boolean(attendance?.afternoonOut),
-  ];
-
-  const loggedCount = slots.filter(Boolean).length;
   const cornerColor = { borderColor: theme.colors.primary };
 
   return (
@@ -313,13 +307,17 @@ export default function QRScannerScreen() {
       <Appbar.Header elevated statusBarHeight={0}>
         <Appbar.Action icon="qrcode-scan" />
 
-        <View style={styles.titleContainer}>
-          <Text variant="titleLarge" numberOfLines={1} style={styles.title}>
-            QR Attendance
-          </Text>
+        <Appbar.Content
+          title={
+            <View style={styles.titleContainer}>
+              <Text variant="titleLarge" numberOfLines={1} style={styles.title}>
+                QR Attendance
+              </Text>
 
-          <OfflineAttendanceIndicator />
-        </View>
+              <OfflineAttendanceIndicator />
+            </View>
+          }
+        />
 
         <Tooltip title="Manual Attendance">
           <Appbar.Action
@@ -364,25 +362,7 @@ export default function QRScannerScreen() {
                 />
               </View>
 
-              <View style={styles.progress}>
-                <View style={styles.dots}>
-                  {slots.map((logged, index) => (
-                    <Icon
-                      key={index}
-                      source="circle"
-                      size={ICON_SIZES.xs}
-                      color={logged ? theme.colors.primary : theme.colors.outlineVariant}
-                    />
-                  ))}
-                </View>
-
-                <Text
-                  variant="labelSmall"
-                  style={{ color: theme.colors.onSurfaceVariant }}
-                >
-                  {loggedCount}/4 logged
-                </Text>
-              </View>
+              <AttendanceIndicators attendance={attendance} office={ojt?.office} />
             </Surface>
 
             {/* Empty area that the scanner frame is centered in */}
@@ -481,14 +461,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 16,
-  },
-  progress: {
-    alignItems: "flex-end",
-    gap: 4,
-  },
-  dots: {
-    flexDirection: "row",
-    gap: 4,
   },
   bottom: {
     alignItems: "stretch",

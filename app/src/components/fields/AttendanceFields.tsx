@@ -1,7 +1,9 @@
 import { AppFormInstance } from "@/form/hook";
-import { AttendanceHistoryItem } from "@/schemas/attendance.schema";
+import { AttendanceBase, AttendanceHistoryItemResponse } from "@/schemas/attendance.schema";
+import { useAuthOjt } from "@/store/auth.store";
+import { getAttendanceStatus } from "@/utils/attendance.utils";
 
-type AttendanceFormValues = AttendanceHistoryItem;
+type AttendanceFormValues = AttendanceHistoryItemResponse;
 
 type AttendanceFieldNames = keyof AttendanceFormValues;
 
@@ -12,17 +14,16 @@ type Props<TFormData extends Partial<AttendanceFormValues>> = {
   editable?: boolean;
 };
 
-const getAttendanceStatus = (timeValue: unknown, isVerified: boolean | undefined) => {
-  if (!timeValue) return "notYetRecorded";
-  return isVerified ? "verified" : "pending";
-};
-
 export function AttendanceFields<TFormData extends Partial<AttendanceFormValues>>({
   form,
   fields,
   readOnlyFields,
-  editable = true,
+  editable = false,
 }: Props<TFormData>) {
+  const ojt = useAuthOjt();
+  const office = ojt?.office ?? null;
+  const attendance = form.state.values as AttendanceBase;
+
   const show = (name: AttendanceFieldNames) =>
     fields === undefined || fields.includes(name);
 
@@ -44,18 +45,6 @@ export function AttendanceFields<TFormData extends Partial<AttendanceFormValues>
         </form.AppField>
       )}
 
-      {show("totalHours") && (
-        <form.AppField name="totalHours">
-          {(field) => (
-            <field.Field
-              mode={editable ? "edit" : "view"}
-              label="Total Hours"
-              icon="clock-outline"
-            />
-          )}
-        </form.AppField>
-      )}
-
       {show("morningIn") && (
         <form.AppField name="morningIn">
           {(field) => (
@@ -64,10 +53,7 @@ export function AttendanceFields<TFormData extends Partial<AttendanceFormValues>
               label="Morning In"
               icon="weather-sunny"
               disabled={isReadOnly("morningIn")}
-              attendanceStatus={getAttendanceStatus(
-                field.state.value,
-                form.state.values.morningInVerified,
-              )}
+              attendanceStatus={getAttendanceStatus(attendance, office, "morningIn")}
             />
           )}
         </form.AppField>
@@ -81,10 +67,7 @@ export function AttendanceFields<TFormData extends Partial<AttendanceFormValues>
               label="Morning Out"
               icon="weather-sunny-off"
               disabled={isReadOnly("morningOut")}
-              attendanceStatus={getAttendanceStatus(
-                field.state.value,
-                form.state.values.morningOutVerified,
-              )}
+              attendanceStatus={getAttendanceStatus(attendance, office, "morningOut")}
             />
           )}
         </form.AppField>
@@ -98,10 +81,7 @@ export function AttendanceFields<TFormData extends Partial<AttendanceFormValues>
               label="Afternoon In"
               icon="weather-sunny"
               disabled={isReadOnly("afternoonIn")}
-              attendanceStatus={getAttendanceStatus(
-                field.state.value,
-                form.state.values.afternoonInVerified,
-              )}
+              attendanceStatus={getAttendanceStatus(attendance, office, "afternoonIn")}
             />
           )}
         </form.AppField>
@@ -115,10 +95,19 @@ export function AttendanceFields<TFormData extends Partial<AttendanceFormValues>
               label="Afternoon Out"
               icon="weather-sunny-off"
               disabled={isReadOnly("afternoonOut")}
-              attendanceStatus={getAttendanceStatus(
-                field.state.value,
-                form.state.values.afternoonOutVerified,
-              )}
+              attendanceStatus={getAttendanceStatus(attendance, office, "afternoonOut")}
+            />
+          )}
+        </form.AppField>
+      )}
+
+      {show("totalHours") && (
+        <form.AppField name="totalHours">
+          {(field) => (
+            <field.Field
+              mode={editable ? "edit" : "view"}
+              label="Total Hours"
+              icon="clock-outline"
             />
           )}
         </form.AppField>

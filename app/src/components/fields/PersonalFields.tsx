@@ -1,6 +1,6 @@
 import { AppFormInstance } from "@/form/hook";
 import { BaseUser } from "@/schemas/user.schema";
-import { getBirthDateRange } from "@/utils/date.util";
+import { getBirthDateRange } from "@/utils/date.utils";
 
 type PersonalFormValues = Pick<BaseUser, "birthDate" | "gender">;
 

@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { api } from "@/api";
 import { useUpdateUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
-import { getApiErrorMessage } from "@/utils/api";
+import { getApiErrorMessage } from "@/utils/api.utils";
 
 export const useRefreshUser = () => {
   const showSnackbar = useShowSnackbar();
@@ -15,7 +15,7 @@ export const useRefreshUser = () => {
     setRefreshing(true);
 
     try {
-      const { user } = await api.me();
+      const user = await api.me();
 
       updateUser(user);
     } catch (error) {

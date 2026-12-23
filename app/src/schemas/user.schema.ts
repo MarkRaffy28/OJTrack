@@ -160,9 +160,7 @@ export const SupervisorSummarySchema = BaseUserSchema.pick({
   }).nullable(),
 });
 
-export const UserResponseSchema = z.object({
-  user: UserSchema,
-});
+export const UserResponseSchema = UserSchema;
 
 export const UpdateProfilePictureRequestSchema = z.instanceof(FormData);
 

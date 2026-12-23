@@ -1,4 +1,4 @@
-import { getOrdinalSuffix } from "./string.util";
+import { getOrdinalSuffix } from "./string.utils";
 
 declare global {
   interface Array<T> {

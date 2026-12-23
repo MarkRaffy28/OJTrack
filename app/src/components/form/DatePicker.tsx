@@ -7,7 +7,7 @@ import { IconSource } from "react-native-paper/lib/typescript/components/Icon";
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useFieldContext } from "@/form/context";
 import { useTheme } from "@/store/settings.store";
-import { formatDateOnly, formatNamedDate } from "@/utils/date.util";
+import { formatDateOnly, formatDate } from "@/utils/date.utils";
 
 interface Props extends Omit<
   DatePickerModalSingleProps,
@@ -95,7 +95,7 @@ export function FormDatePicker({
             variant="titleMedium"
             style={[styles.viewValue, { color: theme.colors.onSurface }]}
           >
-            {selectedDate ? formatNamedDate(selectedDate) : "—"}
+            {selectedDate ? formatDate(selectedDate) : "—"}
           </Text>
         </View>
       </View>
@@ -117,7 +117,7 @@ export function FormDatePicker({
           <View pointerEvents="none">
             <TextInput
               mode="outlined"
-              value={selectedDate ? formatNamedDate(selectedDate) : ""}
+              value={selectedDate ? formatDate(selectedDate) : ""}
               placeholder={`Select ${label}`}
               editable={false}
               disabled={disabled}

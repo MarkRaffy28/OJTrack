@@ -4,7 +4,7 @@ import { SafeView } from "@/components/ui/SafeView";
 import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 import { AppView } from "@/components/ui/AppView";
 import { OJT, OJTStatus } from "@/schemas/ojt.schema";
-import { capitalize } from "@/utils/string.util";
+import { capitalize } from "@/utils/string.utils";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";

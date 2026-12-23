@@ -136,8 +136,21 @@ export function OfficeFields<TFormData extends OfficeFormValues>({
             <field.TimePicker
               mode={editable ? "edit" : "view"}
               label="Overtime Cutoff"
-              icon="clock-end-outline"
+              icon="clock-end"
               disabled={isReadOnly("overtimeCutoff")}
+            />
+          )}
+        </form.AppField>
+      )}
+
+      {show("overtimeMinutes") && (
+        <form.AppField name="overtimeMinutes">
+          {(field) => (
+            <field.Field
+              mode={editable ? "edit" : "view"}
+              label="Overtime Minutes"
+              icon="timer-outline"
+              disabled={isReadOnly("overtimeMinutes")}
             />
           )}
         </form.AppField>

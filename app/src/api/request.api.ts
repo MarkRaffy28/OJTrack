@@ -20,11 +20,18 @@ export const del = async <TRequest, TResponse>(
   return responseSchema.parse(response.data);
 };
 
-export const get = async <TResponse>(
+export const get = async <TResponse, TParams = Record<string, unknown>>(
   url: string,
   responseSchema?: ZodType<TResponse>,
+  params?: TParams,
+  paramsSchema?: ZodType<TParams>,
 ) => {
-  const response = await api.get<TResponse>(url);
+  const validatedParams =
+    paramsSchema && params !== undefined ? paramsSchema.parse(params) : params;
+
+  const response = await api.get<TResponse>(url, {
+    params: validatedParams,
+  });
 
   if (!responseSchema) {
     return response.data as TResponse;
@@ -57,7 +64,10 @@ export const put = async <TRequest, TResponse>(
 ) => {
   const payload = requestSchema ? requestSchema.parse(data) : data;
   const response = await api.put<TResponse>(url, payload);
-  return responseSchema ? responseSchema.parse(response.data) : response.data as TResponse;
+
+  return responseSchema
+    ? responseSchema.parse(response.data)
+    : (response.data as TResponse);
 };
 
 export const post = async <TRequest, TResponse>(

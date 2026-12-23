@@ -5,25 +5,25 @@ import { TimePickerModal } from "react-native-paper-dates";
 import { IconSource } from "react-native-paper/lib/typescript/components/Icon";
 
 import { Chip } from "@/components/ui/Chip";
+import { ATTENDANCE_STATUS_COLORS } from "@/constants/attendance.constants";
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useFieldContext } from "@/form/context";
 import { useTheme } from "@/store/settings.store";
-import { formatTimeOnly, formatNamedTime } from "@/utils/time.util";
-import { capitalize } from "@/utils/string.util";
+import { AttendanceSessionStatus } from "@/types/attendance.types";
+import { capitalize } from "@/utils/string.utils";
+import { formatNamedTime, formatHoursMinutes } from "@/utils/time.utils";
+import { getMaterialColor } from "@/utils/color.utils";
 
-interface Props {
+type Props = {
   label: string;
   icon: IconSource;
-  attendanceStatus?: "notYetRecorded" | "pending" | "verified";
+  attendanceStatus?: AttendanceSessionStatus;
   disabled?: boolean;
   mode?: "view" | "edit";
-}
+};
 
-const ATTENDANCE_STATUS_TONE_MAP = {
-  notYetRecorded: "warning",
-  pending: "info",
-  verified: "success",
-} as const;
+const formatAttendanceStatusLabel = (status: AttendanceSessionStatus) =>
+  capitalize(status.replace(/([A-Z])/g, " $1").trim());
 
 export function FormTimePicker({
   label,
@@ -82,23 +82,14 @@ export function FormTimePicker({
     minutes: number;
   }) => {
     setVisible(false);
-    field.handleChange(formatTimeOnly(h, m));
+    field.handleChange(formatHoursMinutes(h, m));
     field.handleBlur();
     field.validate("blur");
   };
 
   const displayTime = value ? formatNamedTime(value) : "—";
 
-  const editStatusTone =
-    attendanceStatus && attendanceStatus !== "verified"
-      ? ATTENDANCE_STATUS_TONE_MAP[attendanceStatus]
-      : undefined;
-
   if (mode === "view") {
-    const statusTone = attendanceStatus
-      ? ATTENDANCE_STATUS_TONE_MAP[attendanceStatus]
-      : undefined;
-
     return (
       <View style={[styles.viewCard, { backgroundColor: theme.colors.surfaceVariant }]}>
         <View style={[styles.viewIconBadge, { backgroundColor: theme.colors.surface }]}>
@@ -115,15 +106,19 @@ export function FormTimePicker({
               {displayTime}
             </Text>
 
-            {statusTone && (
+            {attendanceStatus && (
               <Chip
-                text={capitalize(
-                  attendanceStatus?.replace("notYetRecorded", "not yet recorded") || "",
-                )}
-                tone={statusTone as "neutral" | "success" | "warning" | "info" | "error"}
+                text={formatAttendanceStatusLabel(attendanceStatus)}
                 size="small"
                 variant="filled"
-                style={{ marginLeft: "auto" }}
+                style={[
+                  styles.statusChip,
+                  {
+                    backgroundColor: getMaterialColor(
+                      ATTENDANCE_STATUS_COLORS[attendanceStatus],
+                    ),
+                  },
+                ]}
               />
             )}
           </View>
@@ -142,15 +137,19 @@ export function FormTimePicker({
             {label}
           </Text>
 
-          {editStatusTone && (
+          {attendanceStatus && attendanceStatus !== "verified" && (
             <Chip
-              text={capitalize(
-                attendanceStatus!.replace("notYetRecorded", "not yet recorded"),
-              )}
-              tone={editStatusTone}
+              text={formatAttendanceStatusLabel(attendanceStatus)}
               size="small"
               variant="filled"
-              style={styles.editStatusChip}
+              style={[
+                styles.editStatusChip,
+                {
+                  backgroundColor: getMaterialColor(
+                    ATTENDANCE_STATUS_COLORS[attendanceStatus],
+                  ),
+                },
+              ]}
             />
           )}
         </View>
@@ -264,5 +263,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+  },
+  statusChip: {
+    marginLeft: "auto",
   },
 });

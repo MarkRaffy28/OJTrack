@@ -71,6 +71,7 @@ export type LocalOffice = {
   afternoonIn: string | null;
   afternoonOut: string | null;
   overtimeCutoff: string | null;
+  overtimeMinutes: number;
 
   allowSaturdayAttendance: number;
   allowSundayAttendance: number;

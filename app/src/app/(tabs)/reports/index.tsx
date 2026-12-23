@@ -7,9 +7,9 @@ import { useAnimatedFAB } from "@/hooks/ui/useAnimatedFAB";
 import { Report, ReportTypeSchema } from "@/schemas/report.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useAppStyles } from "@/styles/app.styles";
-import { getApiErrorMessage } from "@/utils/api";
-import { formatNamedDate } from "@/utils/date.util";
-import { capitalize } from "@/utils/string.util";
+import { getApiErrorMessage } from "@/utils/api.utils";
+import { formatDate } from "@/utils/date.utils";
+import { capitalize } from "@/utils/string.utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -140,7 +140,7 @@ export default function ReportsScreen() {
             : capitalize(item.type ?? "Report")
         }
         titleStyle={[styles.itemTitle, { color: theme.colors.onSurface }]}
-        description={`Date: ${formatNamedDate(new Date(item.reportDate))}`}
+        description={`Date: ${formatDate(item.reportDate)}`}
         descriptionStyle={{ color: theme.colors.onSurfaceVariant }}
         onPress={() =>
           router.push({

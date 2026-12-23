@@ -29,7 +29,7 @@ class OfficesImport implements
   }
 
   protected function expectedTemplateId(): string {
-    return 'ojtrack.offices.v1';
+    return 'ojtrack.offices.v2';
   }
 
   public function sheets(): array {
@@ -122,6 +122,7 @@ class OfficesImport implements
         'afternoon_in' => $office['afternoon_in'],
         'afternoon_out' => $office['afternoon_out'],
         'overtime_cutoff' => $office['overtime_cutoff'],
+        'overtime_minutes' => $office['overtime_minutes'],
         'allow_saturday_attendance' => (bool) ($office['allow_saturday_attendance'] ?? false),
         'allow_sunday_attendance' => (bool) ($office['allow_sunday_attendance'] ?? false),
       ];
@@ -159,6 +160,7 @@ class OfficesImport implements
       'afternoon_in' => $this->parseExcelTime($row['afternoon_in'] ?? null),
       'afternoon_out' => $this->parseExcelTime($row['afternoon_out'] ?? null),
       'overtime_cutoff' => $this->parseExcelTime($row['overtime_cutoff'] ?? null),
+      'overtime_minutes' => $this->cleanCell($row, 'overtime_minutes'),
       'allow_saturday_attendance' => $this->parseBoolean($row['allow_saturday_attendance'] ?? null, false),
       'allow_sunday_attendance' => $this->parseBoolean($row['allow_sunday_attendance'] ?? null, false),
     ];

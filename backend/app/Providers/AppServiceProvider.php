@@ -34,6 +34,7 @@ use App\Support\EvaluationCriteria;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -52,6 +53,8 @@ class AppServiceProvider extends ServiceProvider {
    * Bootstrap any application services.
    */
   public function boot(): void {
+    JsonResource::withoutWrapping();
+
     Gate::policy(Activity::class, ActivityPolicy::class);
     Gate::policy(Attendance::class, AttendancePolicy::class);
     Gate::policy(Backup::class, BackupPolicy::class);

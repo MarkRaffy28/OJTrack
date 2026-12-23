@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Constants\AttendanceConstants;
 use App\Enums\OjtStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Attendance\AttendanceSummaryRequest;
 use App\Http\Requests\Attendance\ManualAttendanceRequest;
 use App\Http\Requests\Attendance\OfflineAttendanceSyncRequest;
 use App\Http\Requests\Attendance\QRAttendanceRequest;
 use App\Http\Requests\Attendance\UpdateAttendanceRequest;
 use App\Http\Resources\AttendanceResource;
 use App\Models\Attendance;
+use App\Models\Setting;
 use App\Models\StudentOjt;
 use App\Models\User;
 use App\Services\QrCodeTokenService;
@@ -19,6 +22,7 @@ use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -29,10 +33,173 @@ class AttendanceController extends Controller {
     $this->timeService = $timeService;
   }
 
+  public function disabledDates(): JsonResource {
+    $value = Setting::where('setting_key', 'disabled_attendance_dates')->value('setting_value');
+
+    return new JsonResource(json_decode($value ?? '[]', true) ?? []);
+  }
+
+  /**
+   * Get attendance summary for authenticated user (or specified student for supervisor).
+   */
+  public function summary(AttendanceSummaryRequest $request): JsonResponse {
+    $validated = $request->validated();
+    $range = $validated['range'] ?? 'all';
+    $now = Carbon::now(TimeService::TIMEZONE);
+    $today = $now->copy()->startOfDay();
+
+    $user = $request->user();
+    $targetStudentId = $user->role === UserRole::SUPERVISOR && !empty($validated['student_id'])
+      ? (int) $validated['student_id']
+      : $user->id;
+
+    $query = Attendance::query()
+      ->with('ojt.office')
+      ->where('student_id', $targetStudentId)
+      ->where(function ($q) {
+        $q->whereNotNull('morning_in')
+          ->orWhereNotNull('morning_out')
+          ->orWhereNotNull('afternoon_in')
+          ->orWhereNotNull('afternoon_out');
+      });
+
+    if ($user->role === UserRole::SUPERVISOR) {
+      $query->whereHas('ojt', function ($q) use ($user) {
+        $q->whereHas('supervisor', fn($supervisor) => $supervisor->whereKey($user->id));
+      });
+    }
+
+    $rangeStart = null;
+    $rangeEnd = null;
+
+    if ($range === 'month') {
+      $rangeStart = $today->copy()->startOfMonth();
+      $rangeEnd = $today->copy();
+    } elseif ($range === 'week') {
+      $rangeStart = $today->copy()->startOfWeek();
+      $rangeEnd = $today->copy();
+    } elseif ($range === 'date_range') {
+      $rangeStart = Carbon::parse($validated['start_date'], TimeService::TIMEZONE)->startOfDay();
+      $rangeEnd = Carbon::parse($validated['end_date'], TimeService::TIMEZONE)->startOfDay();
+    }
+
+    if ($rangeStart && $rangeEnd) {
+      $query->whereBetween('date', [$rangeStart->toDateString(), $rangeEnd->toDateString()]);
+    }
+
+    $records = $query->orderBy('date', 'asc')->get();
+
+    $office = $records->first()?->ojt?->office;
+    if (!$office && $user->role !== UserRole::SUPERVISOR) {
+      $office = StudentOjt::query()
+        ->with('office')
+        ->where('student_id', $targetStudentId)
+        ->where('status', OjtStatus::ONGOING)
+        ->first()?->office;
+    }
+
+    $renderedHours = 0.0;
+    $presentDays = 0;
+    $lateDays = 0;
+    $loggedDates = [];
+
+    $graceMinutes = max(0, (int) ($office?->overtime_minutes ?? 15));
+
+    $scheduledMorningIn = Carbon::parse(
+      $office?->morning_in ?? AttendanceConstants::DEFAULT_MORNING_IN_TIME,
+      TimeService::TIMEZONE
+    );
+
+    $scheduledAfternoonIn = Carbon::parse(
+      $office?->afternoon_in ?? AttendanceConstants::DEFAULT_AFTERNOON_IN_TIME,
+      TimeService::TIMEZONE
+    );
+
+    $morningCutoff = $scheduledMorningIn->copy()->addMinutes($graceMinutes);
+    $afternoonCutoff = $scheduledAfternoonIn->copy()->addMinutes($graceMinutes);
+
+    foreach ($records as $record) {
+      $dateString = $record->date?->format('Y-m-d');
+      if ($dateString) {
+        $loggedDates[$dateString] = true;
+      }
+
+      $renderedHours += $record->approved_hours;
+
+      $hasVerifiedSession =
+        ($record->morning_in && $record->morning_in_verified) ||
+        ($record->morning_out && $record->morning_out_verified) ||
+        ($record->afternoon_in && $record->afternoon_in_verified) ||
+        ($record->afternoon_out && $record->afternoon_out_verified);
+
+      if ($hasVerifiedSession) {
+        $presentDays++;
+      }
+
+      $isMorningLate = $record->morning_in && Carbon::parse(
+        $record->morning_in->format('H:i:s'),
+        TimeService::TIMEZONE
+      )->setDateFrom($morningCutoff)->greaterThan($morningCutoff);
+
+      $isAfternoonLate = $record->afternoon_in && Carbon::parse(
+        $record->afternoon_in->format('H:i:s'),
+        TimeService::TIMEZONE
+      )->setDateFrom($afternoonCutoff)->greaterThan($afternoonCutoff);
+
+      if ($isMorningLate || $isAfternoonLate) {
+        $lateDays++;
+      }
+    }
+
+    $absentDays = 0;
+    $absentStart = null;
+    $absentEnd = null;
+
+    if ($range === 'all') {
+      $firstRecord = $records->first();
+      if ($firstRecord?->date) {
+        $absentStart = Carbon::parse($firstRecord->date->format('Y-m-d'), TimeService::TIMEZONE)->startOfDay();
+        $absentEnd = $today->copy();
+      }
+    } elseif ($rangeStart && $rangeEnd) {
+      $absentStart = $rangeStart->copy();
+      $absentEnd = $rangeEnd->copy()->min($today);
+    }
+
+    if ($absentStart && $absentEnd && $absentStart->lessThanOrEqualTo($absentEnd)) {
+      $rawDisabled = Setting::query()
+        ->where('setting_key', 'disabled_attendance_dates')
+        ->value('setting_value');
+      $disabledDates = array_flip(json_decode((string) $rawDisabled, true) ?? []);
+
+      $cursor = $absentStart->copy();
+
+      while ($cursor->lessThanOrEqualTo($absentEnd)) {
+        $dateKey = $cursor->toDateString();
+        $isSaturdayBlocked = $office && $cursor->isSaturday() && !$office->allow_saturday_attendance;
+        $isSundayBlocked = $office && $cursor->isSunday() && !$office->allow_sunday_attendance;
+        $isDisabled = isset($disabledDates[$dateKey]);
+
+        if (!$isSaturdayBlocked && !$isSundayBlocked && !$isDisabled && !isset($loggedDates[$dateKey])) {
+          $absentDays++;
+        }
+
+        $cursor->addDay();
+      }
+    }
+
+    return response()->json([
+      'renderedHours' => round($renderedHours, AttendanceConstants::HOURS_PRECISION),
+      'presentDays' => $presentDays,
+      'absentDays' => $absentDays,
+      'lateDays' => $lateDays,
+    ]);
+  }
+
   /**
    * Get today's attendance record for authenticated user.
    */
-  public function today(Request $request): JsonResponse {
+  public function today(Request $request): JsonResource|JsonResponse {
     $now = Carbon::now(TimeService::TIMEZONE);
 
     $user = $request->user();
@@ -56,9 +223,8 @@ class AttendanceController extends Controller {
       $attendance->load(['ojt.student.studentDetail', 'ojt.supervisor.supervisorDetail', 'ojt.office', 'ojt.ojt']);
     }
 
-    return response()->json($attendance ? AttendanceResource::make($attendance) : null);
+    return $attendance ? AttendanceResource::make($attendance) : response()->json(null);
   }
-
 
   /**
    * Submit QR code attendance for student.
@@ -163,7 +329,7 @@ class AttendanceController extends Controller {
   /**
    * Submit or update manual attendance for today using the requested slot and derived OJT.
    */
-  public function submitManual(ManualAttendanceRequest $request): JsonResponse {
+  public function submitManual(ManualAttendanceRequest $request): JsonResource {
     $user = $request->user();
 
     return DB::transaction(function () use ($user, $request) {
@@ -199,7 +365,7 @@ class AttendanceController extends Controller {
 
       $attendance->load(['ojt.student.studentDetail', 'ojt.supervisor.supervisorDetail', 'ojt.office', 'ojt.ojt']);
 
-      return response()->json(AttendanceResource::make($attendance));
+      return AttendanceResource::make($attendance);
     });
   }
 
@@ -409,7 +575,7 @@ class AttendanceController extends Controller {
   /**
    * Get list of all attendance records for authenticated user or supervisor's trainees.
    */
-  public function index(Request $request): JsonResponse {
+  public function index(Request $request): JsonResource {
     $user = $request->user();
 
     $query = Attendance::with(['ojt.student.studentDetail', 'ojt.supervisor.supervisorDetail', 'ojt.office', 'ojt.ojt']);
@@ -437,15 +603,13 @@ class AttendanceController extends Controller {
       ->orderBy('date', 'desc')
       ->get();
 
-    return response()->json(
-      AttendanceResource::collection($records)
-    );
+    return AttendanceResource::withVariant(Attendance::groupByMonth($records), 'monthly');
   }
 
   /**
    * Get specific attendance record by ID.
    */
-  public function show(Request $request, int $id): JsonResponse {
+  public function show(Request $request, int $id): JsonResource|JsonResponse {
     $user = $request->user();
 
     $query = Attendance::with(['ojt.student.studentDetail', 'ojt.supervisor.supervisorDetail', 'ojt.office', 'ojt.ojt'])
@@ -467,15 +631,13 @@ class AttendanceController extends Controller {
       ], 404);
     }
 
-    return response()->json(
-      AttendanceResource::make($attendance)
-    );
+    return AttendanceResource::make($attendance);
   }
 
   /**
    * Update unverified attendance times for the authenticated student.
    */
-  public function update(UpdateAttendanceRequest $request, int $id): JsonResponse {
+  public function update(UpdateAttendanceRequest $request, int $id): JsonResource|JsonResponse {
     $user = $request->user();
     $data = $request->validated();
 
@@ -544,14 +706,14 @@ class AttendanceController extends Controller {
         'ojt.ojt',
       ]);
 
-      return response()->json(AttendanceResource::make($attendance));
+      return AttendanceResource::make($attendance);
     });
   }
 
   /**
    * Supervisor manual approval of unverified attendance slots.
    */
-  public function approve(Request $request, int $id): JsonResponse {
+  public function approve(Request $request, int $id): JsonResource|JsonResponse {
     $user = $request->user();
 
     if ($user->role !== UserRole::SUPERVISOR) {
@@ -595,9 +757,7 @@ class AttendanceController extends Controller {
 
     $attendance->save();
 
-    return response()->json(
-      AttendanceResource::make($attendance)
-    );
+    return AttendanceResource::make($attendance);
   }
 
   /**

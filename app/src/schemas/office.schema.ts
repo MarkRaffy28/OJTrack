@@ -29,7 +29,8 @@ export const OfficeSchema = z.object({
   morningOut: OfficeTimeSchema,
   afternoonIn: OfficeTimeSchema,
   afternoonOut: OfficeTimeSchema,
-  overtimeCutoff: OfficeTimeSchema,
+  overtimeCutoff: OfficeTimeSchema, 
+  overtimeMinutes: z.number().int().default(15),
   allowSaturdayAttendance: z.boolean().default(false),
   allowSundayAttendance: z.boolean().default(false),
 });

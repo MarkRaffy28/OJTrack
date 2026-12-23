@@ -29,6 +29,7 @@ class OfficeResource extends JsonResource {
       'afternoonIn' => $this->formatTime($this->afternoon_in),
       'afternoonOut' => $this->formatTime($this->afternoon_out),
       'overtimeCutoff' => $this->formatTime($this->overtime_cutoff),
+      'overtimeMinutes' => (int) ($this->overtime_minutes ?? 15),
       'allowSaturdayAttendance' => (bool) $this->allow_saturday_attendance,
       'allowSundayAttendance' => (bool) $this->allow_sunday_attendance,
 

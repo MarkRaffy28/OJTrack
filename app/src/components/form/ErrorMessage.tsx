@@ -56,6 +56,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 10,
     paddingHorizontal: 12,
+    marginBottom: 8,
   },
   text: {
     flex: 1,

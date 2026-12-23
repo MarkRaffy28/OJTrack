@@ -1,5 +1,5 @@
 import z from "zod";
-import { getBirthDateRange } from "@/utils/date.util";
+import { getBirthDateRange } from "@/utils/date.utils";
 
 export const changePasswordValidator = <T extends z.ZodObject<any>>(schema: T) =>
   schema.refine((data) => data.newPassword === data.confirmPassword, {

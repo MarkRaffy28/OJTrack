@@ -49,6 +49,8 @@ Route::prefix('auth')->group(function () {
 Route::prefix('attendance')
   ->middleware(['auth:sanctum', 'throttle:api'])
   ->group(function () {
+    Route::get('/disabled-dates', [AttendanceController::class, 'disabledDates']);
+    Route::get('/summary', [AttendanceController::class, 'summary']);
 
     Route::get('/today', [AttendanceController::class, 'today']);
     Route::get('/', [AttendanceController::class, 'index']);

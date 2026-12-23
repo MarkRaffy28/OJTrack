@@ -9,9 +9,10 @@ use App\Http\Resources\StudentOjtResource;
 use App\Models\StudentOjt;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class OjtController extends Controller {
-  public function index(Request $request) {
+  public function index(Request $request): JsonResource|JsonResponse {
     $user = $request->user();
 
     if ($user->role === UserRole::SUPERVISOR) {
@@ -20,15 +21,13 @@ class OjtController extends Controller {
         ->latest()
         ->get();
 
-      return response()->json(
-        StudentOjtResource::collection($ojts)
-      );
+      return StudentOjtResource::collection($ojts);
     }
 
     return $this->show($request);
   }
 
-  public function show(Request $request) {
+  public function show(Request $request): JsonResource|JsonResponse {
     $user = $request->user();
 
     $ojt = StudentOjt::with(['student.studentDetail', 'supervisor.supervisorDetail', 'office', 'ojt'])
@@ -50,12 +49,10 @@ class OjtController extends Controller {
       ], 404);
     }
 
-    return response()->json(
-      StudentOjtResource::make($ojt)
-    );
+    return StudentOjtResource::make($ojt);
   }
 
-  public function showById(Request $request, int $id) {
+  public function showById(Request $request, int $id): JsonResource|JsonResponse {
     $user = $request->user();
 
     $query = StudentOjt::with(['student.studentDetail', 'supervisor.supervisorDetail', 'office', 'ojt'])
@@ -75,9 +72,7 @@ class OjtController extends Controller {
       ], 404);
     }
 
-    return response()->json(
-      StudentOjtResource::make($ojt)
-    );
+    return StudentOjtResource::make($ojt);
   }
 
 }

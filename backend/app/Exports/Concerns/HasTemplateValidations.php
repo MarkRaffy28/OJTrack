@@ -209,7 +209,21 @@ trait HasTemplateValidations {
       $sheet,
       $column,
       "=AND(LEN(TRIM({$column}2))>0,OR(AND(ISNUMBER({$column}2),{$column}2>=0,{$column}2<1),ISNUMBER(TIMEVALUE({$column}2))))",
-      "Enter a valid time in HH:MM:SS format (e.g., 07:30:00)."
+      "Enter a valid time in HH:MM:SS format (e.g., 08:00:00)."
+    );
+  }
+
+  protected function addRequiredInteger(
+    Worksheet $sheet,
+    string $column,
+    int $min,
+    int $max
+  ): void {
+    $this->addCustomValidation(
+      $sheet,
+      $column,
+      "=AND(ISNUMBER({$column}2),{$column}2=INT({$column}2),{$column}2>={$min},{$column}2<={$max})",
+      "Enter a whole number from {$min} to {$max}."
     );
   }
 

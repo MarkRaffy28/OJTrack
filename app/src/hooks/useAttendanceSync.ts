@@ -3,7 +3,7 @@ import { queryClient } from "@/api/queryClient";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { syncPendingAttendance } from "@/services/attendanceSync.service";
 import { useShowSnackbar } from "@/store/snackbar.store";
-import { pluralize } from "@/utils/string.util";
+import { pluralize } from "@/utils/string.utils";
 
 export const useAttendanceSync = (studentId: number | null, isReady: boolean) => {
   const { isOnline } = useNetworkStatus();
@@ -43,7 +43,9 @@ export const useAttendanceSync = (studentId: number | null, isReady: boolean) =>
               refetchType: "active",
             });
 
-            showSnackbar(`Synced ${result.synced} offline attendance ${pluralize(result.synced, "record")}.`);
+            showSnackbar(
+              `Synced ${result.synced} offline attendance ${pluralize(result.synced, "record")}.`,
+            );
           }
 
           if (result.failed > 0) {

@@ -16,10 +16,9 @@ import { ICON_SIZES } from "@/constants/icons.constants";
 import { useAppForm } from "@/form/hook";
 import { useRefresh } from "@/hooks/useRefresh";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
-import { OJT } from "@/schemas/ojt.schema";
 import { useAuthOjt, useUpdateOjt } from "@/store/auth.store";
 import { useTheme } from "@/store/settings.store";
-import { getApiErrorMessage } from "@/utils/api";
+import { getApiErrorMessage } from "@/utils/api.utils";
 
 export default function OJTInformationScreen() {
   const theme = useTheme();
@@ -35,7 +34,7 @@ export default function OJTInformationScreen() {
     error,
     refetch,
     isRefetching,
-  } = useQuery<OJT>({
+  } = useQuery({
     queryKey: ["ojt"],
     queryFn: api.getOJT,
     retry: false,
@@ -80,6 +79,7 @@ export default function OJTInformationScreen() {
       afternoonIn: ojt?.office?.afternoonIn ?? "",
       afternoonOut: ojt?.office?.afternoonOut ?? "",
       overtimeCutoff: ojt?.office?.overtimeCutoff ?? "",
+      overtimeMinutes: ojt?.office?.overtimeMinutes ?? 15,
       allowSaturdayAttendance: ojt?.office?.allowSaturdayAttendance ?? false,
       allowSundayAttendance: ojt?.office?.allowSundayAttendance ?? false,
     },
@@ -117,6 +117,7 @@ export default function OJTInformationScreen() {
       afternoonIn: ojt.office?.afternoonIn ?? "",
       afternoonOut: ojt.office?.afternoonOut ?? "",
       overtimeCutoff: ojt.office?.overtimeCutoff ?? "",
+      overtimeMinutes: ojt.office?.overtimeMinutes ?? 15,
       allowSaturdayAttendance: ojt.office?.allowSaturdayAttendance ?? false,
       allowSundayAttendance: ojt.office?.allowSundayAttendance ?? false,
     });
@@ -178,7 +179,7 @@ export default function OJTInformationScreen() {
           <RefreshControl refreshing={refreshing || isRefetching} onRefresh={refresh} />
         }
       >
-        <AppView>
+        <AppView bottomInset>
           <View style={styles.content}>
             {!ojt || isLoading ? (
               <ActivityIndicator style={styles.loader} />
@@ -244,9 +245,10 @@ export default function OJTInformationScreen() {
                     size={ICON_SIZES.sm}
                     color={theme.colors.onSurfaceVariant}
                   />
+
                   <Text
                     variant="bodySmall"
-                    style={{ color: theme.colors.onSurfaceVariant }}
+                    style={[styles.footerText, { color: theme.colors.onSurfaceVariant }]}
                   >
                     Academic & OJT information are managed by the institution
                   </Text>
@@ -279,5 +281,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     marginVertical: 8,
+  },
+  footerText: {
+    flexShrink: 1,
   },
 });

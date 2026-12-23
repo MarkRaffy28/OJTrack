@@ -1,6 +1,6 @@
 import { AppFormInstance } from "@/form/hook";
 import { OJT } from "@/schemas/ojt.schema";
-import { getAcademicYearOptions, getBirthDateRange } from "@/utils/date.util";
+import { getAcademicYearOptions, getBirthDateRange } from "@/utils/date.utils";
 
 type OJTDetailFormValues = Pick<
   OJT,

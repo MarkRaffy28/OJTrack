@@ -6,7 +6,7 @@ import { useAppForm } from "@/form/hook";
 import { CreateReportForm, CreateReportFormSchema } from "@/schemas/report.schema";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useReportTemplates } from "@/store/settings.store";
-import { getApiErrorMessage } from "@/utils/api";
+import { getApiErrorMessage } from "@/utils/api.utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -20,7 +20,7 @@ import {
   useTheme,
 } from "react-native-paper";
 import * as Linking from "expo-linking";
-import { formatNamedDate } from "@/utils/date.util";
+import { formatDate } from "@/utils/date.utils";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
 
 export default function NewReportScreen() {
@@ -148,7 +148,7 @@ export default function NewReportScreen() {
                                 >
                                   {assignment.type.toUpperCase()} · Due{" "}
                                   {assignment.dueAt
-                                    ? formatNamedDate(new Date(assignment.dueAt))
+                                    ? formatDate(assignment.dueAt)
                                     : "No due date"}
                                 </Text>
                               </View>

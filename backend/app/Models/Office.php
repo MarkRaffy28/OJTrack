@@ -12,55 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * @property int $id
- * @property string $name
- * @property string|null $address
- * @property string|null $contact_email
- * @property string|null $contact_phone
- * @property \Illuminate\Support\Carbon $morning_in
- * @property \Illuminate\Support\Carbon $morning_out
- * @property \Illuminate\Support\Carbon $afternoon_in
- * @property \Illuminate\Support\Carbon $afternoon_out
- * @property \Illuminate\Support\Carbon $overtime_cutoff
- * @property bool $allow_saturday_attendance
- * @property bool $allow_sunday_attendance
- * @property \Illuminate\Support\Carbon|null $deleted_at
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read string|null $afternoon_shift
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Attendance> $attendances
- * @property-read int|null $attendances_count
- * @property-read string|null $morning_shift
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Report> $reports
- * @property-read int|null $reports_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\StudentOjt> $studentOjts
- * @property-read int|null $student_ojts_count
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\SupervisorDetail> $supervisorDetails
- * @property-read int|null $supervisor_details_count
- * @method static Builder<static>|Office newModelQuery()
- * @method static Builder<static>|Office newQuery()
- * @method static Builder<static>|Office onlyTrashed()
- * @method static Builder<static>|Office query()
- * @method static Builder<static>|Office search(?string $search)
- * @method static Builder<static>|Office sort(?string $sort = 'id', ?string $direction = 'desc')
- * @method static Builder<static>|Office whereAddress($value)
- * @method static Builder<static>|Office whereAfternoonIn($value)
- * @method static Builder<static>|Office whereAfternoonOut($value)
- * @method static Builder<static>|Office whereAllowSaturdayAttendance($value)
- * @method static Builder<static>|Office whereAllowSundayAttendance($value)
- * @method static Builder<static>|Office whereContactEmail($value)
- * @method static Builder<static>|Office whereContactPhone($value)
- * @method static Builder<static>|Office whereCreatedAt($value)
- * @method static Builder<static>|Office whereDeletedAt($value)
- * @method static Builder<static>|Office whereId($value)
- * @method static Builder<static>|Office whereMorningIn($value)
- * @method static Builder<static>|Office whereMorningOut($value)
- * @method static Builder<static>|Office whereName($value)
- * @method static Builder<static>|Office whereOvertimeCutoff($value)
- * @method static Builder<static>|Office whereUpdatedAt($value)
- * @method static Builder<static>|Office withTrashed(bool $withTrashed = true)
- * @method static Builder<static>|Office withoutTrashed()
- * @mixin \Eloquent
+ * @mixin IdeHelperOffice
  */
 class Office extends Model {
   use HasFactory, SoftDeletes;
@@ -81,6 +33,7 @@ class Office extends Model {
       'afternoon_in',
       'afternoon_out',
       'overtime_cutoff',
+      'overtime_minutes',
       'allow_saturday_attendance',
       'allow_sunday_attendance',
     ];
@@ -110,6 +63,7 @@ class Office extends Model {
       'afternoon_in' => 'datetime:H:i:s',
       'afternoon_out' => 'datetime:H:i:s',
       'overtime_cutoff' => 'datetime:H:i:s',
+      'overtime_minutes' => 'integer',
       'allow_saturday_attendance' => 'boolean',
       'allow_sunday_attendance' => 'boolean',
     ];

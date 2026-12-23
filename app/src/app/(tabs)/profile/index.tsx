@@ -36,8 +36,8 @@ import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
 import { useTheme } from "@/store/settings.store";
 import { ImagePickerResult } from "@/types/media.types";
-import { getApiErrorMessage } from "@/utils/api";
-import { getInitials } from "@/utils/string.util";
+import { getApiErrorMessage } from "@/utils/api.utils";
+import { getInitials } from "@/utils/string.utils";
 
 interface ProfileItemProps extends ComponentProps<typeof List.Item> {
   leftIcon: IconSource;
@@ -106,7 +106,7 @@ export default function ProfileScreen() {
   const mutation = useMutation({
     mutationFn: api.updateProfilePicture,
 
-    onSuccess: ({ user }) => {
+    onSuccess: (user) => {
       updateUser(user);
       clearEditingImage();
       setEditingImageSize(undefined);

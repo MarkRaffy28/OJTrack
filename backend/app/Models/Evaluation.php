@@ -8,23 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * @property int $id
- * @property int $student_ojt_id
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\EvaluationDetail> $details
- * @property-read int|null $details_count
- * @property-read \App\Models\StudentOjt|null $studentOjt
- * @method static Builder<static>|Evaluation filter(array $filters)
- * @method static Builder<static>|Evaluation newModelQuery()
- * @method static Builder<static>|Evaluation newQuery()
- * @method static Builder<static>|Evaluation query()
- * @method static Builder<static>|Evaluation sort(?string $sort = 'id', ?string $direction = 'desc')
- * @method static Builder<static>|Evaluation whereCreatedAt($value)
- * @method static Builder<static>|Evaluation whereId($value)
- * @method static Builder<static>|Evaluation whereStudentOjtId($value)
- * @method static Builder<static>|Evaluation whereUpdatedAt($value)
- * @mixin \Eloquent
+ * @mixin IdeHelperEvaluation
  */
 class Evaluation extends Model {
   public function getFillable(): array {
