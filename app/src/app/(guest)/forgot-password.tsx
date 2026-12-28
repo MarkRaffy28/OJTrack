@@ -1,7 +1,7 @@
+import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Button, Icon, Surface, Text } from "react-native-paper";
-import { router } from "expo-router";
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -162,7 +162,7 @@ export default function ForgotPasswordScreen() {
 
   const backButton = (
     <Pressable
-      onPress={() => goBack("/(auth)/login")}
+      onPress={() => goBack("/login")}
       style={styles.backButtonWrap}
       accessibilityRole="button"
       accessibilityLabel="Go back"

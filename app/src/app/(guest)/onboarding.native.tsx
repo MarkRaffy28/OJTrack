@@ -1,3 +1,6 @@
+import { Image as ExpoImage } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
@@ -12,9 +15,6 @@ import {
 } from "react-native";
 import { Button, Icon, Text } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Image as ExpoImage } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
 
 import { SafeView } from "@/components/ui/SafeView";
 import { ICON_SIZES } from "@/constants/icons.constants";
@@ -22,12 +22,12 @@ import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
 import { useSettingsStore, useTheme } from "@/store/settings.store";
 
 const IMAGES = {
-  appLogo: require("../../assets/images/logo.png"),
-  ispsc: require("../../assets/images/ispsc.png"),
-  ccs: require("../../assets/images/ccs.png"),
-  photoOne: require("../../assets/images/photo1.jpeg"),
-  photoTwo: require("../../assets/images/photo2.jpeg"),
-  photoThree: require("../../assets/images/photo3.jpeg"),
+  appLogo: require("../../../assets/images/logo.png"),
+  ispsc: require("../../../assets/images/ispsc.png"),
+  ccs: require("../../../assets/images/ccs.png"),
+  photoOne: require("../../../assets/images/photo1.jpeg"),
+  photoTwo: require("../../../assets/images/photo2.jpeg"),
+  photoThree: require("../../../assets/images/photo3.jpeg"),
 };
 
 const PHOTOS = [
@@ -205,7 +205,7 @@ export default function Onboarding() {
 
   const handleGetStarted = async () => {
     await setHasSeenOnboarding(true);
-    router.replace("/(auth)/login");
+    router.replace("/login");
   };
 
   const goToSlide = (targetIndex: number) => {

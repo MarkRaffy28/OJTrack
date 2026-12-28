@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Api\ReportController as ApiReportController;
 use App\Http\Controllers\Web\Admin\ActivityController;
 use App\Http\Controllers\Web\Admin\BackupController;
 use App\Http\Controllers\Web\Admin\DeveloperConsoleController;
@@ -421,3 +422,7 @@ Route::middleware("auth")->group(function () {
       });
   }
 });
+
+Route::get('/reports/{report}/documents/{index}', [ApiReportController::class, 'downloadDocument'])
+  ->name('api.reports.documents.download')
+  ->middleware(['signed', 'throttle:api']);

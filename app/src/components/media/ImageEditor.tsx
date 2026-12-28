@@ -1,3 +1,4 @@
+import { SaveFormat, useImageManipulator } from "expo-image-manipulator";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import {
@@ -6,11 +7,11 @@ import {
   usePinchGesture,
   useSimultaneousGestures,
 } from "react-native-gesture-handler";
-import { SaveFormat, useImageManipulator } from "expo-image-manipulator";
-import { Button, Surface, Text, useTheme } from "react-native-paper";
+import { Button, Surface, Text } from "react-native-paper";
 import Slider from "@react-native-community/slider";
 
 import { CONTENT_MAX_WIDTH } from "@/constants/responsive.constants";
+import { useTheme } from "@/store/settings.store";
 
 export interface ImageEditorResult {
   uri: string;

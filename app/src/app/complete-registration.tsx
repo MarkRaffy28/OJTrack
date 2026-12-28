@@ -1,3 +1,5 @@
+import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
 import { useRef, useState } from "react";
 import {
   Animated,
@@ -9,8 +11,6 @@ import {
   Pressable,
 } from "react-native";
 import { Icon, Text } from "react-native-paper";
-import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
 import Svg, { Path } from "react-native-svg";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
@@ -35,7 +35,6 @@ import { UserResponse } from "@/schemas/user.schema";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
 import { useTheme } from "@/store/settings.store";
 import { getApiErrorMessage } from "@/utils/api.utils";
-import { getMaterialColor } from "@/utils/color.utils";
 import { registrationValidator } from "@/validators/auth.validator";
 
 const TOP_HEIGHT = 240;
@@ -110,7 +109,7 @@ export default function CompleteRegistrationScreen() {
 
   const onSuccess = async (user: UserResponse) => {
     updateUser(user);
-    router.replace("(tabs)/home");
+    router.replace("/home");
   };
 
   const studentMutation = useMutation({
@@ -192,8 +191,8 @@ export default function CompleteRegistrationScreen() {
     }
   };
 
-  const blobPrimary = getMaterialColor("amber", { lightShade: 200, darkShade: 800 });
-  const blobSecondary = getMaterialColor("teal", { lightShade: 200, darkShade: 800 });
+  const blobPrimary = theme.colors.palette.amber(200, 800);
+  const blobSecondary = theme.colors.palette.teal(200, 800);
 
   const stepConfig = STEP_CONFIGS[currentStep];
   const isLastStep = currentStep === maxSteps - 1;

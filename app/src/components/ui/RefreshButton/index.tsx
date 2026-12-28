@@ -1,7 +1,8 @@
 import { Platform, Pressable } from "react-native";
-import { ActivityIndicator, Icon, Tooltip } from "react-native-paper";
+import { Icon, Tooltip } from "react-native-paper";
 
 import { ICON_SIZES } from "@/constants/icons.constants";
+import { QrActivityIndicator } from "../QRActivityIndicator";
 import { useRefreshButtonStyles } from "./styles";
 
 type Props = {
@@ -37,7 +38,7 @@ export function RefreshButton({
         ]}
       >
         {refreshing ? (
-          <ActivityIndicator color={color} />
+          <QrActivityIndicator color={color} />
         ) : (
           <Icon source="refresh" size={ICON_SIZES.md} color={color} />
         )}

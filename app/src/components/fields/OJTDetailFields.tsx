@@ -1,4 +1,4 @@
-import { AppFormInstance } from "@/form/hook";
+﻿import { AppFormInstance } from "@/form/hook";
 import { OJT } from "@/schemas/ojt.schema";
 import { getAcademicYearOptions, getBirthDateRange } from "@/utils/date.utils";
 
@@ -40,7 +40,7 @@ export function OJTDetailFields<TFormData extends OJTDetailFormValues>({
         <form.AppField name="academicYear">
           {(field) => (
             <field.Select
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("academicYear") ? "view" : "edit"}
               label="Academic Year"
               icon="calendar-range-outline"
               options={getAcademicYearOptions()}
@@ -54,7 +54,7 @@ export function OJTDetailFields<TFormData extends OJTDetailFormValues>({
         <form.AppField name="term">
           {(field) => (
             <field.Select
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("term") ? "view" : "edit"}
               label="Term"
               icon="calendar-outline"
               options={[
@@ -72,10 +72,10 @@ export function OJTDetailFields<TFormData extends OJTDetailFormValues>({
         <form.AppField name="requiredHours">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("requiredHours") ? "view" : "edit"}
               label="Required Hours"
               icon="clock-check-outline"
-              editable={!isReadOnly("requiredHours")}
+              disabled={isReadOnly("requiredHours")}
             />
           )}
         </form.AppField>
@@ -85,10 +85,10 @@ export function OJTDetailFields<TFormData extends OJTDetailFormValues>({
         <form.AppField name="renderedHours">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("renderedHours") ? "view" : "edit"}
               label="Rendered Hours"
               icon="history"
-              editable={!isReadOnly("renderedHours")}
+              disabled={isReadOnly("renderedHours")}
             />
           )}
         </form.AppField>
@@ -98,7 +98,7 @@ export function OJTDetailFields<TFormData extends OJTDetailFormValues>({
         <form.AppField name="status">
           {(field) => (
             <field.Select
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("status") ? "view" : "edit"}
               label="Status"
               icon="information-outline"
               options={[
@@ -116,8 +116,9 @@ export function OJTDetailFields<TFormData extends OJTDetailFormValues>({
       {show("startDate") && (
         <form.AppField name="startDate">
           {(field) => (
-            <field.DatePicker
-              mode={editable ? "edit" : "view"}
+            <field.DateTimePicker
+              type="date"
+              mode={isReadOnly("startDate") ? "view" : "edit"}
               label="Start Date"
               icon="calendar-start-outline"
               validRange={getBirthDateRange()}
@@ -130,8 +131,9 @@ export function OJTDetailFields<TFormData extends OJTDetailFormValues>({
       {show("endDate") && (
         <form.AppField name="endDate">
           {(field) => (
-            <field.DatePicker
-              mode={editable ? "edit" : "view"}
+            <field.DateTimePicker
+              type="date"
+              mode={isReadOnly("endDate") ? "view" : "edit"}
               label="End Date"
               icon="calendar-end-outline"
               validRange={getBirthDateRange()}

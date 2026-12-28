@@ -1,12 +1,26 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  startTransition,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { View } from "react-native";
-import { IconButton, Text } from "react-native-paper";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
+import { Button, IconButton, Menu, Text } from "react-native-paper";
 import Animated, {
-  FadeIn,
-  FadeInLeft,
-  FadeInRight,
-  LayoutAnimationConfig,
+  cancelAnimation,
+  Easing,
+  SharedValue,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
 } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 
 import { ATTENDANCE_SESSION_STATUS } from "@/constants/attendance.constants";
 import {
@@ -45,13 +59,148 @@ type Props = {
 };
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+const EMPTY_DAYS: CalendarDayData[] = [];
 const ANIMATION_DURATION = 220;
+const ROW_HEIGHT = 48;
+const ROW_GAP = 4;
+const PAGE_GAP = 8;
+
+// Months kept mounted on each side, as a buffer for rapid swipes.
+const PAGE_OFFSETS = [-2, -1, 0, 1, 2];
+const SPRING = {
+  damping: 30,
+  stiffness: 300,
+  mass: 1,
+  overshootClamping: true,
+};
+
+// A month key is year * 12 + monthIndex, so adjacent months differ by 1.
+function getWeekCount(monthKey: number) {
+  "worklet";
+  const year = Math.floor(monthKey / 12);
+  const monthIndex = monthKey % 12;
+  const firstWeekday = new Date(Date.UTC(year, monthIndex, 1)).getUTCDay();
+  const totalDays = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+
+  return Math.ceil((firstWeekday + totalDays) / 7);
+}
+
+type MonthPageProps = {
+  monthKey: number;
+  active: boolean;
+  position: SharedValue<number>;
+  width: SharedValue<number>;
+  todayKey: string;
+  selectedDate?: string;
+  dayMap: Map<string, CalendarDayData>;
+  disabledSet: Set<string>;
+  allowSaturdayAttendance: boolean;
+  allowSundayAttendance: boolean;
+  onPress: (date: string) => void;
+};
+
+const MonthPage = memo(function MonthPage({
+  monthKey,
+  active,
+  position,
+  width,
+  todayKey,
+  selectedDate,
+  dayMap,
+  disabledSet,
+  allowSaturdayAttendance,
+  allowSundayAttendance,
+  onPress,
+}: MonthPageProps) {
+  const styles = useCalendarStyles();
+
+  const weeks = useMemo(() => {
+    const year = Math.floor(monthKey / 12);
+    const monthIndex = monthKey % 12;
+
+    const cells = getCalendarDates(year, monthIndex).map((date) => {
+      const parts = getDateParts(date);
+      const key = formatDateOnly(date);
+      const parsed = parseDateOnly(key);
+
+      return {
+        key,
+        day: parts.day,
+        outsideMonth: parts.month !== monthIndex + 1,
+        saturday: isSaturday(parsed),
+        sunday: isSunday(parsed),
+      };
+    });
+
+    // Drop rows that fall entirely outside the month.
+    return Array.from({ length: cells.length / 7 }, (_, index) =>
+      cells.slice(index * 7, (index + 1) * 7),
+    ).filter((week) => week.some((cell) => !cell.outsideMonth));
+  }, [monthKey]);
+
+  const pageStyle = useAnimatedStyle(() => {
+    // Before layout is measured, keep other months far off screen.
+    const step = width.value ? width.value + PAGE_GAP : 10000;
+
+    return { transform: [{ translateX: (monthKey - position.value) * step }] };
+  });
+
+  return (
+    <Animated.View
+      style={[styles.page, styles.grid, pageStyle]}
+      pointerEvents={active ? "auto" : "none"}
+    >
+      {weeks.map((week, index) => (
+        <View key={index} style={styles.week}>
+          {week.map((cell) => {
+            const dayData = dayMap.get(cell.key);
+            const disabled =
+              disabledSet.has(cell.key) ||
+              (!allowSaturdayAttendance && cell.saturday) ||
+              (!allowSundayAttendance && cell.sunday);
+
+            return (
+              <CalendarDay
+                key={cell.key}
+                date={cell.key}
+                day={cell.day}
+                hours={dayData?.totalHours}
+                indicators={disabled ? undefined : dayData?.indicators}
+                today={todayKey === cell.key}
+                selected={selectedDate === cell.key}
+                disabled={disabled}
+                outsideMonth={cell.outsideMonth}
+                onPress={onPress}
+              />
+            );
+          })}
+        </View>
+      ))}
+    </Animated.View>
+  );
+});
 
 export function Calendar({
   month,
   selectedDate,
-  days = [],
-  disabledDates = [],
+  days = EMPTY_DAYS,
+  disabledDates,
   allowSaturdayAttendance = false,
   allowSundayAttendance = false,
   onMonthChange,
@@ -60,153 +209,313 @@ export function Calendar({
   const styles = useCalendarStyles();
 
   const { year, month: monthNumber } = getDateParts(month);
-  const monthIndex = monthNumber - 1;
-  const monthKey = year * 12 + monthIndex;
+
+  const monthKey = year * 12 + monthNumber - 1;
   const todayKey = formatDateOnly();
 
-  // Slide direction follows the month prop, so external changes animate too.
-  const [transition, setTransition] = useState({ monthKey, forward: true });
+  const [viewKey, setViewKey] = useState(monthKey);
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [menuYear, setMenuYear] = useState(() => Math.floor(monthKey / 12));
 
-  if (transition.monthKey !== monthKey) {
-    setTransition({ monthKey, forward: monthKey > transition.monthKey });
-  }
+  const viewYear = Math.floor(viewKey / 12);
 
-  const entering = (transition.forward ? FadeInRight : FadeInLeft).duration(
-    ANIMATION_DURATION,
-  );
+  // After a far jump, mount the target month first and its neighbors later.
+  const deferredViewKey = useDeferredValue(viewKey);
+  const pageOffsets = Math.abs(viewKey - deferredViewKey) > 2 ? [0] : PAGE_OFFSETS;
+
+  const requestedRef = useRef<number[]>([]);
+  const propKeyRef = useRef(monthKey);
+
+  const canChangeMonth = Boolean(onMonthChange);
+
+  const position = useSharedValue(monthKey);
+  const target = useSharedValue(monthKey);
+  const dragStart = useSharedValue(monthKey);
+  const width = useSharedValue(0);
 
   const dayMap = useMemo(() => new Map(days.map((day) => [day.date, day])), [days]);
-
-  const weeks = useMemo(() => {
-    const dates = getCalendarDates(year, monthIndex);
-
-    const cells = dates.map((date) => {
-      const parts = getDateParts(date);
-
-      return {
-        key: formatDateOnly(date),
-        day: parts.day,
-        outsideMonth: parts.month !== monthNumber,
-      };
-    });
-
-    // Drop rows that fall entirely outside the month, leaving only the weeks it spans.
-    return Array.from({ length: cells.length / 7 }, (_, index) =>
-      cells.slice(index * 7, (index + 1) * 7),
-    ).filter((week) => week.some((cell) => !cell.outsideMonth));
-  }, [year, monthIndex, monthNumber]);
 
   const disabledSet = useMemo(
     () => new Set(Array.isArray(disabledDates) ? disabledDates : []),
     [disabledDates],
   );
 
-  // Stable callback, so memoized days don't re-render when the parent does.
+  // Stable callbacks, so memoized pages and the gesture don't rebuild.
   const onDateSelectRef = useRef(onDateSelect);
+  const onMonthChangeRef = useRef(onMonthChange);
+  const swipingRef = useRef(false);
 
   useEffect(() => {
     onDateSelectRef.current = onDateSelect;
+    onMonthChangeRef.current = onMonthChange;
   });
 
   const handleDateSelect = useCallback((date: string) => {
-    onDateSelectRef.current?.(date);
+    // A mouse drag on web can still end in a press.
+    if (!swipingRef.current) onDateSelectRef.current?.(date);
   }, []);
 
-  const handleMonthChange = (offset: number) => {
-    onMonthChange?.(new Date(Date.UTC(year, monthIndex + offset, 1)));
+  const setSwiping = useCallback((swiping: boolean) => {
+    if (swiping) {
+      swipingRef.current = true;
+      return;
+    }
+
+    setTimeout(() => {
+      swipingRef.current = false;
+    }, 50);
+  }, []);
+
+  const requestMonth = useCallback((key: number) => {
+    requestedRef.current.push(key);
+    setViewKey(key);
+
+    // The parent screen re-render can wait too.
+    startTransition(() => {
+      onMonthChangeRef.current?.(new Date(Date.UTC(Math.floor(key / 12), key % 12, 1)));
+    });
+  }, []);
+
+  const slideTo = useCallback(
+    (key: number) => {
+      // For long jumps, start one month away so there is never a blank gap.
+      if (Math.abs(key - position.value) > 1) {
+        position.value = key - Math.sign(key - position.value);
+      }
+
+      target.value = key;
+
+      position.value = withTiming(key, {
+        duration: ANIMATION_DURATION,
+        easing: Easing.out(Easing.cubic),
+      });
+    },
+    [position, target],
+  );
+
+  useEffect(() => {
+    const index = requestedRef.current.indexOf(monthKey);
+    const unchanged = propKeyRef.current === monthKey;
+
+    propKeyRef.current = monthKey;
+
+    // The parent catching up with our own swipes must not move the calendar.
+    if (index !== -1) {
+      requestedRef.current.splice(0, index + 1);
+
+      return;
+    }
+
+    if (unchanged) return;
+
+    // Month changed from outside (e.g. a "today" button).
+    requestedRef.current = [];
+
+    setViewKey(monthKey);
+    slideTo(monthKey);
+  }, [month, monthKey, slideTo]);
+
+  const handleStep = (offset: number) => {
+    if (!canChangeMonth) return;
+
+    const next = target.value + offset;
+
+    slideTo(next);
+    requestMonth(next);
   };
+
+  const handleMonthSelect = (monthIndex: number) => {
+    setMenuVisible(false);
+
+    const next = menuYear * 12 + monthIndex;
+
+    if (next === target.value) return;
+
+    slideTo(next);
+    requestMonth(next);
+  };
+
+  const swipe = usePanGesture({
+    enabled: canChangeMonth,
+
+    // Horizontal drags swipe the month; vertical drags keep scrolling.
+    activeOffsetX: [-10, 10],
+    failOffsetY: [-10, 10],
+
+    onActivate: () => {
+      cancelAnimation(position);
+      dragStart.value = position.value;
+      scheduleOnRN(setSwiping, true);
+    },
+
+    onUpdate: (event) => {
+      const next = dragStart.value - event.translationX / (width.value + PAGE_GAP);
+
+      position.value = Math.min(Math.max(next, target.value - 1), target.value + 1);
+    },
+
+    onDeactivate: (event) => {
+      if (event.canceled) return;
+
+      const velocity = -event.velocityX / (width.value + PAGE_GAP);
+      const current = target.value;
+
+      // Judge this swipe by its own travel, so a swipe that starts while
+      // the last one is still sliding always counts.
+      const travel =
+        -(event.translationX + event.velocityX * 0.2) / (width.value + PAGE_GAP);
+      const next = current + (travel > 0.5 ? 1 : travel < -0.5 ? -1 : 0);
+
+      target.value = next;
+      position.value = withSpring(next, { ...SPRING, velocity });
+
+      if (next !== current) scheduleOnRN(requestMonth, next);
+    },
+    onFinalize: (event) => {
+      if (event.canceled) position.value = withSpring(target.value, SPRING);
+
+      scheduleOnRN(setSwiping, false);
+    },
+  });
+
+  // Height follows the finger between 4, 5 and 6 week months.
+  const viewportStyle = useAnimatedStyle(() => {
+    const from = Math.floor(position.value);
+    const progress = position.value - from;
+    const fromRows = getWeekCount(from);
+    const rows = fromRows + (getWeekCount(from + 1) - fromRows) * progress;
+
+    return { height: rows * (ROW_HEIGHT + ROW_GAP) - ROW_GAP };
+  });
 
   return (
     <View style={styles.container}>
-      <LayoutAnimationConfig skipEntering>
-        {/* Month Header */}
-        <View style={styles.header}>
-          <Animated.View key={monthKey} entering={FadeIn.duration(ANIMATION_DURATION)}>
-            <Text variant="titleLarge" style={styles.monthTitle}>
-              {formatMonth(month)}
-            </Text>
-          </Animated.View>
-
-          <View style={styles.navigation}>
+      {/* Month Header */}
+      <View style={styles.header}>
+        <Menu
+          visible={menuVisible}
+          onDismiss={() => setMenuVisible(false)}
+          anchorPosition="bottom"
+          anchor={
+            <Button
+              mode="text"
+              icon={canChangeMonth ? "menu-down" : undefined}
+              contentStyle={styles.monthButton}
+              labelStyle={styles.monthTitle}
+              accessibilityLabel="Select month"
+              disabled={!canChangeMonth}
+              onPress={() => {
+                setMenuYear(viewYear);
+                setMenuVisible(true);
+              }}
+            >
+              {formatMonth(new Date(Date.UTC(viewYear, viewKey % 12, 1)))}
+            </Button>
+          }
+        >
+          <View style={styles.yearRow}>
             <IconButton
-              mode="contained-tonal"
               icon="chevron-left"
-              accessibilityLabel="Previous month"
-              onPress={() => handleMonthChange(-1)}
+              accessibilityLabel="Previous year"
+              onPress={() => setMenuYear((value) => value - 1)}
             />
 
+            <Text variant="titleMedium">{menuYear}</Text>
+
             <IconButton
-              mode="contained-tonal"
               icon="chevron-right"
-              accessibilityLabel="Next month"
-              onPress={() => handleMonthChange(1)}
+              accessibilityLabel="Next year"
+              onPress={() => setMenuYear((value) => value + 1)}
             />
           </View>
-        </View>
 
-        {/* Weekdays */}
-        <View style={styles.weekdays}>
-          {WEEKDAYS.map((day, index) => {
-            const blocked =
-              (index === 0 && !allowSundayAttendance) ||
-              (index === 6 && !allowSaturdayAttendance);
-
-            return (
-              <View key={day} style={styles.weekday}>
-                <Text variant="labelMedium" style={styles.weekdayText(blocked)}>
-                  {day}
-                </Text>
-              </View>
-            );
-          })}
-        </View>
-
-        {/* Calendar Days */}
-        <View style={styles.viewport}>
-          <Animated.View key={monthKey} entering={entering} style={styles.grid}>
-            {weeks.map((week, index) => (
-              <View key={index} style={styles.week}>
-                {week.map((cell) => {
-                  const dayData = dayMap.get(cell.key);
-                  const date = parseDateOnly(cell.key);
-
-                  const disabled =
-                    disabledSet.has(cell.key) ||
-                    (!allowSaturdayAttendance && isSaturday(date)) ||
-                    (!allowSundayAttendance && isSunday(date));
-
-                  return (
-                    <CalendarDay
-                      key={cell.key}
-                      date={cell.key}
-                      day={cell.day}
-                      hours={dayData?.totalHours}
-                      indicators={disabled ? undefined : dayData?.indicators}
-                      today={todayKey === cell.key}
-                      selected={selectedDate === cell.key}
-                      disabled={disabled}
-                      outsideMonth={cell.outsideMonth}
-                      onPress={handleDateSelect}
-                    />
-                  );
-                })}
-              </View>
+          <View style={styles.monthGrid}>
+            {MONTHS.map((name, index) => (
+              <Button
+                key={name}
+                compact
+                mode={menuYear * 12 + index === viewKey ? "contained" : "text"}
+                style={styles.monthCell}
+                onPress={() => handleMonthSelect(index)}
+              >
+                {name}
+              </Button>
             ))}
-          </Animated.View>
+          </View>
+        </Menu>
+
+        <View style={styles.navigation}>
+          <IconButton
+            mode="contained-tonal"
+            icon="chevron-left"
+            accessibilityLabel="Previous month"
+            onPress={() => handleStep(-1)}
+          />
+
+          <IconButton
+            mode="contained-tonal"
+            icon="chevron-right"
+            accessibilityLabel="Next month"
+            onPress={() => handleStep(1)}
+          />
         </View>
+      </View>
 
-        <View style={styles.legend}>
-          {ATTENDANCE_SESSION_STATUS.map((status) => (
-            <View key={status} style={styles.legendItem}>
-              <View style={styles.indicator(status)} />
+      {/* Weekdays */}
+      <View style={styles.weekdays}>
+        {WEEKDAYS.map((day, index) => {
+          const blocked =
+            (index === 0 && !allowSundayAttendance) ||
+            (index === 6 && !allowSaturdayAttendance);
 
-              <Text variant="labelSmall" style={styles.legendText}>
-                {toCase(status, "title")}
+          return (
+            <View key={day} style={styles.weekday}>
+              <Text variant="labelMedium" style={styles.weekdayText(blocked)}>
+                {day}
               </Text>
             </View>
+          );
+        })}
+      </View>
+
+      {/* Calendar Days: two months on each side stay mounted */}
+      <GestureDetector gesture={swipe} touchAction="pan-y">
+        <Animated.View
+          style={[styles.viewport, viewportStyle]}
+          onLayout={(event) => {
+            width.value = event.nativeEvent.layout.width;
+          }}
+        >
+          {pageOffsets.map((offset) => viewKey + offset).map((key) => (
+            <MonthPage
+              key={key}
+              monthKey={key}
+              active={key === viewKey}
+              position={position}
+              width={width}
+              todayKey={todayKey}
+              selectedDate={selectedDate}
+              dayMap={dayMap}
+              disabledSet={disabledSet}
+              allowSaturdayAttendance={allowSaturdayAttendance}
+              allowSundayAttendance={allowSundayAttendance}
+              onPress={handleDateSelect}
+            />
           ))}
-        </View>
-      </LayoutAnimationConfig>
+        </Animated.View>
+      </GestureDetector>
+
+      <View style={styles.legend}>
+        {ATTENDANCE_SESSION_STATUS.map((status) => (
+          <View key={status} style={styles.legendItem}>
+            <View style={styles.indicator(status)} />
+
+            <Text variant="labelSmall" style={styles.legendText}>
+              {toCase(status, "title")}
+            </Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }

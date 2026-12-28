@@ -36,7 +36,6 @@ class Report extends Model {
       'report_assignment_id',
       'student_id',
       'ojt_id',
-      'report_date',
       'document_paths',
       'is_late',
       'status',
@@ -66,7 +65,6 @@ class Report extends Model {
     return [
       'status' => ReportStatus::class,
       'document_paths' => 'array',
-      'report_date' => 'date:Y-m-d',
       'is_late' => 'boolean',
       'reviewed_at' => 'datetime',
     ];
@@ -113,9 +111,9 @@ class Report extends Model {
       ->when($filters['date_range'] ?? null, function (Builder $query, string $dateRange) {
         if (str_contains($dateRange, ' to ')) {
           [$startDate, $endDate] = explode(' to ', $dateRange);
-          $query->whereBetween('report_date', [trim($startDate), trim($endDate)]);
+          $query->whereBetween('created_at', [trim($startDate), trim($endDate)]);
         } else {
-          $query->whereDate('report_date', trim($dateRange));
+          $query->whereDate('created_at', trim($dateRange));
         }
       });
   }
@@ -127,7 +125,7 @@ class Report extends Model {
       'student' => $query->whereHas('student', fn(Builder $q) =>
         $q->orderBy('first_name', $direction)->orderBy('last_name', $direction)
       ),
-      'status', 'report_date' => $query->orderBy($sort, $direction),
+      'status', 'created_at' => $query->orderBy($sort, $direction),
       'type' => $query->orderBy(
         ReportAssignment::select('type')->whereColumn('report_assignments.id', 'reports.report_assignment_id'),
         $direction,

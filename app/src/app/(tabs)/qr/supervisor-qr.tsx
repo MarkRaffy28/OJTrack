@@ -1,19 +1,16 @@
-import { api } from "@/api";
-import { SafeView } from "@/components/ui/SafeView";
-import { AppView } from "@/components/ui/AppView";
-import { useQuery } from "@tanstack/react-query";
+import QRCode from "react-native-qrcode-svg";
+
 import { useEffect, useRef, useState } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
-import {
-  ActivityIndicator,
-  Icon,
-  ProgressBar,
-  Surface,
-  Text,
-  useTheme,
-} from "react-native-paper";
-import QRCode from "react-native-qrcode-svg";
+import { Icon, ProgressBar, Surface, Text } from "react-native-paper";
+import { useQuery } from "@tanstack/react-query";
+
+import { api } from "@/api";
+import { AppView } from "@/components/ui/AppView";
+import { QrActivityIndicator } from "@/components/ui/QRActivityIndicator";
+import { SafeView } from "@/components/ui/SafeView";
+import { useTheme } from "@/store/settings.store";
 
 const QR_INTERVAL = 60;
 
@@ -131,7 +128,7 @@ export default function SupervisorQRScreen() {
             >
               {isLoading ? (
                 <View style={styles.loadingBox}>
-                  <ActivityIndicator size="large" color={theme.colors.primary} />
+                  <QrActivityIndicator size="large" color={theme.colors.primary} />
                   <Text
                     variant="bodySmall"
                     style={{

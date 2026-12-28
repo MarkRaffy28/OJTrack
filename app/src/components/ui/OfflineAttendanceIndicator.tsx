@@ -10,16 +10,22 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { useOfflineAttendanceAvailable } from "@/store/app.store";
+import {
+  useOfflineAttendanceAvailable,
+  useOfflineAttendanceSyncing,
+} from "@/store/app.store";
+import { useTheme } from "@/store/settings.store";
 
 export function OfflineAttendanceIndicator() {
   const available = useOfflineAttendanceAvailable();
   const opacity = useSharedValue(1);
+  const syncing = useOfflineAttendanceSyncing();
+  const theme = useTheme();
 
   useEffect(() => {
     cancelAnimation(opacity);
 
-    if (!available) {
+    if (!available || syncing) {
       opacity.value = withRepeat(
         withTiming(0.25, {
           duration: 700,
@@ -33,19 +39,29 @@ export function OfflineAttendanceIndicator() {
     }
 
     return () => cancelAnimation(opacity);
-  }, [available, opacity]);
+  }, [available, syncing, opacity]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
   }));
 
+  const backgroundColor = syncing
+    ? theme.colors.palette.amber()
+    : available
+      ? theme.colors.palette.green()
+      : theme.colors.palette.red();
+
+  const tooltipTitle = syncing
+    ? "Syncing Offline Attendance..."
+    : `Offline Attendance ${available ? "Available" : "Unavailable"}`;
+
   return (
     <View style={styles.wrapper}>
-      <Tooltip title={`Offline Attendance ${available ? "Available" : "Unavailable"}`}>
+      <Tooltip title={tooltipTitle}>
         <Animated.View
           style={[
             styles.indicator,
-            { backgroundColor: available ? "#2E7D32" : "#D32F2F" },
+            { backgroundColor },
             animatedStyle,
           ]}
         />

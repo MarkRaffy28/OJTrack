@@ -1,13 +1,18 @@
 import { useAuthUser } from "@/store/auth.store";
-import QRScannerScreen from "./scanner";
+import StudentQrScannerScreen from "./student-qr-scanner";
 import SupervisorQRScreen from "./supervisor-qr";
 
 export default function QRScreen() {
   const user = useAuthUser();
 
-  if (user?.role === "student") {
-    return <QRScannerScreen />;
-  } else {
-    return <SupervisorQRScreen />;
+  switch (user?.role) {
+    case "student":
+      return <StudentQrScannerScreen />;
+
+    case "supervisor":
+      return <SupervisorQRScreen />;
+
+    default:
+      return null;
   }
 }

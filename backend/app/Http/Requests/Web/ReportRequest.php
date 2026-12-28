@@ -17,7 +17,6 @@ class ReportRequest extends FormRequest {
       // It is optional here so the edit form does not expose an internal OJT id.
       "ojt_id" => ["sometimes", "nullable", "integer", "exists:student_ojts,id"],
       "report_assignment_id" => ["required", "integer", "exists:report_assignments,id"],
-      "report_date" => ReportRules::reportDate(),
       "document_paths" => ReportRules::documentPaths(),
       "document_paths.*" => ReportRules::documentPath(),
       "status" => ReportRules::status(),

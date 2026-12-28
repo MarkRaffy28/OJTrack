@@ -49,14 +49,6 @@ class Report extends BaseField {
         'options' => ReportType::options(),
         'required' => true,
       ],
-      ReportField::REPORT_DATE => [
-        'id' => 'report_date',
-        'name' => 'report_date',
-        'label' => 'Report Date',
-        'icon' => 'calendar_today',
-        'type' => 'date',
-        'required' => true,
-      ],
       ReportField::DEADLINE => [
         'id' => 'deadline', 'name' => 'deadline', 'label' => 'Deadline', 'icon' => 'event',
         'type' => 'date', 'required' => false, 'disabled' => true,

@@ -6,6 +6,8 @@ import { Icon } from "react-native-paper";
 import { IconSource } from "react-native-paper/lib/typescript/components/Icon";
 
 import { QRTabButton } from "@/components/navigation/QRTabButton";
+import { useReportReminders } from "@/hooks/app/useReportReminders";
+import { useReportTemplates } from "@/hooks/app/useReportTemplates";
 import { useAuthUser } from "@/store/auth.store";
 import { useTabLayoutStyles } from "@/styles/tabLayout.styles";
 
@@ -38,6 +40,9 @@ export default function TabLayout() {
 
   const isStudent = user?.role === "student";
   const isSupervisor = user?.role === "supervisor";
+
+  useReportTemplates();
+  useReportReminders(isStudent);
 
   return (
     <Tabs

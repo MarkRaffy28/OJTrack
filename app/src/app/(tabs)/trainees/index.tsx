@@ -1,18 +1,8 @@
-import { api } from "@/api";
-import { Chip } from "@/components/ui/Chip";
-import { SafeView } from "@/components/ui/SafeView";
-import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
-import { AppView } from "@/components/ui/AppView";
-import { OJT, OJTStatus } from "@/schemas/ojt.schema";
-import { capitalize } from "@/utils/string.utils";
-import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import {
-  ActivityIndicator,
   Appbar,
-  Avatar,
   Card,
   Divider,
   ProgressBar,
@@ -20,6 +10,17 @@ import {
   Text,
   useTheme,
 } from "react-native-paper";
+import { useQuery } from "@tanstack/react-query";
+
+import { api } from "@/api";
+import { AppView } from "@/components/ui/AppView";
+import { Avatar } from "@/components/ui/Avatar";
+import { Chip } from "@/components/ui/Chip";
+import { SafeView } from "@/components/ui/SafeView";
+import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
+import { QrActivityIndicator } from "@/components/ui/QRActivityIndicator";
+import { OJT, OJTStatus } from "@/schemas/ojt.schema";
+import { capitalize, getInitials } from "@/utils/string.utils";
 
 const STATUS_FILTERS: Array<"all" | OJTStatus> = [
   "all",
@@ -72,14 +73,10 @@ export default function TraineesScreen() {
       >
         <Card.Content style={styles.cardContent}>
           <View style={styles.headerRow}>
-            {item.student?.profilePicture ? (
-              <Avatar.Image
-                size={44}
-                source={{ uri: `data:image/jpeg;base64,${item.student.profilePicture}` }}
-              />
-            ) : (
-              <Avatar.Icon size={44} icon="account" />
-            )}
+            <Avatar
+              source={item.student?.profilePicture}
+              text={getInitials(item.student?.fullName ?? "")}
+            />
 
             <View style={{ flex: 1 }}>
               <Text variant="titleMedium" style={{ fontWeight: "700" }}>
@@ -163,7 +160,7 @@ export default function TraineesScreen() {
         {/* Trainees List */}
         {isLoading ? (
           <View style={styles.centeredFill}>
-            <ActivityIndicator size="large" color={theme.colors.primary} />
+            <QrActivityIndicator size="large" color={theme.colors.primary} />
           </View>
         ) : isError ? (
           <View style={styles.centeredFill}>

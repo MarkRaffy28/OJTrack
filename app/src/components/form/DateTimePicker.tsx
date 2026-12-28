@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { HelperText, Icon, Text, TextInput } from "react-native-paper";
-import { TimePickerModal } from "react-native-paper-dates";
+import {
+  DatePickerModal,
+  DatePickerModalSingleProps,
+  TimePickerModal,
+} from "react-native-paper-dates";
 import { IconSource } from "react-native-paper/lib/typescript/components/Icon";
 
 import { Chip } from "@/components/ui/Chip";
@@ -10,27 +14,48 @@ import { ICON_SIZES } from "@/constants/icons.constants";
 import { useFieldContext } from "@/form/context";
 import { useTheme } from "@/store/settings.store";
 import { AttendanceSessionStatus } from "@/types/attendance.types";
+import { formatDate, formatDateOnly, parseDateOnly } from "@/utils/date.utils";
 import { capitalize } from "@/utils/string.utils";
-import { formatNamedTime, formatHoursMinutes } from "@/utils/time.utils";
-import { getMaterialColor } from "@/utils/color.utils";
+import {
+  formatDateNamedTime,
+  formatHoursMinutes,
+  formatNamedTime,
+  formatTimeOnly,
+  toISODateTime,
+  toSeconds,
+} from "@/utils/time.utils";
 
-type Props = {
+type PickerType = "datetime" | "date" | "time";
+
+interface Props extends Omit<
+  DatePickerModalSingleProps,
+  "visible" | "date" | "onConfirm" | "onDismiss" | "mode" | "locale"
+> {
   label: string;
   icon: IconSource;
+  type?: PickerType;
   attendanceStatus?: AttendanceSessionStatus;
   disabled?: boolean;
   mode?: "view" | "edit";
+}
+
+const INPUT_ICONS: Record<PickerType, string> = {
+  datetime: "calendar-clock",
+  date: "calendar",
+  time: "clock",
 };
 
 const formatAttendanceStatusLabel = (status: AttendanceSessionStatus) =>
   capitalize(status.replace(/([A-Z])/g, " $1").trim());
 
-export function FormTimePicker({
+export function FormDateTimePicker({
   label,
   icon,
+  type = "datetime",
   attendanceStatus,
   disabled = false,
   mode = "edit",
+  ...pickerProps
 }: Props) {
   const field = useFieldContext();
   const theme = useTheme();
@@ -39,7 +64,9 @@ export function FormTimePicker({
     throw new Error("useFieldContext must be used within a Form");
   }
 
-  const [visible, setVisible] = useState(false);
+  const [activePicker, setActivePicker] = useState<"date" | "time" | null>(null);
+  // datetime only: date chosen in step 1, waiting for the time
+  const [pendingDate, setPendingDate] = useState<Date>();
 
   const {
     value,
@@ -48,8 +75,33 @@ export function FormTimePicker({
 
   const error = isTouched && errors.length ? String(errors[0]?.message) : undefined;
 
-  // Parse time string (HH:mm) to hours and minutes for the picker
-  const { hours, minutes } = parseTimeString(value);
+  const stringValue = typeof value === "string" ? value : "";
+
+  // calendar date of the value in the configured timezone
+  const selectedDate =
+    type !== "time" && stringValue
+      ? parseDateOnly(type === "date" ? stringValue : new Date(stringValue))
+      : undefined;
+
+  // "HH:mm" or "HH:mm:ss" in the configured timezone, "" if empty or invalid
+  const timeValue =
+    type === "time"
+      ? formatNamedTime(stringValue) && stringValue
+      : type === "datetime" && stringValue
+        ? formatTimeOnly(stringValue)
+        : "";
+
+  const seconds = timeValue ? toSeconds(timeValue) : 0;
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+
+  const formatters: Record<PickerType, (value: string) => string> = {
+    datetime: formatDateNamedTime,
+    date: formatDate,
+    time: formatNamedTime,
+  };
+
+  const displayValue = stringValue ? formatters[type](stringValue) : "";
 
   const iconColor = disabled
     ? theme.colors.onSurfaceDisabled
@@ -63,31 +115,52 @@ export function FormTimePicker({
       ? theme.colors.error
       : theme.colors.onSurface;
 
+  const statusColor = attendanceStatus
+    ? theme.colors.palette[ATTENDANCE_STATUS_COLORS[attendanceStatus]]()
+    : undefined;
+
   const handleOpen = () => {
     if (disabled) return;
-    setVisible(true);
+
+    setActivePicker(type === "time" ? "time" : "date");
   };
 
-  const handleDismiss = () => {
-    setVisible(false);
+  const close = () => {
+    setActivePicker(null);
+    setPendingDate(undefined);
     field.handleBlur();
     field.validate("blur");
   };
 
-  const handleConfirm = ({
+  const handleDateConfirm = ({ date }: { date?: Date }) => {
+    if (date && type === "datetime") {
+      setPendingDate(date);
+      setActivePicker("time");
+      return;
+    }
+
+    if (date) {
+      field.handleChange(formatDateOnly(date));
+    }
+
+    close();
+  };
+
+  const handleTimeConfirm = ({
     hours: h,
     minutes: m,
   }: {
     hours: number;
     minutes: number;
   }) => {
-    setVisible(false);
-    field.handleChange(formatHoursMinutes(h, m));
-    field.handleBlur();
-    field.validate("blur");
-  };
+    if (type === "time") {
+      field.handleChange(formatHoursMinutes(h, m));
+    } else if (pendingDate) {
+      field.handleChange(toISODateTime(pendingDate, h, m));
+    }
 
-  const displayTime = value ? formatNamedTime(value) : "—";
+    close();
+  };
 
   if (mode === "view") {
     return (
@@ -102,8 +175,11 @@ export function FormTimePicker({
           </Text>
 
           <View style={styles.viewFooter}>
-            <Text variant="titleMedium" style={{ color: theme.colors.onSurface }}>
-              {displayTime}
+            <Text
+              variant="titleMedium"
+              style={[styles.viewValue, { color: theme.colors.onSurface }]}
+            >
+              {displayValue || "—"}
             </Text>
 
             {attendanceStatus && (
@@ -111,14 +187,7 @@ export function FormTimePicker({
                 text={formatAttendanceStatusLabel(attendanceStatus)}
                 size="small"
                 variant="filled"
-                style={[
-                  styles.statusChip,
-                  {
-                    backgroundColor: getMaterialColor(
-                      ATTENDANCE_STATUS_COLORS[attendanceStatus],
-                    ),
-                  },
-                ]}
+                style={[styles.statusChip, { backgroundColor: statusColor }]}
               />
             )}
           </View>
@@ -142,14 +211,7 @@ export function FormTimePicker({
               text={formatAttendanceStatusLabel(attendanceStatus)}
               size="small"
               variant="filled"
-              style={[
-                styles.editStatusChip,
-                {
-                  backgroundColor: getMaterialColor(
-                    ATTENDANCE_STATUS_COLORS[attendanceStatus],
-                  ),
-                },
-              ]}
+              style={[styles.statusChip, { backgroundColor: statusColor }]}
             />
           )}
         </View>
@@ -158,7 +220,7 @@ export function FormTimePicker({
           <View pointerEvents="none">
             <TextInput
               mode="outlined"
-              value={value ? formatNamedTime(value) : ""}
+              value={displayValue}
               placeholder={`Select ${label}`}
               editable={false}
               disabled={disabled}
@@ -168,7 +230,11 @@ export function FormTimePicker({
               style={[styles.input, { backgroundColor: theme.colors.surfaceVariant }]}
               outlineStyle={styles.inputOutline}
               right={
-                <TextInput.Icon icon="clock" onPress={handleOpen} disabled={disabled} />
+                <TextInput.Icon
+                  icon={INPUT_ICONS[type]}
+                  onPress={handleOpen}
+                  disabled={disabled}
+                />
               }
             />
           </View>
@@ -179,43 +245,30 @@ export function FormTimePicker({
         </HelperText>
       </View>
 
-      <TimePickerModal
-        locale="en"
-        visible={visible}
-        hours={hours}
-        minutes={minutes}
-        onConfirm={handleConfirm}
-        onDismiss={handleDismiss}
-      />
+      {type !== "time" && (
+        <DatePickerModal
+          {...pickerProps}
+          locale="en"
+          mode="single"
+          visible={activePicker === "date"}
+          date={pendingDate ?? selectedDate}
+          onDismiss={close}
+          onConfirm={handleDateConfirm}
+        />
+      )}
+
+      {type !== "date" && (
+        <TimePickerModal
+          locale="en"
+          visible={activePicker === "time"}
+          hours={hours}
+          minutes={minutes}
+          onConfirm={handleTimeConfirm}
+          onDismiss={close}
+        />
+      )}
     </>
   );
-}
-
-/**
- * Parse time string (HH:mm) into hours and minutes.
- * Returns { hours: 0, minutes: 0 } if value is invalid or undefined.
- */
-function parseTimeString(value: unknown): { hours: number; minutes: number } {
-  if (typeof value !== "string" || !value) {
-    return { hours: 0, minutes: 0 };
-  }
-
-  const parts = value.split(":");
-  const hours = parseInt(parts[0], 10);
-  const minutes = parseInt(parts[1], 10);
-
-  if (
-    isNaN(hours) ||
-    isNaN(minutes) ||
-    hours < 0 ||
-    hours > 23 ||
-    minutes < 0 ||
-    minutes > 59
-  ) {
-    return { hours: 0, minutes: 0 };
-  }
-
-  return { hours, minutes };
 }
 
 const styles = StyleSheet.create({
@@ -231,7 +284,7 @@ const styles = StyleSheet.create({
   labelText: {
     fontWeight: "600",
   },
-  editStatusChip: {
+  statusChip: {
     marginLeft: "auto",
   },
   input: {
@@ -264,7 +317,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  statusChip: {
-    marginLeft: "auto",
+  viewValue: {
+    fontWeight: "700",
   },
 });

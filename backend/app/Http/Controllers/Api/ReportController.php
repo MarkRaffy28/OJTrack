@@ -18,6 +18,7 @@ use App\Enums\SettingKey;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class ReportController extends Controller {
@@ -38,9 +39,6 @@ class ReportController extends Controller {
     ]));
   }
 
-  /**
-   * Resolve the current (ongoing) OJT for a student.
-   */
   protected function getOngoingOjt(User $user): StudentOjt {
     $ojt = StudentOjt::where('student_id', $user->id)
       ->where('status', OjtStatus::ONGOING)
@@ -62,20 +60,10 @@ class ReportController extends Controller {
     return $ojt;
   }
 
-  /**
-   * Store uploaded document files and return their storage paths.
-   *
-   * @param  \Illuminate\Http\UploadedFile[]  $files
-   * @return string[]
-   */
   protected function storeDocuments(array $files): array {
-    return array_map(fn($file) => $file->store('reports/documents', 'public'), $files);
+    return array_map(fn($file) => $file->store('reports', 'public'), $files);
   }
 
-  /**
-   * GET /reports
-   * Return all reports for the authenticated student or supervisor's trainees.
-   */
   public function index(Request $request): JsonResource {
     $user = $request->user();
 
@@ -84,19 +72,53 @@ class ReportController extends Controller {
         ->whereHas('ojt', function ($q) use ($user) {
           $q->whereHas('supervisor', fn ($supervisor) => $supervisor->whereKey($user->id));
         })
-        ->orderBy('report_date', 'desc')
+        ->orderBy('created_at', 'desc')
         ->get();
-    } else {
-      $reports = Report::with(['student', 'reviewer', 'reportAssignment'])
-        ->where('student_id', $user->id)
-        ->orderBy('report_date', 'desc')
-        ->get();
+
+      return ReportResource::collection(
+        $reports->map(fn($report) => ReportResource::withVariant($report, 'supervisor'))
+      );
     }
+
+    $reports = Report::with(['reviewer', 'reportAssignment'])
+      ->where('student_id', $user->id)
+      ->orderBy('created_at', 'desc')
+      ->get();
 
     return ReportResource::collection($reports);
   }
 
-  /** Return published assignments for the student's current OJT cohort. */
+  public function downloadDocument(Report $report, int $index) {
+    $paths = $report->document_paths ?? [];
+
+    if (!isset($paths[$index]) || !Storage::disk('public')->exists($paths[$index])) {
+      abort(404);
+    }
+
+    return Storage::disk('public')->response($paths[$index], basename($paths[$index]));
+  }
+
+  public function summary(Request $request): JsonResponse {
+    $user = $request->user();
+
+    $query = Report::query();
+
+    if ($user->role === UserRole::SUPERVISOR) {
+      $query->whereHas('ojt', function ($q) use ($user) {
+        $q->whereHas('supervisor', fn ($supervisor) => $supervisor->whereKey($user->id));
+      });
+    } else {
+      $query->where('student_id', $user->id);
+    }
+
+    return response()->json([
+      'total' => (clone $query)->count(),
+      'pending' => (clone $query)->where('status', 'pending')->count(),
+      'approved' => (clone $query)->where('status', 'approved')->count(),
+      'rejected' => (clone $query)->where('status', 'rejected')->count(),
+    ]);
+  }
+
   public function assignments(Request $request): JsonResponse {
     $ojt = $this->getOngoingOjt($request->user());
     $assignments = ReportAssignment::query()
@@ -118,10 +140,6 @@ class ReportController extends Controller {
     return response()->json($assignments);
   }
 
-  /**
-   * GET /reports/{id}
-   * Return a single report belonging to the authenticated student or supervisor's trainee.
-   */
   public function show(Request $request, int $id): JsonResource|JsonResponse {
     $user = $request->user();
 
@@ -144,14 +162,11 @@ class ReportController extends Controller {
     return ReportResource::make($report);
   }
 
-  /**
-   * POST /reports
-   * Create a new report for the authenticated student.
-   */
   public function store(CreateReportRequest $request): JsonResource|JsonResponse {
     $user = $request->user();
     $ojt  = $this->getOngoingOjt($user);
     $data = $request->validated();
+
     $assignment = ReportAssignment::whereKey($data['reportAssignmentId'])
       ->where('ojt_id', $ojt->ojt_id)
       ->whereNotNull('published_at')
@@ -166,11 +181,13 @@ class ReportController extends Controller {
     }
 
     $late = $assignment->due_at && now()->greaterThan($assignment->due_at);
+
     if ($late && !$assignment->allow_late_submission) {
       return response()->json(['message' => 'This assignment is past due and no longer accepts submissions.'], 422);
     }
 
     $documentPaths = [];
+
     if ($request->hasFile('documents')) {
       $documentPaths = $this->storeDocuments($request->file('documents'));
     }
@@ -179,7 +196,6 @@ class ReportController extends Controller {
       'student_id'     => $user->id,
       'report_assignment_id' => $assignment->id,
       'ojt_id'         => $ojt->id,
-      'report_date'    => $assignment->due_at?->toDateString() ?? ($data['reportDate'] ?? now()->toDateString()),
       'document_paths' => $documentPaths ?: null,
       'is_late'        => $late,
       'status'         => ReportStatus::PENDING,
@@ -190,11 +206,6 @@ class ReportController extends Controller {
     return ReportResource::make($report);
   }
 
-  /**
-   * PATCH /reports/{id}
-   * Update an existing report. Only the owning student may update,
-   * and only while the report is still pending.
-   */
   public function update(UpdateReportRequest $request, int $id): JsonResource|JsonResponse {
     $user = $request->user();
 
@@ -212,10 +223,6 @@ class ReportController extends Controller {
 
     $data = $request->validated();
 
-    if (isset($data['reportDate'])) {
-      $report->report_date = $data['reportDate'];
-    }
-
     if ($request->hasFile('documents')) {
       $report->document_paths = $this->storeDocuments($request->file('documents'));
     }
@@ -226,11 +233,6 @@ class ReportController extends Controller {
     return ReportResource::make($report);
   }
 
-  /**
-   * DELETE /reports/{id}
-   * Soft-delete a report. Only the owning student may delete,
-   * and only while the report is still pending.
-   */
   public function destroy(Request $request, int $id): JsonResponse {
     $user = $request->user();
 
@@ -251,10 +253,6 @@ class ReportController extends Controller {
     return response()->json(['message' => 'Report deleted successfully.']);
   }
 
-  /**
-   * POST /reports/{id}/review
-   * Supervisor review of a report (approve or reject with feedback).
-   */
   public function review(Request $request, int $id): JsonResource|JsonResponse {
     $user = $request->user();
 
@@ -282,6 +280,7 @@ class ReportController extends Controller {
     if (!empty($validated['status'])) {
       $report->status = $validated['status'];
     }
+
     $report->reviewed_by = $user->id;
     $report->reviewed_at = now();
     $report->feedback = $validated['feedback'] ?? null;

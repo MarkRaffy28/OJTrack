@@ -1,12 +1,15 @@
+import { BlurView } from "expo-blur";
 import { useState } from "react";
 import { Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BlurView } from "expo-blur";
-import { Icon, IconButton, Avatar as PaperAvatar, useTheme } from "react-native-paper";
+import { Icon, IconButton, Avatar as PaperAvatar } from "react-native-paper";
 
-import { ZoomableImage } from "../media/ZoomableImage";
 import { AVATAR_SIZES } from "@/constants/avatar.constants";
+import { useTheme } from "@/store/settings.store";
+import { ZoomableImage } from "../media/ZoomableImage";
+
+const BORDER_WIDTH = 2;
 
 interface AvatarProps {
   source?: string | null;
@@ -31,22 +34,24 @@ export function Avatar({
   const closeViewer = () => setViewerVisible(false);
 
   const size = AVATAR_SIZES[variant];
+  const innerSize = size - BORDER_WIDTH * 2;
   const isAndroid = Platform.OS === "android";
 
   const avatar = source ? (
-    <PaperAvatar.Image source={{ uri: source }} size={size} />
+    <PaperAvatar.Image source={{ uri: source }} size={innerSize} />
   ) : text ? (
-    <PaperAvatar.Text label={text} size={size} />
+    <PaperAvatar.Text label={text} size={innerSize} />
   ) : (
-    <PaperAvatar.Icon icon="account" size={size} />
+    <PaperAvatar.Icon icon="account" size={innerSize} />
   );
 
   const avatarWithBorder = (
     <View
       style={[
         {
-          borderWidth: 2,
+          borderWidth: BORDER_WIDTH,
           borderColor: theme.colors.primary,
+          backgroundColor: theme.colors.primary,
           borderRadius: size / 2,
           width: size,
           height: size,

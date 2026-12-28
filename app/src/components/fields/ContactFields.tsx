@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+﻿import { router } from "expo-router";
 import { AppFormInstance } from "@/form/hook";
 import { BaseUser } from "@/schemas/user.schema";
 import { useAuthUser } from "@/store/auth.store";
@@ -36,12 +36,12 @@ export function ContactFields<TFormData extends Partial<ContactFormValues>>({
         <form.AppField name="homeAddress">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("homeAddress") ? "view" : "edit"}
               label="Home Address"
               autoCapitalize="words"
               maxLength={255}
               icon="home-outline"
-              editable={!isReadOnly("homeAddress")}
+              disabled={isReadOnly("homeAddress")}
             />
           )}
         </form.AppField>
@@ -51,12 +51,12 @@ export function ContactFields<TFormData extends Partial<ContactFormValues>>({
         <form.AppField name="presentAddress">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("presentAddress") ? "view" : "edit"}
               label="Present Address"
               autoCapitalize="words"
               maxLength={255}
               icon="map-marker-outline"
-              editable={!isReadOnly("presentAddress")}
+              disabled={isReadOnly("presentAddress")}
             />
           )}
         </form.AppField>
@@ -66,14 +66,14 @@ export function ContactFields<TFormData extends Partial<ContactFormValues>>({
         <form.AppField name="contactNumber">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("contactNumber") ? "view" : "edit"}
               label="Contact Number"
               autoCapitalize="none"
               autoComplete="tel"
               maxLength={11}
               icon="phone-outline"
               keyboardType="phone-pad"
-              editable={!isReadOnly("contactNumber")}
+              disabled={isReadOnly("contactNumber")}
             />
           )}
         </form.AppField>
@@ -83,14 +83,14 @@ export function ContactFields<TFormData extends Partial<ContactFormValues>>({
         <form.AppField name="email">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("email") ? "view" : "edit"}
               label="Email"
               autoCapitalize="none"
               autoComplete="email"
               maxLength={100}
               icon="email-outline"
               keyboardType="email-address"
-              editable={!isReadOnly("email")}
+              disabled={isReadOnly("email")}
               verified={!!user?.emailVerifiedAt}
               onVerifyPress={() => router.navigate("/profile/verify-email")}
             />

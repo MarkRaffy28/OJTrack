@@ -1,4 +1,4 @@
-import { AppFormInstance } from "@/form/hook";
+﻿import { AppFormInstance } from "@/form/hook";
 import { BaseUser } from "@/schemas/user.schema";
 import { getBirthDateRange } from "@/utils/date.utils";
 
@@ -30,8 +30,9 @@ export function PersonalFields<TFormData extends PersonalFormValues>({
       {show("birthDate") && (
         <form.AppField name="birthDate">
           {(field) => (
-            <field.DatePicker
-              mode={editable ? "edit" : "view"}
+            <field.DateTimePicker
+              type="date"
+              mode={isReadOnly("birthDate") ? "view" : "edit"}
               label="Birth Date"
               icon="calendar-outline"
               validRange={getBirthDateRange()}
@@ -45,7 +46,7 @@ export function PersonalFields<TFormData extends PersonalFormValues>({
         <form.AppField name="gender">
           {(field) => (
             <field.Select
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("gender") ? "view" : "edit"}
               label="Gender"
               icon="gender-male-female"
               options={[

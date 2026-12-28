@@ -1,8 +1,20 @@
-import { MATERIAL_COLORS } from "@/constants/colors.constants";
 import type { MD3Theme } from "react-native-paper";
+import { MaterialColorName, Shade } from "./color.types";
 
-export type AppColors = {
-  [K in keyof typeof MATERIAL_COLORS]: string;
+export type PaletteOptions = {
+  lightShade?: Shade;
+  darkShade?: Shade;
+};
+
+export type PaletteColor = {
+  (): string;
+  (shade: Shade): string;
+  (lightShade: Shade, darkShade: Shade): string;
+  (options: { lightShade?: Shade; darkShade?: Shade }): string;
+};
+
+export type ColorPalette = {
+  [K in MaterialColorName]: PaletteColor;
 };
 
 export type CustomColors = MD3Theme["colors"] & {
@@ -21,7 +33,7 @@ export type CustomColors = MD3Theme["colors"] & {
   infoContainer: string;
   onInfoContainer: string;
 
-  app: AppColors;
+  palette: ColorPalette;
 };
 
 export type AppTheme = Omit<MD3Theme, "colors"> & {

@@ -25,7 +25,6 @@ return new class extends Migration {
         ->constrained('student_ojts')
         ->cascadeOnDelete();
 
-      $table->date('report_date');
       $table->json('document_paths')->nullable();
       $table->boolean('is_late')->default(false);
 
@@ -56,7 +55,6 @@ return new class extends Migration {
       $table->index('report_assignment_id');
       $table->index('status');
       $table->index('reviewed_by');
-      $table->index('report_date');
       $table->index(['ojt_id', 'status']);
       $table->index(['student_id', 'report_assignment_id']);
     });

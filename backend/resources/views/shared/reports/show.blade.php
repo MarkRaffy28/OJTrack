@@ -103,13 +103,6 @@
               />
             </div>
             <div class="min-w-0">
-              <x-fields.report
-                field="report_date"
-                mode="view"
-                :value="$report->report_date?->format('Y-m-d')"
-              />
-            </div>
-            <div class="min-w-0">
               <x-fields.report field="deadline" mode="view" :value="$report->deadline" />
             </div>
           </div>

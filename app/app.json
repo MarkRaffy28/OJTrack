@@ -3,7 +3,7 @@
     "name": "OJTrack",
     "slug": "ojtrack",
     "scheme": "ojtrack",
-    "version": "1.8.0",
+    "version": "1.9.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -11,13 +11,14 @@
       "supportsTablet": true
     },
     "android": {
-      "versionCode": 14,
+      "versionCode": 15,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#171717"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.mashu.ojtrack"
+      "package": "com.mashu.ojtrack",
+      "permissions": ["REQUEST_INSTALL_PACKAGES"]
     },
     "web": {
       "bundler": "metro",
@@ -27,10 +28,13 @@
     "plugins": [
       "expo-camera",
       "expo-font",
+      "expo-image",
       "expo-navigation-bar",
+      "expo-notifications",
       "expo-router",
       "expo-secure-store",
-      "expo-status-bar",
+      "expo-sharing",
+      "expo-sqlite",
       [
         "expo-splash-screen",
         {
@@ -40,8 +44,7 @@
           "backgroundColor": "#121212"
         }
       ],
-      "expo-image",
-      "expo-sqlite"
+      "expo-status-bar"
     ],
     "extra": {
       "router": {},

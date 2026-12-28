@@ -2,8 +2,8 @@ import axios from "axios";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 
+import { AuthStorage } from "@/storage/auth.storage";
 import { useAppStore } from "@/store/app.store";
-import { useAuthStore } from "@/store/auth.store";
 
 export const api = axios.create({
   baseURL: process.env.EXPO_PUBLIC_API_URL,
@@ -14,11 +14,13 @@ export const api = axios.create({
   timeout: 15000,
 });
 
-api.interceptors.request.use((config) => {
-  const session = useAuthStore.getState().session;
+api.interceptors.request.use(async (config) => {
+  const session = await AuthStorage.get();
   const apiUrl = useAppStore.getState().apiUrl;
+  const apiKey = process.env.EXPO_PUBLIC_API_KEY;
 
   if (apiUrl) config.baseURL = apiUrl;
+  if (apiKey) config.headers["X-API-Key"] = apiKey;
 
   config.headers["X-App-Version"] = Constants.expoConfig?.version ?? "unknown";
 

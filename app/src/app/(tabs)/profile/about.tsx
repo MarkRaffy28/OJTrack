@@ -233,7 +233,7 @@ export default function About() {
   return (
     <SafeView>
       <Appbar.Header elevated statusBarHeight={0}>
-        <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
+        <Appbar.BackAction onPress={() => goBack("/profile")} />
         <Appbar.Content title="About OJTrack" />
       </Appbar.Header>
 

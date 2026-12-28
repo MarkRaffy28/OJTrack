@@ -115,7 +115,7 @@
                   </div>
                 </div>
                 <div class="shrink-0 text-right text-[11px] text-text-subtle">
-                  {{ $report->report_date->format("M j") }}
+                  {{ $report->created_at->format("M j") }}
                 </div>
                 <span class="material-symbols-outlined material-symbols-sm text-primary-500" title="{{ count($report->document_paths ?? []) }} file(s)">
                   attach_file

@@ -1,5 +1,10 @@
 import { DATE_CONFIG } from "@/constants/date.constants";
-import { withResolvedDate } from "@/utils/date.utils";
+import {
+  formatDate,
+  getDateParts,
+  parseDateOnly,
+  withResolvedDate,
+} from "@/utils/date.utils";
 
 const { TIME_ZONE, LOCALE } = DATE_CONFIG;
 
@@ -102,6 +107,26 @@ export const formatNamedTime = (value: unknown): string => {
   const m = String(minutes).padStart(2, "0");
 
   return `${h}:${m} ${period}`;
+};
+
+/**
+ * Returns January 1, 1970, 2:30 PM
+ */
+export const formatDateNamedTime = (date: Date | string = new Date()) =>
+  `${formatDate(date)}, ${formatNamedTime(formatTimeOnly(date))}`;
+
+/**
+ * Combines a calendar date and a wall-clock time in the configured
+ * timezone into an ISO string.
+ */
+export const toISODateTime = (date: Date, hours: number, minutes: number) => {
+  const wallClock = parseDateOnly(date).getTime() + (hours * 60 + minutes) * 60_000;
+
+  const { year, month, day } = getDateParts(new Date(wallClock));
+  const { hour, minute } = getTimeParts(new Date(wallClock));
+  const offset = Date.UTC(year, month - 1, day, hour, minute) - wallClock;
+
+  return new Date(wallClock - offset).toISOString();
 };
 
 /**

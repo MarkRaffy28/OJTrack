@@ -1,14 +1,7 @@
+import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { router } from "expo-router";
-import {
-  ActivityIndicator,
-  Appbar,
-  Button,
-  Icon,
-  Surface,
-  Text,
-} from "react-native-paper";
+import { Appbar, Button, Icon, Surface, Text } from "react-native-paper";
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -21,6 +14,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { api } from "@/api";
 import { AppView } from "@/components/ui/AppView";
+import { QrActivityIndicator } from "@/components/ui/QRActivityIndicator";
 import { SafeView } from "@/components/ui/SafeView";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useAuthUser, useUpdateUser } from "@/store/auth.store";
@@ -117,7 +111,7 @@ export default function VerifyEmailScreen() {
     updateUser(verifiedUser);
 
     showSnackbar("Email verified successfully!");
-    router.replace("/(tabs)");
+    router.replace("/home");
   }, [meQuery.data?.emailVerifiedAt]);
 
   const handleResend = () => {
@@ -137,7 +131,7 @@ export default function VerifyEmailScreen() {
   return (
     <SafeView>
       <Appbar.Header elevated statusBarHeight={0}>
-        <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
+        <Appbar.BackAction onPress={() => goBack("/profile")} />
         <Appbar.Content title="Verify Email" />
       </Appbar.Header>
 
@@ -289,7 +283,7 @@ export default function VerifyEmailScreen() {
                   <View style={styles.spinnerSlot}>
                     {meQuery.isFetching && (
                       <Animated.View entering={FadeIn} exiting={FadeOut}>
-                        <ActivityIndicator size="small" />
+                        <QrActivityIndicator size="small" />
                       </Animated.View>
                     )}
                   </View>

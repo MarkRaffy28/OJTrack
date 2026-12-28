@@ -21,29 +21,16 @@ import { useShowSnackbar } from "@/store/snackbar.store";
 import { getApiErrorMessage } from "@/utils/api.utils";
 
 export default function PersonalInformationScreen() {
-  const showSnackbar = useShowSnackbar();
   const { goBack } = useBackNavigation();
-
+  
   const user = useAuthUser();
+
+  const showSnackbar = useShowSnackbar();
   const updateUser = useUpdateUser();
 
   const { refreshing, refreshUser } = useRefreshUser();
 
   const [isEditing, setIsEditing] = useState(false);
-
-  const defaultValues = {
-    username: user?.username ?? "",
-    firstName: user?.firstName ?? "",
-    middleName: user?.middleName ?? null,
-    lastName: user?.lastName ?? "",
-    extensionName: user?.extensionName ?? null,
-    birthDate: user?.birthDate ?? "",
-    gender: user?.gender ?? "Male",
-    homeAddress: user?.homeAddress ?? "",
-    presentAddress: user?.presentAddress ?? "",
-    contactNumber: user?.contactNumber ?? "",
-    email: user?.email ?? "",
-  };
 
   const mutation = useMutation({
     mutationFn: api.updatePersonalInformation,
@@ -56,13 +43,34 @@ export default function PersonalInformationScreen() {
   });
 
   const form = useAppForm({
-    defaultValues,
+    defaultValues: {
+      username: user?.username ?? "",
+      firstName: user?.firstName ?? "",
+      middleName: user?.middleName ?? null,
+      lastName: user?.lastName ?? "",
+      extensionName: user?.extensionName ?? null,
+      birthDate: user?.birthDate ?? "",
+      gender: user?.gender ?? "Male",
+      homeAddress: user?.homeAddress ?? "",
+      presentAddress: user?.presentAddress ?? "",
+      contactNumber: user?.contactNumber ?? "",
+      email: user?.email ?? "",
+    },
     validators: {
       onMount: UpdatePersonalInformationRequestSchema,
       onChange: UpdatePersonalInformationRequestSchema,
       onSubmit: UpdatePersonalInformationRequestSchema,
     },
     onSubmit: async ({ value }) => {
+      if (
+        isEditing &&
+        JSON.stringify(value) === JSON.stringify(form.options.defaultValues)
+      ) {
+        setIsEditing(false);
+        showSnackbar("No changes to save.");
+        return;
+      }
+
       try {
         await mutation.mutateAsync(value);
       } catch (error) {
@@ -71,22 +79,11 @@ export default function PersonalInformationScreen() {
     },
   });
 
-  const handleSubmit = () => {
-    if (JSON.stringify(form.state.values) === JSON.stringify(defaultValues)) {
-      setIsEditing(false);
-      showSnackbar("No changes to save.");
-
-      return;
-    }
-
-    form.handleSubmit();
-  };
-
   return (
     <SafeView>
       <form.AppForm>
         <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
+          <Appbar.BackAction onPress={() => goBack("/profile")} />
           <Appbar.Content title="Personal Information" />
 
           <RefreshButton refreshing={refreshing} onPress={refreshUser} />
@@ -94,7 +91,7 @@ export default function PersonalInformationScreen() {
           <Tooltip title={isEditing ? "Save Changes" : "Edit"}>
             <Appbar.Action
               icon={isEditing ? "check" : "pencil"}
-              onPress={isEditing ? handleSubmit : () => setIsEditing(true)}
+              onPress={isEditing ? () => form.handleSubmit() : () => setIsEditing(true)}
               disabled={isEditing && mutation.isPending}
             />
           </Tooltip>

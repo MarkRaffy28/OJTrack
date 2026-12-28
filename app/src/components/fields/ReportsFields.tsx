@@ -4,7 +4,6 @@ import {
   ReportTypeSchema,
   UpdateReportForm,
 } from "@/schemas/report.schema";
-import { getPastDateRange } from "@/utils/date.utils";
 import { capitalize } from "@/utils/string.utils";
 
 type ReportFormValues = UpdateReportForm;
@@ -31,7 +30,7 @@ export function ReportFields<
         <form.AppField name="type">
           {(field) => (
             <field.Select
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("type") ? "view" : "edit"}
               label="Type"
               icon="file-document-multiple-outline"
               options={ReportTypeSchema.options.map((type) => ({
@@ -44,28 +43,15 @@ export function ReportFields<
         </form.AppField>
       )}
 
-      {show("reportDate") && (
-        <form.AppField name="reportDate">
-          {(field) => (
-            <field.DatePicker
-              mode={editable ? "edit" : "view"}
-              label="Date"
-              icon="calendar-outline"
-              validRange={getPastDateRange()}
-              disabled={isReadOnly("reportDate")}
-            />
-          )}
-        </form.AppField>
-      )}
-
       {show("deadline") && (
         <form.AppField name="deadline">
           {(field) => (
-            <field.DatePicker
-              mode="view"
+            <field.DateTimePicker
+              type="date"
+              mode={isReadOnly("deadline") ? "view" : "edit"}
               label="Deadline"
               icon="calendar-clock-outline"
-              disabled
+              disabled={isReadOnly("deadline")}
             />
           )}
         </form.AppField>
@@ -75,7 +61,7 @@ export function ReportFields<
         <form.AppField name="documents">
           {(field) => (
             <field.FileField
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("documents") ? "view" : "edit"}
               label="Documents"
               icon="file-outline"
               accept="application/pdf"
@@ -90,7 +76,7 @@ export function ReportFields<
         <form.AppField name="status">
           {(field) => (
             <field.Select
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("status") ? "view" : "edit"}
               label="Status"
               icon="information-outline"
               options={ReportStatusSchema.options.map((status) => ({
@@ -107,10 +93,10 @@ export function ReportFields<
         <form.AppField name="reviewedBy">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("reviewedBy") ? "view" : "edit"}
               label="Reviewed By"
               icon="account-check-outline"
-              editable={!isReadOnly("reviewedBy")}
+              disabled={isReadOnly("reviewedBy")}
             />
           )}
         </form.AppField>
@@ -119,11 +105,12 @@ export function ReportFields<
       {show("reviewedAt") && (
         <form.AppField name="reviewedAt">
           {(field) => (
-            <field.Field
-              mode={editable ? "edit" : "view"}
+            <field.DateTimePicker
+              type="datetime"
+              mode={isReadOnly("reviewedAt") ? "view" : "edit"}
               label="Reviewed At"
               icon="clock-check-outline"
-              editable={!isReadOnly("reviewedAt")}
+              disabled={isReadOnly("reviewedAt")}
             />
           )}
         </form.AppField>
@@ -133,12 +120,12 @@ export function ReportFields<
         <form.AppField name="feedback">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("feedback") ? "view" : "edit"}
               label="Feedback"
               autoCapitalize="sentences"
               maxLength={1000}
               icon="comment-text-outline"
-              editable={!isReadOnly("feedback")}
+              disabled={isReadOnly("feedback")}
             />
           )}
         </form.AppField>

@@ -30,7 +30,7 @@ class ReportDocumentGenerator extends DocumentGenerator {
         $report->id,
         $report->student?->full_name ?? 'N/A',
         $report->type,
-        $report->report_date,
+        $report->created_at,
         $report->deadline,
         $report->status,
         $report->reviewer?->full_name ?? 'Pending Review',

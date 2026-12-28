@@ -8,9 +8,13 @@ import {
   UpdateReportRequest,
   UpdateReportRequestSchema,
   ReportAssignmentsResponseSchema,
+  ReportSummaryResponseSchema,
   ReportTemplatesSchema,
 } from "@/schemas/report.schema";
 import { post, get, patch, del } from "./request.api";
+
+export const getReportSummary = async () =>
+  get("/reports/summary", ReportSummaryResponseSchema);
 
 export const getReports = async () =>
   get("/reports", ReportsResponseSchema);

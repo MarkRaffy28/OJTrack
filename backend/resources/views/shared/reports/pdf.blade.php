@@ -35,8 +35,8 @@
           </td>
           <td>
             {{
-              $report->report_date
-                ? \Carbon\Carbon::parse($report->report_date)->format("M d, Y")
+              $report->created_at
+                ? \Carbon\Carbon::parse($report->created_at)->format("M d, Y")
                 : "N/A"
             }}
           </td>

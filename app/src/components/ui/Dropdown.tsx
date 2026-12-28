@@ -7,7 +7,7 @@ import { ICON_SIZES } from "@/constants/icons.constants";
 import { useTheme } from "@/store/settings.store";
 import { formatDateOnly, formatShortDate, parseDateOnly } from "@/utils/date.utils";
 
-export type DateRangeOption<T extends string = string> = {
+export type DropdownOption<T extends string = string> = {
   value: T;
   label: string;
 };
@@ -19,42 +19,60 @@ export type DateRangeValue<T extends string = string> = {
 };
 
 type Props<T extends string = string> = {
-  value: DateRangeValue<T>;
-  options: DateRangeOption<T>[];
-  onChange: (value: DateRangeValue<T>) => void;
+  value: T | DateRangeValue<T>;
+  options: DropdownOption<T>[];
+  icon?: string;
+  enableDateRange?: boolean;
   customRangeValue?: T;
+
+  onChange: ((value: T) => void) | ((value: DateRangeValue<T>) => void);
 };
 
-export function DateRangeDropdown<T extends string = string>({
+export function Dropdown<T extends string = string>({
   value,
   options,
-  onChange,
+  icon,
+  enableDateRange,
   customRangeValue = "date_range" as T,
+  onChange,
 }: Props<T>) {
   const theme = useTheme();
 
   const [menuVisible, setMenuVisible] = useState(false);
   const [pickerVisible, setPickerVisible] = useState(false);
 
+  const isRangeObject = typeof value === "object" && value !== null;
+  const currentRange = isRangeObject ? value.range : value;
+  const isDateRangeEnabled = enableDateRange ?? isRangeObject;
+
   const selectedLabel = (() => {
-    if (value.range === customRangeValue && value.start_date && value.end_date) {
+    if (
+      isRangeObject &&
+      value.range === customRangeValue &&
+      value.start_date &&
+      value.end_date
+    ) {
       return `${formatShortDate(value.start_date)} – ${formatShortDate(value.end_date)}`;
     }
 
     return (
-      options.find((opt) => opt.value === value.range)?.label ?? options[0]?.label ?? ""
+      options.find((opt) => opt.value === currentRange)?.label ?? options[0]?.label ?? ""
     );
   })();
 
   const handleSelectOption = (option: T) => {
     setMenuVisible(false);
 
-    if (option === customRangeValue) {
+    if (isDateRangeEnabled && option === customRangeValue) {
       setPickerVisible(true);
       return;
     }
 
-    onChange({ range: option });
+    if (isRangeObject) {
+      (onChange as (val: DateRangeValue<T>) => void)({ range: option });
+    } else {
+      (onChange as (val: T) => void)(option);
+    }
   };
 
   const handleConfirmRange = ({
@@ -67,11 +85,17 @@ export function DateRangeDropdown<T extends string = string>({
     setPickerVisible(false);
 
     if (startDate && endDate) {
-      onChange({
+      const rangeVal: DateRangeValue<T> = {
         range: customRangeValue,
         start_date: formatDateOnly(startDate),
         end_date: formatDateOnly(endDate),
-      });
+      };
+
+      if (isRangeObject) {
+        (onChange as (val: DateRangeValue<T>) => void)(rangeVal);
+      } else {
+        (onChange as (val: T) => void)(customRangeValue);
+      }
     }
   };
 
@@ -85,17 +109,17 @@ export function DateRangeDropdown<T extends string = string>({
         anchor={
           <TouchableRipple
             borderless
-            accessibilityRole="button"
-            accessibilityState={{ expanded: menuVisible }}
             style={[styles.trigger, { backgroundColor: theme.colors.secondaryContainer }]}
             onPress={() => setMenuVisible(true)}
           >
             <View style={styles.triggerContent}>
-              <Icon
-                source="calendar-range"
-                size={ICON_SIZES.md}
-                color={theme.colors.onSecondaryContainer}
-              />
+              {icon ? (
+                <Icon
+                  source={icon}
+                  size={ICON_SIZES.md}
+                  color={theme.colors.onSecondaryContainer}
+                />
+              ) : null}
 
               <Text
                 variant="labelLarge"
@@ -115,8 +139,8 @@ export function DateRangeDropdown<T extends string = string>({
         }
       >
         {options.map((option) => {
-          const selected = value.range === option.value;
-          const isCustom = option.value === customRangeValue;
+          const selected = currentRange === option.value;
+          const isCustom = isDateRangeEnabled && option.value === customRangeValue;
 
           return (
             <Menu.Item
@@ -131,15 +155,23 @@ export function DateRangeDropdown<T extends string = string>({
         })}
       </Menu>
 
-      <DatePickerModal
-        locale="en"
-        mode="range"
-        visible={pickerVisible}
-        onDismiss={() => setPickerVisible(false)}
-        startDate={value.start_date ? parseDateOnly(value.start_date) : undefined}
-        endDate={value.end_date ? parseDateOnly(value.end_date) : undefined}
-        onConfirm={handleConfirmRange}
-      />
+      {isDateRangeEnabled ? (
+        <DatePickerModal
+          locale="en"
+          mode="range"
+          visible={pickerVisible}
+          onDismiss={() => setPickerVisible(false)}
+          startDate={
+            isRangeObject && value.start_date
+              ? parseDateOnly(value.start_date)
+              : undefined
+          }
+          endDate={
+            isRangeObject && value.end_date ? parseDateOnly(value.end_date) : undefined
+          }
+          onConfirm={handleConfirmRange}
+        />
+      ) : null}
     </View>
   );
 }

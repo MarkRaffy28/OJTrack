@@ -11,9 +11,8 @@ class UpdateReportRequest extends BaseApiRequest {
 
   public function rules(): array {
     return [
-      'reportDate' => ['sometimes', 'date'],
       'documents'  => ['nullable', 'array'],
-      'documents.*' => ['file', 'mimes:pdf,doc,docx,jpg,jpeg,png', 'max:10240'],
+      'documents.*' => ['file', 'mimes:pdf', 'max:10240'],
     ];
   }
 }

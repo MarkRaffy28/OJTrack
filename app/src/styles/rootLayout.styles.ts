@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { StyleSheet } from "react-native";
 import { DarkTheme, DefaultTheme } from "expo-router/react-navigation";
-import { StatusBarStyle } from "expo-status-bar";
 
 import { useTheme } from "@/store/settings.store";
 
@@ -44,7 +43,7 @@ export const useRootLayoutStyles = () => {
     },
 
     statusBar: {
-      container: (theme.dark ? "light" : "dark") as StatusBarStyle,
+      container: (theme.dark ? "light" : "dark") as "light" | "dark",
     },
   };
 };

@@ -95,7 +95,7 @@ export function FormField({
             variant="titleMedium"
             style={[styles.viewValue, { color: theme.colors.onSurface }]}
           >
-            {String(value ?? "")}
+            {value ? String(value) : "-"}
           </Text>
         </View>
 

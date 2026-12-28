@@ -10,6 +10,7 @@ use App\Models\InstructorDetail;
 use App\Models\StudentDetail;
 use App\Models\StudentOjt;
 use App\Models\SupervisorDetail;
+use App\Utils\ProfilePictureUtil;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
@@ -87,7 +88,7 @@ class User extends Authenticatable implements MustVerifyEmail {
    */
   protected function casts(): array {
     return [
-      'birth_date' => 'date',
+      'birth_date' => 'date:Y-m-d',
       'gender' => UserGender::class,
       'email_verified_at' => 'datetime',
       'password' => 'hashed',
@@ -95,6 +96,12 @@ class User extends Authenticatable implements MustVerifyEmail {
       'status' => AccountStatus::class,
       'activated_at' => 'datetime',
     ];
+  }
+
+  protected function profilePictureBase64(): Attribute {
+    return Attribute::make(
+      get: fn() => ProfilePictureUtil::toBase64($this->profile_picture),
+    );
   }
 
   /**

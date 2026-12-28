@@ -5,20 +5,30 @@ import {
   Snackbar as PaperSnackbar,
   SnackbarProps as PaperSnackbarProps,
 } from "react-native-paper";
+import { IconSource } from "react-native-paper/lib/typescript/components/Icon";
 import { useSnackbarStyles } from "./styles";
 
 export type SnackbarPosition = "top" | "bottom";
 
 export interface Props extends Omit<PaperSnackbarProps, "children"> {
-  type: "success" | "error" | "warning" | "info";
   message: string;
+  type: "success" | "error" | "warning" | "info";
+  icon?: IconSource;
   position?: SnackbarPosition;
 }
 
+const ICONS = {
+  success: "check-circle",
+  error: "alert-circle",
+  warning: "alert",
+  info: "information",
+};
+
 export function Snackbar({
-  type = "success",
   message,
+  type = "success",
   duration = 3000,
+  icon,
   position = "top",
   style,
   wrapperStyle,
@@ -26,13 +36,7 @@ export function Snackbar({
   ...props
 }: Props) {
   const styles = useSnackbarStyles();
-
-  const icon = {
-    success: "check-circle",
-    error: "alert-circle",
-    warning: "alert",
-    info: "information",
-  };
+  const iconSource = icon ?? ICONS[type];
 
   return (
     <Portal>
@@ -46,7 +50,7 @@ export function Snackbar({
         {...props}
       >
         <View style={styles.innerContainer}>
-          <Icon source={icon[type]} size={20} color={styles.iconColor(type)} />
+          <Icon source={iconSource} size={20} color={styles.iconColor(type)} />
 
           <Text style={styles.children(type)}>{message}</Text>
         </View>

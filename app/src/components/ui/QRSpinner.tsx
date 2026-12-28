@@ -47,9 +47,7 @@ const SCAN_HEIGHT = 3;
 
 // The three corner markers are drawn separately
 const isFinder = (row: number, col: number) =>
-  (row < 7 && col < 7) ||
-  (row < 7 && col >= GRID - 7) ||
-  (row >= GRID - 7 && col < 7);
+  (row < 7 && col < 7) || (row < 7 && col >= GRID - 7) || (row >= GRID - 7 && col < 7);
 
 // Columns of the dark data modules in each row
 const ROWS = MATRIX.map((line, row) =>
@@ -114,23 +112,16 @@ export function QrSpinner() {
 
   const scanStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: progress.value * (SIZE - SCAN_HEIGHT) }],
-  }));
+  })); 
 
   return (
-    <View
-      style={styles.grid}
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel="Loading"
-    >
+    <View style={styles.grid}>
       {FINDER_POSITIONS.map((position, index) => (
         <View
           key={index}
           style={[styles.finder, position, { borderColor: theme.colors.primary }]}
         >
-          <View
-            style={[styles.finderDot, { backgroundColor: theme.colors.primary }]}
-          />
+          <View style={[styles.finderDot, { backgroundColor: theme.colors.primary }]} />
         </View>
       ))}
 
@@ -145,11 +136,7 @@ export function QrSpinner() {
       ))}
 
       <Animated.View
-        style={[
-          styles.scanLine,
-          { backgroundColor: theme.colors.tertiary },
-          scanStyle,
-        ]}
+        style={[styles.scanLine, { backgroundColor: theme.colors.tertiary }, scanStyle]}
       />
     </View>
   );

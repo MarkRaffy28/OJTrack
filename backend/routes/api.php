@@ -61,7 +61,7 @@ Route::prefix('attendance')
       Route::post('/sync', [AttendanceController::class, 'syncOffline']);
       Route::patch('/{id}', [AttendanceController::class, 'update']);
 
-      Route::get('/supervisor/qr', [AttendanceController::class, 'supervisorQr']);
+      Route::get('/qr', [AttendanceController::class, 'supervisorQr']);
       Route::post('/qr', [AttendanceController::class, 'submitQr']);
       Route::post('/{id}/approve', [AttendanceController::class, 'approve']);
     });
@@ -95,6 +95,7 @@ Route::prefix('reports')
   ->group(function () {
 
     // Read operations
+    Route::get('/summary', [ReportController::class, 'summary']);
     Route::get('/assignments', [ReportController::class, 'assignments']);
     Route::get('/templates', [ReportController::class, 'templates']);
     Route::get('/', [ReportController::class, 'index']);

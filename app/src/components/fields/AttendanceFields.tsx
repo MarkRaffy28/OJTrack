@@ -1,4 +1,4 @@
-import { AppFormInstance } from "@/form/hook";
+﻿import { AppFormInstance } from "@/form/hook";
 import { AttendanceBase, AttendanceHistoryItemResponse } from "@/schemas/attendance.schema";
 import { useAuthOjt } from "@/store/auth.store";
 import { getAttendanceStatus } from "@/utils/attendance.utils";
@@ -35,8 +35,9 @@ export function AttendanceFields<TFormData extends Partial<AttendanceFormValues>
       {show("date") && (
         <form.AppField name="date">
           {(field) => (
-            <field.DatePicker
-              mode={editable ? "edit" : "view"}
+            <field.DateTimePicker
+              type="date"
+              mode={isReadOnly("date") ? "view" : "edit"}
               label="Date"
               icon="calendar-outline"
               disabled={isReadOnly("date")}
@@ -48,8 +49,9 @@ export function AttendanceFields<TFormData extends Partial<AttendanceFormValues>
       {show("morningIn") && (
         <form.AppField name="morningIn">
           {(field) => (
-            <field.TimePicker
-              mode={editable ? "edit" : "view"}
+            <field.DateTimePicker
+              type="time"
+              mode={isReadOnly("morningIn") ? "view" : "edit"}
               label="Morning In"
               icon="weather-sunny"
               disabled={isReadOnly("morningIn")}
@@ -62,8 +64,9 @@ export function AttendanceFields<TFormData extends Partial<AttendanceFormValues>
       {show("morningOut") && (
         <form.AppField name="morningOut">
           {(field) => (
-            <field.TimePicker
-              mode={editable ? "edit" : "view"}
+            <field.DateTimePicker
+              type="time"
+              mode={isReadOnly("morningOut") ? "view" : "edit"}
               label="Morning Out"
               icon="weather-sunny-off"
               disabled={isReadOnly("morningOut")}
@@ -76,8 +79,9 @@ export function AttendanceFields<TFormData extends Partial<AttendanceFormValues>
       {show("afternoonIn") && (
         <form.AppField name="afternoonIn">
           {(field) => (
-            <field.TimePicker
-              mode={editable ? "edit" : "view"}
+            <field.DateTimePicker
+              type="time"
+              mode={isReadOnly("afternoonIn") ? "view" : "edit"}
               label="Afternoon In"
               icon="weather-sunny"
               disabled={isReadOnly("afternoonIn")}
@@ -90,8 +94,9 @@ export function AttendanceFields<TFormData extends Partial<AttendanceFormValues>
       {show("afternoonOut") && (
         <form.AppField name="afternoonOut">
           {(field) => (
-            <field.TimePicker
-              mode={editable ? "edit" : "view"}
+            <field.DateTimePicker
+              type="time"
+              mode={isReadOnly("afternoonOut") ? "view" : "edit"}
               label="Afternoon Out"
               icon="weather-sunny-off"
               disabled={isReadOnly("afternoonOut")}
@@ -105,7 +110,7 @@ export function AttendanceFields<TFormData extends Partial<AttendanceFormValues>
         <form.AppField name="totalHours">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("totalHours") ? "view" : "edit"}
               label="Total Hours"
               icon="clock-outline"
             />

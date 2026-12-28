@@ -1,7 +1,7 @@
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Appbar, Button, Icon, Surface, Text, Tooltip } from "react-native-paper";
-import { router } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/api";
@@ -24,18 +24,12 @@ import {
 import { AttendanceSlot } from "@/types/database.types";
 import { submitAttendance } from "@/services/attendanceSubmission.service";
 import { useAuthOjt, useAuthSession } from "@/store/auth.store";
+import { useShowSnackbar } from "@/store/snackbar.store";
 import { useTheme } from "@/store/settings.store";
 import { getApiErrorMessage } from "@/utils/api.utils";
 import { mapAttendance } from "@/utils/attendance.utils";
-import {
-  formatDateOnly,
-  formatDate,
-} from "@/utils/date.utils";
-import {
-  formatTimeOnly,
-  getCurrentHour,
-  getTimeParts,
-} from "@/utils/time.utils";
+import { formatDateOnly, formatDate } from "@/utils/date.utils";
+import { formatTimeOnly, getCurrentHour, getTimeParts } from "@/utils/time.utils";
 import { getEstimatedServerTime } from "@/utils/serverTime.utils";
 import { manualAttendanceValidator } from "@/validators/attendance.validator";
 
@@ -52,6 +46,8 @@ export default function ManualAttendanceScreen() {
   const session = useAuthSession();
 
   const { goBack } = useBackNavigation();
+
+  const showSnackbar = useShowSnackbar();
 
   const [isEditing, setIsEditing] = useState(false);
 
@@ -130,10 +126,10 @@ export default function ManualAttendanceScreen() {
       });
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["attendance"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+
       setIsEditing(false);
-      queryClient.invalidateQueries({
-        queryKey: ["attendance"],
-      });
     },
   });
 
@@ -164,6 +160,16 @@ export default function ManualAttendanceScreen() {
       ),
     },
     onSubmit: async ({ value }) => {
+      if (
+        isEditing &&
+        JSON.stringify(value) === JSON.stringify(form.options.defaultValues)
+      ) {
+        setIsEditing(false);
+        showSnackbar("No changes to save.");
+
+        return;
+      }
+
       try {
         await mutation.mutateAsync(value);
       } catch (error) {
@@ -205,7 +211,7 @@ export default function ManualAttendanceScreen() {
   return (
     <SafeView>
       <Appbar.Header elevated statusBarHeight={0}>
-        <Appbar.BackAction onPress={() => goBack("/(tabs)/attendance")} />
+        <Appbar.BackAction onPress={() => goBack("/attendance")} />
 
         <Appbar.Content
           title={
@@ -224,7 +230,7 @@ export default function ManualAttendanceScreen() {
         <Tooltip title="QR Attendance">
           <Appbar.Action
             icon="qrcode-scan"
-            onPress={() => router.navigate("/(tabs)/qr/scanner")}
+            onPress={() => router.navigate("/qr")}
           />
         </Tooltip>
       </Appbar.Header>
@@ -259,7 +265,7 @@ export default function ManualAttendanceScreen() {
             <Button
               mode="outlined"
               icon="qrcode-scan"
-              onPress={() => router.push("/qr/scanner")}
+              onPress={() => router.push("/qr")}
             >
               Scan QR Code
             </Button>

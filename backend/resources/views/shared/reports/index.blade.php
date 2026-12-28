@@ -35,7 +35,11 @@
   @section ("header_create_route", route("{$currentRole}.reports.create"))
   @section ("header_create_button_text", "Create Report")
   @section ("header_filters")
-    <x-search-filter :filters="$filters" :showSearch="false" :showDateRange="true" />
+    <x-search-filter
+      :filters="$filters"
+      :showSearch="false"
+      :showDateRange="true"
+    />
   @endsection
 @endif
 
@@ -84,10 +88,10 @@
           :id="1"
           param="all_sections"
           :queryParams="
-            request()->has('office_id')
-              ? ['office_id' => request()->query('office_id')]
-              : ['all_offices' => 1]
-          "
+        request()->has('office_id')
+        ? ['office_id' => request()->query('office_id')]
+        : ['all_offices' => 1]
+        "
           :count="$totalOfficeReportsCount"
           countLabel="report"
         />
@@ -101,13 +105,13 @@
           :id="$item['section']"
           param="section"
           :queryParams="
-            array_merge(
-              request()->has('office_id')
-                ? ['office_id' => request()->query('office_id')]
-                : ['all_offices' => 1],
-              ['program' => $item['program']],
-            )
-          "
+        array_merge(
+        request()->has('office_id')
+        ? ['office_id' => request()->query('office_id')]
+        : ['all_offices' => 1],
+        ['program' => $item['program']],
+        )
+        "
           :count="$item['reports_count'] ?? 0"
           countLabel="report"
         />
@@ -142,25 +146,27 @@
                 }}
               </x-table.cell>
 
-              <x-table.cell>{{
+              <x-table.cell>
+                {{
                 ucfirst(
                   $report->type?->value ?? "Report",
                 )
-              }}</x-table.cell>
-
-              <x-table.cell>{{
-                $report->report_date?->format("F j, Y") ??
-                  "—"
-              }}</x-table.cell>
+              }}
+              </x-table.cell>
 
               <x-table.cell>
-                <span class="text-text-muted inline-flex items-center gap-1"
-                  ><span class="material-symbols-outlined material-symbols-sm">attach_file</span>{{
+                {{
+                $report->created_at?->format("F j, Y") ??
+                  "—"
+              }}
+              </x-table.cell>
+
+              <x-table.cell>
+                <span class="text-text-muted inline-flex items-center gap-1"><span class="material-symbols-outlined material-symbols-sm">attach_file</span>{{
                     count(
                       $report->document_paths ?? [],
                     )
-                  }}</span
-                >
+                  }}</span>
               </x-table.cell>
 
               <x-table.cell>
@@ -185,7 +191,10 @@
               />
             </x-table.row>
           @empty
-            <x-table.empty-state message="No reports found." :colspan="count($headers)" />
+            <x-table.empty-state
+              message="No reports found."
+              :colspan="count($headers)"
+            />
           @endforelse
         </x-table>
       </div>

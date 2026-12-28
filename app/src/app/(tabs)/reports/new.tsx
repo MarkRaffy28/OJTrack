@@ -1,78 +1,79 @@
+import { useLocalSearchParams } from "expo-router";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Appbar, Button, Surface } from "react-native-paper";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
 import { api } from "@/api";
+import { ReportAssignmentFields } from "@/components/fields/ReportAssignmentFields";
 import { ReportFields } from "@/components/fields/ReportsFields";
 import { AppView } from "@/components/ui/AppView";
 import { SafeView } from "@/components/ui/SafeView";
+
 import { useAppForm } from "@/form/hook";
-import { CreateReportForm, CreateReportFormSchema } from "@/schemas/report.schema";
-import { useShowSnackbar } from "@/store/snackbar.store";
-import { useReportTemplates } from "@/store/settings.store";
-import { getApiErrorMessage } from "@/utils/api.utils";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import {
-  ActivityIndicator,
-  Appbar,
-  Button,
-  Card,
-  Icon,
-  Text,
-  useTheme,
-} from "react-native-paper";
-import * as Linking from "expo-linking";
-import { formatDate } from "@/utils/date.utils";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
+import { useDownloadFile } from "@/hooks/useDownloadFile";
+import { useFormData } from "@/hooks/useFormData";
+import {
+  CreateReportForm,
+  CreateReportFormSchema,
+  ReportAssignment,
+} from "@/schemas/report.schema";
+import { useReportTemplates } from "@/store/settings.store";
+import { useShowSnackbar } from "@/store/snackbar.store";
+import { getApiErrorMessage } from "@/utils/api.utils";
+import { capitalize } from "@/utils/string.utils";
 
 export default function NewReportScreen() {
+  const { assignment } = useLocalSearchParams<{ assignment: string }>();
+
+  const selectedAssignment: ReportAssignment = JSON.parse(assignment);
+
+  const { downloadFile } = useDownloadFile();
+  const { appendFiles } = useFormData();
   const { goBack } = useBackNavigation();
-  const showSnackbar = useShowSnackbar();
+
+  const queryClient = useQueryClient();
   const templates = useReportTemplates();
-  const theme = useTheme();
-  const [step, setStep] = useState<1 | 2>(1);
-  const [selectedAssignmentId, setSelectedAssignmentId] = useState<number | null>(null);
-  const { data: assignments = [], isLoading: assignmentsLoading } = useQuery({
-    queryKey: ["report-assignments"],
-    queryFn: api.getReportAssignments,
-  });
-  const availableAssignments = assignments.filter((assignment) => !assignment.submitted);
-  const selectedAssignment = assignments.find(
-    (assignment) => assignment.id === selectedAssignmentId,
-  );
+  const showSnackbar = useShowSnackbar();
 
   const mutation = useMutation({
     mutationFn: api.createReport,
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["reports"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+
       showSnackbar("Report created successfully");
-      goBack("/(tabs)/reports");
+      goBack("/reports");
+    },
+  });
+
+  const assignmentForm = useAppForm({
+    defaultValues: {
+      title: selectedAssignment?.title ?? "",
+      type: selectedAssignment?.type ?? "daily",
+      dueAt: selectedAssignment?.dueAt ?? null,
+      allowLateSubmission: selectedAssignment?.allowLateSubmission ?? false,
     },
   });
 
   const form = useAppForm({
-    defaultValues: { reportAssignmentId: 0, documents: [] } as CreateReportForm,
+    defaultValues: {
+      reportAssignmentId: selectedAssignment?.id ?? 0,
+      documents: [],
+    } as CreateReportForm,
     validators: {
       onMount: CreateReportFormSchema,
       onChange: CreateReportFormSchema,
       onSubmit: CreateReportFormSchema,
     },
-    onSubmit: async ({ value }) => {
+    onSubmit: async ({ value: { reportAssignmentId, documents } }) => {
       try {
         const formData = new FormData();
-        formData.append("reportAssignmentId", String(value.reportAssignmentId));
-        if (value.reportDate) formData.append("reportDate", value.reportDate);
-        for (const file of value.documents) {
-          if (!file.uri) throw new Error("Document file is required");
-          if (Platform.OS === "web") {
-            const res = await fetch(file.uri);
-            const blob = await res.blob();
-            formData.append("documents[]", blob, file.name);
-          } else {
-            formData.append("documents[]", {
-              uri: file.uri,
-              name: file.name,
-              type: file.type || "application/octet-stream",
-            } as any);
-          }
-        }
+
+        formData.append("reportAssignmentId", String(reportAssignmentId));
+
+        await appendFiles(formData, "documents[]", documents, { requireUri: true });
+
         await mutation.mutateAsync(formData);
       } catch (error) {
         form.setErrorMap({ onSubmit: getApiErrorMessage(error) });
@@ -80,168 +81,75 @@ export default function NewReportScreen() {
     },
   });
 
+  const template = selectedAssignment && templates[selectedAssignment.type];
+
   return (
     <SafeView>
       <Appbar.Header elevated statusBarHeight={0}>
-        <Appbar.BackAction onPress={() => goBack("/(tabs)/reports")} />
-        <Appbar.Content title={step === 1 ? "Select Assignment" : "Upload Files"} />
+        <Appbar.BackAction onPress={() => goBack("/reports")} />
+        <Appbar.Content title="New Report" />
       </Appbar.Header>
-      <ScrollView>
-        <AppView>
-          <form.AppForm>
-            <View style={styles.stepHeader}>
-              <Text variant="labelLarge" style={{ color: theme.colors.primary }}>
-                Step {step} of 2
-              </Text>
-              <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                {step === 1
-                  ? "Choose the report assignment you want to submit."
-                  : "Attach your report documents to finish."}
-              </Text>
-            </View>
-            {step === 1 ? (
-              <>
-                {assignmentsLoading ? (
-                  <ActivityIndicator />
-                ) : availableAssignments.length === 0 ? (
-                  <Text style={{ color: theme.colors.onSurfaceVariant }}>
-                    There are no report assignments available.
-                  </Text>
-                ) : (
-                  <View style={styles.assignmentList}>
-                    {availableAssignments.map((assignment) => {
-                      const selected = selectedAssignmentId === assignment.id;
-                      return (
-                        <Pressable
-                          key={assignment.id}
-                          onPress={() => setSelectedAssignmentId(assignment.id)}
-                        >
-                          <Card
-                            mode="outlined"
-                            style={[
-                              styles.assignmentCard,
-                              {
-                                borderColor: selected
-                                  ? theme.colors.primary
-                                  : theme.colors.outlineVariant,
-                              },
-                              selected && {
-                                backgroundColor: theme.colors.primaryContainer,
-                              },
-                            ]}
-                          >
-                            <Card.Content style={styles.assignmentCardContent}>
-                              <Icon
-                                source="file-document-outline"
-                                size={24}
-                                color={
-                                  selected
-                                    ? theme.colors.primary
-                                    : theme.colors.onSurfaceVariant
-                                }
-                              />
-                              <View style={styles.assignmentDetails}>
-                                <Text variant="titleMedium">{assignment.title}</Text>
-                                <Text
-                                  variant="bodySmall"
-                                  style={{ color: theme.colors.onSurfaceVariant }}
-                                >
-                                  {assignment.type.toUpperCase()} · Due{" "}
-                                  {assignment.dueAt
-                                    ? formatDate(assignment.dueAt)
-                                    : "No due date"}
-                                </Text>
-                              </View>
-                              <Icon
-                                source={selected ? "check-circle" : "chevron-right"}
-                                size={24}
-                                color={
-                                  selected
-                                    ? theme.colors.primary
-                                    : theme.colors.onSurfaceVariant
-                                }
-                              />
-                            </Card.Content>
-                          </Card>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                )}
-                <Button
-                  mode="contained"
-                  icon="arrow-right"
-                  contentStyle={styles.actionContent}
-                  disabled={!selectedAssignmentId}
-                  onPress={() => {
-                    if (selectedAssignmentId) {
-                      form.setFieldValue("reportAssignmentId", selectedAssignmentId);
-                      setStep(2);
-                    }
-                  }}
-                >
-                  Continue to Upload
-                </Button>
-              </>
-            ) : (
-              <>
-                {selectedAssignment && (
-                  <Card mode="outlined" style={styles.selectedCard}>
-                    <Card.Content style={styles.selectedCardContent}>
-                      <View style={{ flex: 1 }}>
-                        <Text
-                          variant="labelMedium"
-                          style={{ color: theme.colors.onSurfaceVariant }}
-                        >
-                          ASSIGNMENT
-                        </Text>
-                        <Text variant="titleMedium">{selectedAssignment.title}</Text>
-                      </View>
-                      <Button compact onPress={() => setStep(1)}>
-                        Change
-                      </Button>
-                    </Card.Content>
-                  </Card>
-                )}
-                {selectedAssignment && templates[selectedAssignment.type] && (
-                  <Button
-                    icon="download"
-                    mode="outlined"
-                    onPress={() =>
-                      Linking.openURL(templates[selectedAssignment.type]!.url)
-                    }
-                  >
-                    Download {selectedAssignment.type} report template
-                  </Button>
-                )}
-                <ReportFields form={form} fields={["documents"]} />
+
+      <form.AppForm>
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          <AppView bottomInset>
+            <View style={styles.content}>
+              {selectedAssignment && (
+                <Surface mode="flat" elevation={1} style={styles.card}>
+                  <assignmentForm.AppForm>
+                    <ReportAssignmentFields
+                      form={assignmentForm}
+                      fields={["title", "type", "dueAt", "allowLateSubmission"]}
+                      editable={false}
+                    />
+                  </assignmentForm.AppForm>
+
+                  {template && (
+                    <Button
+                      icon="download"
+                      mode="outlined"
+                      onPress={() => downloadFile(template.url!)}
+                    >
+                      Download {capitalize(selectedAssignment.type)} Report Template
+                    </Button>
+                  )}
+                </Surface>
+              )}
+
+              <ReportFields form={form} fields={["documents"]} />
+
+              <View style={styles.footer}>
                 <form.ErrorMessage />
+
                 <form.Submit
                   submitLabel="Create"
                   submittingLabel="Creating..."
                   allowSubmitWithoutChanges
                 />
-              </>
-            )}
-          </form.AppForm>
-        </AppView>
-      </ScrollView>
+              </View>
+            </View>
+          </AppView>
+        </ScrollView>
+      </form.AppForm>
     </SafeView>
   );
 }
 
 const styles = StyleSheet.create({
-  stepHeader: { gap: 4, marginBottom: 16 },
-  assignmentList: { gap: 12, marginBottom: 20 },
-  assignmentCard: { borderWidth: 1.5 },
-  assignmentCardContent: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 12,
-    paddingVertical: 16,
+  scrollContent: {
+    flexGrow: 1,
   },
-  assignmentDetails: { flex: 1, gap: 4 },
-  actionContent: { height: 48 },
-  selectedCard: { marginBottom: 16 },
-  selectedCardContent: { alignItems: "center", flexDirection: "row", paddingVertical: 8 },
+  content: {
+    flex: 1,
+    gap: 12,
+  },
+  card: {
+    gap: 12,
+    padding: 16,
+    borderRadius: 16,
+  },
+  footer: {
+    marginTop: "auto",
+    gap: 8,
+  },
 });

@@ -9,7 +9,7 @@ import { ICON_SIZES } from "@/constants/icons.constants";
 import { Attendance } from "@/schemas/attendance.schema";
 import { Office } from "@/schemas/office.schema";
 import { getAttendanceStatus } from "@/utils/attendance.utils";
-import { getMaterialColor } from "@/utils/color.utils";
+import { useTheme } from "@/store/settings.store";
 
 export type Props = {
   attendance?: Attendance | null;
@@ -17,6 +17,8 @@ export type Props = {
 };
 
 export function AttendanceIndicators({ attendance = null, office = null }: Props) {
+  const theme = useTheme();
+
   return (
     <View style={styles.dots}>
       {ATTENDANCE_SESSIONS.map((session, index) => {
@@ -27,7 +29,7 @@ export function AttendanceIndicators({ attendance = null, office = null }: Props
             key={index}
             source="circle"
             size={ICON_SIZES.xs}
-            color={getMaterialColor(ATTENDANCE_STATUS_COLORS[status])}
+            color={theme.colors.palette[ATTENDANCE_STATUS_COLORS[status]]()}
           />
         );
       })}

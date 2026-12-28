@@ -1,5 +1,6 @@
 import { syncOfflineAttendance } from "@/api/attendance.api";
 import { attendanceRepository } from "@/database/repositories/attendance.repository";
+import { useAppStore } from "@/store/app.store";
 import { classifyAttendanceSyncError } from "@/utils/attendanceSync.utils";
 
 export const syncPendingAttendance = async (studentId: number) => {
@@ -14,7 +15,16 @@ export const syncPendingAttendance = async (studentId: number) => {
     pending: 0,
   };
 
-  for (const attendance of pendingRecords) {
+  if (pendingRecords.length === 0) {
+    return results;
+  }
+
+  const { setOfflineAttendanceSyncing } = useAppStore.getState();
+
+  setOfflineAttendanceSyncing(true);
+
+  try {
+    for (const attendance of pendingRecords) {
     try {
       const response = await syncOfflineAttendance({
         localId: attendance.localId,
@@ -55,6 +65,9 @@ export const syncPendingAttendance = async (studentId: number) => {
 
       results.failed++;
     }
+  }
+  } finally {
+    setOfflineAttendanceSyncing(false);
   }
 
   return results;

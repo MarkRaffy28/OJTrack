@@ -94,7 +94,7 @@ class DashboardController extends Controller {
       [
         "label" => "Reports",
         "value" => Report::query()
-          ->whereDate("report_date", $today)
+          ->whereDate("created_at", $today)
           ->tap(fn($q) => $this->selectedCohortQuery($q, 'ojt.ojt'))
           ->whereHas('student', fn($q) => $q->visibleTo($viewer))
           ->count(),
@@ -125,7 +125,7 @@ class DashboardController extends Controller {
       ->with(['student', 'reportAssignment'])
       ->tap(fn($q) => $this->selectedCohortQuery($q, 'ojt.ojt'))
       ->whereHas('student', fn($q) => $q->visibleTo($viewer))
-      ->latest("report_date")
+      ->latest("created_at")
       ->take(ActivityConstants::DASHBOARD_RECENT_LIMIT)
       ->get();
 

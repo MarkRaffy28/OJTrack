@@ -1,4 +1,4 @@
-import { ScrollView } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Appbar, List, Switch, Tooltip } from "react-native-paper";
 
 import { AppView } from "@/components/ui/AppView";
@@ -15,10 +15,14 @@ export default function AppearanceScreen() {
 
   const isDark = theme.dark;
 
+  const toggleTheme = () => {
+    void setMode(isDark ? "light" : "dark");
+  };
+
   return (
     <SafeView>
       <Appbar.Header elevated statusBarHeight={0}>
-        <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
+        <Appbar.BackAction onPress={() => goBack("/profile")} />
         <Appbar.Content title="Appearance" />
 
         <Tooltip title="Reset Theme">
@@ -33,11 +37,11 @@ export default function AppearanceScreen() {
 
             <List.Item
               title="Dark Mode"
+              onPress={toggleTheme}
               right={() => (
-                <Switch
-                  value={isDark}
-                  onValueChange={() => setMode(isDark ? "light" : "dark")}
-                />
+                <View pointerEvents="none">
+                  <Switch value={isDark} />
+                </View>
               )}
             />
           </List.Section>

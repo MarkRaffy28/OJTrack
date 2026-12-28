@@ -65,7 +65,7 @@ export const getTraineeAttendanceHistory = async (studentId?: number) =>
   );
 
 export const getAttendance = async (id: number) =>
-  get(`/attendance/${id}`, AttendanceHistoryItemResponseSchema);
+  get(`/attendance/${id}`, AttendanceDayResponseSchema);
 
 export const approveAttendance = async (id: number, slot?: string) =>
   post(
@@ -76,5 +76,4 @@ export const approveAttendance = async (id: number, slot?: string) =>
   );
 
 export const getQrCode = async () =>
-  get("/attendance/supervisor/qr", QRCodeResponseSchema);
-
+  get("/attendance/qr", QRCodeResponseSchema);

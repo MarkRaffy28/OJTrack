@@ -15,10 +15,10 @@ import { useRefreshUser } from "@/hooks/useRefreshUser";
 import { SupervisorUser } from "@/schemas/user.schema";
 
 export default function SupervisorInformationScreen() {
-  const user = useAuthUser() as SupervisorUser | null;
-
-  const { goBack } = useBackNavigation();
   const { refreshing, refreshUser } = useRefreshUser();
+  const { goBack } = useBackNavigation();
+
+  const user = useAuthUser() as SupervisorUser | null;
 
   useEffect(() => {
     refreshUser();
@@ -80,7 +80,7 @@ export default function SupervisorInformationScreen() {
   return (
     <SafeView>
       <Appbar.Header elevated statusBarHeight={0}>
-        <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
+        <Appbar.BackAction onPress={() => goBack("/profile")} />
         <Appbar.Content title="Supervisor Information" />
 
         <RefreshButton refreshing={refreshing} onPress={refreshUser} />

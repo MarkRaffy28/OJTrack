@@ -30,13 +30,13 @@ export function EmergencyContactFields<
         <form.AppField name="emergencyContact.name">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("name") ? "view" : "edit"}
               label="Full Name"
               placeholder="Enter emergency contact's full name"
               autoCapitalize="words"
               maxLength={210}
               icon="account-outline"
-              editable={!isReadOnly("name")}
+              disabled={isReadOnly("name")}
             />
           )}
         </form.AppField>
@@ -46,13 +46,13 @@ export function EmergencyContactFields<
         <form.AppField name="emergencyContact.relationship">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("relationship") ? "view" : "edit"}
               label="Relationship"
               placeholder="e.g. Mother, Father, Guardian"
               autoCapitalize="words"
               maxLength={50}
               icon="account-group-outline"
-              editable={!isReadOnly("relationship")}
+              disabled={isReadOnly("relationship")}
             />
           )}
         </form.AppField>
@@ -62,7 +62,7 @@ export function EmergencyContactFields<
         <form.AppField name="emergencyContact.contactNumber">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("contactNumber") ? "view" : "edit"}
               label="Contact Number"
               placeholder="Enter emergency contact's number"
               autoCapitalize="none"
@@ -70,7 +70,7 @@ export function EmergencyContactFields<
               maxLength={11}
               icon="phone-outline"
               keyboardType="phone-pad"
-              editable={!isReadOnly("contactNumber")}
+              disabled={isReadOnly("contactNumber")}
             />
           )}
         </form.AppField>
@@ -80,13 +80,13 @@ export function EmergencyContactFields<
         <form.AppField name="emergencyContact.address">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("address") ? "view" : "edit"}
               label="Contact Address"
               placeholder="Enter emergency contact's address"
               autoCapitalize="words"
               maxLength={255}
               icon="map-marker-outline"
-              editable={!isReadOnly("address")}
+              disabled={isReadOnly("address")}
             />
           )}
         </form.AppField>

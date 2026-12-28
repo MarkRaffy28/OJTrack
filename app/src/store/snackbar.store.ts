@@ -2,18 +2,17 @@ import { create } from "zustand";
 
 import { Props as SnackbarProps } from "@/components/ui/Snackbar";
 
-type SnackbarState = {
-  visible: boolean;
-  type: SnackbarProps["type"];
-  message: string;
-  duration: number;
-};
+type SnackbarState = Pick<
+  SnackbarProps,
+  "visible" | "message" | "type" | "icon" | "duration"
+>;
 
 type SnackbarActions = {
   showSnackbar: (
-    message: string,
+    message: SnackbarProps["message"],
     type?: SnackbarProps["type"],
-    duration?: number,
+    icon?: SnackbarProps["icon"],
+    duration?: SnackbarProps["duration"],
   ) => void;
 
   hideSnackbar: () => void;
@@ -23,15 +22,16 @@ type SnackbarStore = SnackbarState & SnackbarActions;
 
 const DEFAULT_STATE: SnackbarState = {
   visible: false,
-  type: "success",
   message: "",
+  type: "success",
+  icon: undefined,
   duration: 3000,
 };
 
 export const useSnackbarStore = create<SnackbarStore>((set, get) => ({
   ...DEFAULT_STATE,
 
-  showSnackbar: (message, type = "success", duration = 3000) => {
+  showSnackbar: (message, type = "success", icon, duration = 3000) => {
     if (get().visible) {
       set({ visible: false });
     }
@@ -39,24 +39,24 @@ export const useSnackbarStore = create<SnackbarStore>((set, get) => ({
     setTimeout(() => {
       set({
         visible: true,
-        type,
         message,
+        type,
+        icon,
         duration,
       });
     }, 0);
   },
 
-  hideSnackbar: () => {
-    set({
-      visible: false,
-    });
-  },
+  hideSnackbar: () => set({ visible: false }),
 }));
 
+// State selectors
 export const useSnackbarVisible = () => useSnackbarStore((s) => s.visible);
 export const useSnackbarType = () => useSnackbarStore((s) => s.type);
 export const useSnackbarMessage = () => useSnackbarStore((s) => s.message);
 export const useSnackbarDuration = () => useSnackbarStore((s) => s.duration);
+export const useSnackbarIcon = () => useSnackbarStore((s) => s.icon);
 
+// Action selectors
 export const useShowSnackbar = () => useSnackbarStore((s) => s.showSnackbar);
 export const useHideSnackbar = () => useSnackbarStore((s) => s.hideSnackbar);

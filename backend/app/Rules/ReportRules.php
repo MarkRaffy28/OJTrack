@@ -30,13 +30,6 @@ class ReportRules {
     ];
   }
 
-  public static function reportDate(): array {
-    return [
-      "required",
-      "date",
-    ];
-  }
-
   public static function documentPaths(): array {
     return [
       "nullable",

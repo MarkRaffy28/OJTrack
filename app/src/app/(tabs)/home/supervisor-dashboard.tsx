@@ -1,22 +1,18 @@
-import { api } from "@/api";
-import { SafeView } from "@/components/ui/SafeView";
-import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import {
-  ActivityIndicator,
-  Avatar,
-  Button,
-  Icon,
-  Surface,
-  Text,
-  useTheme,
-} from "react-native-paper";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { AppView } from "@/components/ui/AppView";
-import { useQueryClient } from "@tanstack/react-query";
-import { useRefresh } from "@/hooks/useRefresh";
+import { Button, Icon, Surface, Text } from "react-native-paper";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-export function SupervisorDashboardScreen() {
+import { api } from "@/api";
+import { AppView } from "@/components/ui/AppView";
+import { Avatar } from "@/components/ui/Avatar";
+import { QrActivityIndicator } from "@/components/ui/QRActivityIndicator";
+import { SafeView } from "@/components/ui/SafeView";
+import { useRefresh } from "@/hooks/useRefresh";
+import { useTheme } from "@/store/settings.store";
+import { getInitials } from "@/utils/string.utils";
+
+export default function SupervisorDashboardScreen() {
   const theme = useTheme();
   const queryClient = useQueryClient();
 
@@ -35,7 +31,7 @@ export function SupervisorDashboardScreen() {
     return (
       <SafeView>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <QrActivityIndicator size="large" color={theme.colors.primary} />
         </View>
       </SafeView>
     );
@@ -97,16 +93,10 @@ export function SupervisorDashboardScreen() {
                 </Text>
               </View>
 
-              {supervisor?.profilePicture ? (
-                <Avatar.Image
-                  size={56}
-                  source={{
-                    uri: `data:image/jpeg;base64,${supervisor.profilePicture}`,
-                  }}
-                />
-              ) : (
-                <Avatar.Icon size={56} icon="account-tie" />
-              )}
+              <Avatar
+                source={supervisor?.profilePicture}
+                text={getInitials(supervisor?.name ?? "")}
+              />
             </View>
           </Surface>
 

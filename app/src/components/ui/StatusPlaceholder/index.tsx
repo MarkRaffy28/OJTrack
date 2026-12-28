@@ -1,53 +1,79 @@
 import { View } from "react-native";
 import { Button, Icon, Text } from "react-native-paper";
-import { ICON_SIZES } from "@/constants/icons.constants";
+
 import { AppView } from "../AppView";
+import { QrActivityIndicator } from "../QRActivityIndicator";
 import { useStatusPlaceholderStyles } from "./styles";
 
-export type PlaceholderType = "empty" | "error" | "warning" | "info" | "success";
+export type PlaceholderType =
+  | "empty"
+  | "error"
+  | "warning"
+  | "info"
+  | "success"
+  | "offline"
+  | "loading";
 
 type Props = {
   type?: PlaceholderType;
-  compact?: boolean;
-  title: string;
+  title?: string;
   description?: string;
   actionLabel?: string;
+  compact?: boolean;
   onAction?: () => void;
+  onRefresh?: () => void;
+};
+
+const ICONS = {
+  empty: "text-box-outline",
+  error: "alert-circle-outline",
+  warning: "alert-outline",
+  info: "information-outline",
+  success: "check-circle-outline",
+  offline: "wifi-off",
 };
 
 export function StatusPlaceholder({
   type = "empty",
-  compact = false,
-  title,
+  title = "",
   description,
   actionLabel,
+  compact = false,
   onAction,
+  onRefresh,
 }: Props) {
   const styles = useStatusPlaceholderStyles(compact);
+  const buttonLabel = actionLabel ?? (onRefresh ? "Refresh" : undefined);
+
+  const handlePress = onRefresh ?? onAction;
 
   return (
     <AppView style={styles.container}>
       <View style={styles.badge(type)}>
-        <Icon
-          source={styles.icon(type)}
-          size={ICON_SIZES["3xl"]}
-          color={styles.iconColor(type)}
-        />
+        {type === "loading" ? (
+          <QrActivityIndicator size={styles.iconSize} color={styles.iconColor(type)} />
+        ) : (
+          <Icon
+            source={ICONS[type]}
+            size={styles.iconSize}
+            color={styles.iconColor(type)}
+          />
+        )}
       </View>
 
       <Text variant="titleLarge" style={styles.title}>
         {title}
       </Text>
 
-      {description ? (
+      {description || type === "offline" ? (
         <Text variant="bodyMedium" style={styles.description}>
-          {description}
+          {description ?? "Check your internet connection and try again."}
         </Text>
       ) : null}
 
-      {actionLabel && onAction ? (
-        <Button mode="contained" onPress={onAction} style={styles.action}>
-          {actionLabel}
+      {buttonLabel && handlePress ? (
+        <Button mode="contained" onPress={handlePress} style={styles.action}>
+          {buttonLabel}
         </Button>
       ) : null}
     </AppView>

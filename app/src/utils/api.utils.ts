@@ -2,6 +2,8 @@ import axios from "axios";
 import { ZodError } from "zod";
 
 export const getApiErrorMessage = (error: unknown) => {
+  {__DEV__ && console.debug(error)}
+
   if (axios.isAxiosError(error)) {
     if (!error.response) {
       return "Unable to connect to server.";
@@ -14,6 +16,7 @@ export const getApiErrorMessage = (error: unknown) => {
     const issueDetails = error.issues
       .map((issue) => `${issue.path.join(".") || "root"}: ${issue.message}`)
       .join("; ");
+      
     return `Invalid data format (${issueDetails})`;
   }
 

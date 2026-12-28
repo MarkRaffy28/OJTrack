@@ -1,5 +1,5 @@
 import {
-  AttendanceStatusColors,
+  AttendanceStatus,
   AttendanceVerificationFlags,
   SessionFlags,
 } from "@/types/attendance.types";
@@ -46,11 +46,11 @@ export const ATTENDANCE_STATUS_COLORS = {
   absent: "red",
   pending: "amber",
   verified: "green",
-  rejected: "deepOrange",
+  rejected: "purple",
   late: "orange",
   overtime: "teal",
 } as const satisfies Record<string, MaterialColorName>;
 
 export const ATTENDANCE_SESSION_STATUS = Object.keys(
   ATTENDANCE_STATUS_COLORS,
-) as AttendanceStatusColors;
+) as AttendanceStatus;

@@ -1,10 +1,11 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useRef } from "react";
 import { Animated, Platform, Pressable, StyleSheet } from "react-native";
-import { ActivityIndicator, Text } from "react-native-paper";
-import { LinearGradient } from "expo-linear-gradient";
+import { Text } from "react-native-paper";
 
 import { useFormContext } from "@/form/context";
 import { useTheme } from "@/store/settings.store";
+import { QrActivityIndicator } from "../ui/QRActivityIndicator";
 
 interface Props {
   submitLabel: string;
@@ -131,7 +132,7 @@ export function FormSubmit({
               >
                 <Animated.View style={[styles.content, contentStyle]}>
                   {isSubmitting && (
-                    <ActivityIndicator
+                    <QrActivityIndicator
                       color={
                         isDisabled
                           ? theme.colors.onSurfaceVariant

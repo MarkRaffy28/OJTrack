@@ -3,23 +3,17 @@
 namespace App\Http\Resources;
 
 use App\Enums\UserRole;
-use App\Utils\ProfilePictureUtil;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class UserResource extends JsonResource {
-  /**
-   * Transform the resource into an array.
-   *
-   * @return array<string, mixed>
-   */
   public function toArray(Request $request): array {
     return [
       'id' => $this->id,
 
       'username' => $this->username,
 
-      'profilePicture' => ProfilePictureUtil::toBase64($this->profile_picture),
+      'profilePicture' => $this->profile_picture_base64,
 
       'firstName' => $this->first_name,
       'middleName' => $this->middle_name,
@@ -28,9 +22,7 @@ class UserResource extends JsonResource {
       'fullName' => $this->full_name,
 
       'userId' => $this->user_id,
-
       'birthDate' => $this->birth_date?->toDateString(),
-
       'gender' => $this->gender,
 
       'homeAddress' => $this->home_address,

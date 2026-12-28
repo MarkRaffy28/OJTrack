@@ -1,17 +1,21 @@
+import { useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { Appbar, Button, Card, Surface, Text } from "react-native-paper";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
 import { api } from "@/api";
 import { Chip } from "@/components/ui/Chip";
+import { QrActivityIndicator } from "@/components/ui/QRActivityIndicator";
 import { AppView } from "@/components/ui/AppView";
 import { SafeView } from "@/components/ui/SafeView";
 import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useAuthUser } from "@/store/auth.store";
 import { useShowSnackbar } from "@/store/snackbar.store";
+import { useTheme } from "@/store/settings.store";
 import { getApiErrorMessage } from "@/utils/api.utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocalSearchParams } from "expo-router";
-import { useBackNavigation } from "@/hooks/useBackNavigation";
-import { useEffect } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
-import { Appbar, Button, Card, Surface, Text, useTheme } from "react-native-paper";
+import { mapAttendance } from "@/utils/attendance.utils";
 
 export default function AttendanceDetailScreen() {
   const { goBack } = useBackNavigation();
@@ -26,7 +30,7 @@ export default function AttendanceDetailScreen() {
   const attendanceId = Number(id);
 
   const {
-    data: attendance,
+    data: rawAttendance,
     error,
     isError,
     isLoading,
@@ -35,6 +39,11 @@ export default function AttendanceDetailScreen() {
     queryFn: () => api.getAttendance(attendanceId),
     enabled: Number.isInteger(attendanceId) && attendanceId > 0,
   });
+
+  const attendance = useMemo(
+    () => mapAttendance(rawAttendance ?? null),
+    [rawAttendance],
+  );
 
   const toggleMutation = useMutation({
     mutationFn: ({ slot }: { slot?: string }) =>
@@ -60,7 +69,7 @@ export default function AttendanceDetailScreen() {
     return (
       <SafeView>
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <QrActivityIndicator size="large" color={theme.colors.primary} />
         </View>
       </SafeView>
     );
@@ -70,7 +79,7 @@ export default function AttendanceDetailScreen() {
     return (
       <SafeView>
         <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => goBack("/(tabs)/attendance")} />
+          <Appbar.BackAction onPress={() => goBack("/attendance")} />
           <Appbar.Content title="Attendance Details" />
         </Appbar.Header>
         <StatusPlaceholder
@@ -151,7 +160,7 @@ export default function AttendanceDetailScreen() {
   return (
     <SafeView>
       <Appbar.Header elevated statusBarHeight={0}>
-        <Appbar.BackAction onPress={() => goBack("/(tabs)/attendance")} />
+        <Appbar.BackAction onPress={() => goBack("/attendance")} />
         <Appbar.Content title="Attendance Details" titleStyle={{ fontWeight: "700" }} />
       </Appbar.Header>
 

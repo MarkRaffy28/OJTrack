@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { Button, Icon, Text } from "react-native-paper";
 import { IconSource } from "react-native-paper/lib/typescript/components/Icon";
@@ -27,22 +28,26 @@ export function FormFileField({
   disabled,
   maxFiles = 1,
 }: Props) {
-  const field = useFieldContext();
-  const theme = useTheme();
   const { pickFile } = useFilePicker();
   const { downloadFile } = useDownloadFile();
+
+  const field = useFieldContext();
+  const theme = useTheme();
+  const router = useRouter();
 
   if (!field) {
     throw new Error("useFieldContext must be used within a Form");
   }
 
   const { value } = field.state;
+
   const files = (Array.isArray(value) ? value : []) as FileData[];
   const canAddMore = files.length < maxFiles;
 
   const handleFilePick = async () => {
     try {
       const result = await pickFile({ accept });
+
       if (result && canAddMore) {
         field.handleChange([...files, result]);
       }
@@ -55,7 +60,22 @@ export function FormFileField({
     field.handleChange(files.filter((_, i) => i !== index));
   };
 
-  const getFileUri = (file: FileData) => file.uri || file.url || file.path || "";
+  const getFileUri = (file: FileData) => file.uri || file.url || "";
+
+  const isPdfFile = (file: FileData) =>
+    file.name?.toLowerCase().endsWith(".pdf") ||
+    file.mimeType === "application/pdf" ||
+    file.type === "application/pdf";
+
+  const handleFilePress = (file: FileData) => {
+    const fileUri = getFileUri(file);
+
+    if (isPdfFile(file) && fileUri) {
+      router.push({ pathname: "/pdf", params: { url: fileUri } });
+    } else {
+      downloadFile(fileUri, file.name);
+    }
+  };
 
   if (mode === "view") {
     return (
@@ -87,6 +107,7 @@ export function FormFileField({
           <View style={styles.chipContainer}>
             {files.map((file, idx) => {
               const fileUri = getFileUri(file);
+
               return (
                 <Chip
                   key={fileUri || `view-file-${idx}`}
@@ -95,8 +116,8 @@ export function FormFileField({
                   tone="neutral"
                   size="small"
                   leftIcon="file-document-outline"
-                  rightIcon="download"
-                  onPress={() => downloadFile(fileUri, file.name)}
+                  rightIcon={isPdfFile(file) && fileUri ? "eye-outline" : "download"}
+                  onPress={() => handleFilePress(file)}
                 />
               );
             })}
@@ -125,6 +146,10 @@ export function FormFileField({
           ]}
         >
           {label}
+        </Text>
+
+        <Text variant="labelSmall" style={{ color: theme.colors.outline }}>
+          (PDF)
         </Text>
 
         {maxFiles > 1 && (
@@ -161,7 +186,7 @@ export function FormFileField({
           style={styles.uploadButton}
           icon="folder-open-outline"
         >
-          {files.length === 0 ? "Choose File" : "Add File"}
+          {files.length === 0 ? "Choose File(s)" : "Add File(s)"}
         </Button>
       )}
     </View>

@@ -1,19 +1,6 @@
-import { api } from "@/api";
-import { Avatar } from "@/components/ui/Avatar";
-import { Chip } from "@/components/ui/Chip";
-import { AppView } from "@/components/ui/AppView";
-import { SafeView } from "@/components/ui/SafeView";
-import { useRefresh } from "@/hooks/useRefresh";
-import { StudentDashboardSchema } from "@/schemas/dashboard.schema";
-import { mapAttendance } from "@/utils/attendance.utils";
-import { getGreeting } from "@/utils/time.utils";
-import { formatDay, formatRelativeDate } from "@/utils/date.utils";
-import { getInitials } from "@/utils/string.utils";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import {
-  ActivityIndicator,
   Button,
   Divider,
   Icon,
@@ -22,13 +9,27 @@ import {
   ProgressBar,
   Surface,
   Text,
-  useTheme,
 } from "react-native-paper";
 import { z } from "zod";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { api } from "@/api";
+import { AppView } from "@/components/ui/AppView";
+import { Avatar } from "@/components/ui/Avatar";
+import { Chip } from "@/components/ui/Chip";
+import { QrActivityIndicator } from "@/components/ui/QRActivityIndicator";
+import { SafeView } from "@/components/ui/SafeView";
+import { useRefresh } from "@/hooks/useRefresh";
+import { StudentDashboardSchema } from "@/schemas/dashboard.schema";
+import { useTheme } from "@/store/settings.store";
+import { formatDay, formatRelativeDate } from "@/utils/date.utils";
+import { getGreeting } from "@/utils/time.utils";
+import { getInitials } from "@/utils/string.utils";
+import { mapAttendance } from "@/utils/attendance.utils";
 
 type StudentDashboardData = z.infer<typeof StudentDashboardSchema>;
 
-export function StudentDashboardScreen() {
+export default function StudentDashboardScreen() {
   const theme = useTheme();
   const queryClient = useQueryClient();
 
@@ -55,7 +56,9 @@ export function StudentDashboardScreen() {
           .filter((d): d is NonNullable<typeof d> => d !== null)
           .map(mapAttendance),
       );
-      return days.filter((item): item is NonNullable<typeof item> => item !== null).slice(0, 3);
+      return days
+        .filter((item): item is NonNullable<typeof item> => item !== null)
+        .slice(0, 3);
     },
   });
 
@@ -169,7 +172,7 @@ export function StudentDashboardScreen() {
               style={styles.actionButton}
               contentStyle={styles.actionButtonContent}
               labelStyle={styles.actionButtonLabel}
-              onPress={() => router.push("/qr/scanner")}
+              onPress={() => router.push("/qr")}
             >
               Scan Attendance QR
             </Button>
@@ -217,7 +220,7 @@ export function StudentDashboardScreen() {
 
             {isMetricsLoading ? (
               <View style={styles.loaderBox}>
-                <ActivityIndicator size="small" color={theme.colors.primary} />
+                <QrActivityIndicator size="small" color={theme.colors.primary} />
               </View>
             ) : (
               <View style={styles.progressBody}>
@@ -447,7 +450,7 @@ export function StudentDashboardScreen() {
 
             {isAttendanceLoading ? (
               <View style={styles.loaderBox}>
-                <ActivityIndicator size="small" color={theme.colors.primary} />
+                <QrActivityIndicator size="small" color={theme.colors.primary} />
               </View>
             ) : !attendance || attendance.length === 0 ? (
               <View style={styles.emptyBox}>

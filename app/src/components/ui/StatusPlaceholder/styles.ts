@@ -3,19 +3,11 @@ import { useTheme } from "@/store/settings.store";
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { PlaceholderType } from "./index";
 
-const iconMap = {
-  empty: "text-box-outline",
-  error: "alert-circle-outline",
-  warning: "alert-outline",
-  info: "information-outline",
-  success: "check-circle-outline",
-};
-
 export const useStatusPlaceholderStyles = (compact = false) => {
   const theme = useTheme();
   const badgeSize = compact ? 56 : 80;
 
-  const colorMap = {
+  const colorMap: Record<PlaceholderType, { badge: string; icon: string }> = {
     empty: {
       badge: theme.colors.surfaceVariant,
       icon: theme.colors.onSurfaceVariant,
@@ -36,13 +28,24 @@ export const useStatusPlaceholderStyles = (compact = false) => {
       badge: theme.colors.successContainer,
       icon: theme.colors.onSuccessContainer,
     },
+    offline: {
+      badge: theme.colors.secondaryContainer,
+      icon: theme.colors.onSecondaryContainer,
+    },
+    loading: {
+      badge: theme.colors.primaryContainer,
+      icon: theme.colors.onPrimaryContainer,
+    },
   };
 
   const styles = StyleSheet.create({
     container: {
-      flex: compact ? 0 : 1,
+      flexGrow: compact ? 0 : 1,
+      flexShrink: compact ? 0 : 1,
+      flexBasis: compact ? "auto" : 0,
       alignItems: "center",
       justifyContent: "center",
+      width: "100%",
       paddingHorizontal: 24,
       paddingVertical: compact ? 16 : 40,
     },
@@ -70,11 +73,10 @@ export const useStatusPlaceholderStyles = (compact = false) => {
     },
   });
 
+  const { badge, ...rest } = styles;
+
   return {
-    container: styles.container,
-    title: styles.title,
-    description: styles.description,
-    action: styles.action,
+    ...rest,
 
     badge: (type: PlaceholderType): ViewStyle[] => [
       styles.badge,
@@ -82,8 +84,6 @@ export const useStatusPlaceholderStyles = (compact = false) => {
     ],
 
     iconColor: (type: PlaceholderType): string => colorMap[type].icon,
-
-    icon: (type: PlaceholderType) => iconMap[type],
 
     iconSize: compact ? ICON_SIZES.xl : ICON_SIZES["3xl"],
   };

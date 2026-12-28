@@ -7,4 +7,8 @@ if (!config.resolver.assetExts.includes("wasm")) {
   config.resolver.assetExts.push("wasm");
 }
 
+if (!config.resolver.assetExts.includes("html")) {
+  config.resolver.assetExts.push("html");
+}
+
 module.exports = config;

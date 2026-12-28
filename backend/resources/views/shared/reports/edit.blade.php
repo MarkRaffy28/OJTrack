@@ -96,12 +96,6 @@
                   </p>
                   <input type="hidden" name="report_assignment_id" value="{{ $report->report_assignment_id }}" />
                 </div>
-                <div class="min-w-0 sm:col-span-2">
-                  <x-fields.report
-                    field="report_date"
-                    :value="$report->report_date?->format('Y-m-d')"
-                  />
-                </div>
               </div>
             </section>
 

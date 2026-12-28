@@ -1,23 +1,14 @@
-import { ComponentRef, useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Linking, StyleSheet, View } from "react-native";
 import { BarcodeScanningResult, CameraView, useCameraPermissions } from "expo-camera";
 import { router, useIsFocused } from "expo-router";
+import { ComponentRef, useCallback, useEffect, useRef, useState } from "react";
+import { AppState, Linking, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import {
-  ActivityIndicator,
-  Appbar,
-  Button,
-  Icon,
-  Portal,
-  Surface,
-  Text,
-  Tooltip,
-} from "react-native-paper";
+import { Appbar, Button, Icon, Portal, Surface, Text, Tooltip } from "react-native-paper";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/api";
@@ -26,6 +17,7 @@ import { AppView } from "@/components/ui/AppView";
 import { AttendanceIndicators } from "@/components/ui/AttendanceIndicators";
 import { LiveClock } from "@/components/ui/LiveClock";
 import { OfflineAttendanceIndicator } from "@/components/ui/OfflineAttendanceIndicator";
+import { QrActivityIndicator } from "@/components/ui/QRActivityIndicator";
 import { SafeView } from "@/components/ui/SafeView";
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useAuthOjt } from "@/store/auth.store";
@@ -53,7 +45,7 @@ type Rect = {
   height: number;
 };
 
-export default function QRScannerScreen() {
+export default function StudentQrScannerScreen() {
   const isFocused = useIsFocused();
   const queryClient = useQueryClient();
   const ojt = useAuthOjt();
@@ -178,10 +170,8 @@ export default function QRScannerScreen() {
     mutationFn: (qrPayload: string) => api.submitQrAttendance({ qrPayload }),
     onSuccess: (attendance) => {
       queryClient.setQueryData(["attendance", "today"], attendance);
-      queryClient.invalidateQueries({
-        queryKey: ["attendance"],
-        refetchType: "none",
-      });
+      queryClient.invalidateQueries({ queryKey: ["attendance"], refetchType: "none" });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"], refetchType: "none" });
     },
   });
 
@@ -240,7 +230,7 @@ export default function QRScannerScreen() {
   if (!permission) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator />
+        <QrActivityIndicator />
       </View>
     );
   }
@@ -378,7 +368,7 @@ export default function QRScannerScreen() {
               <Surface style={styles.instruction} elevation={2}>
                 {processing ? (
                   <>
-                    <ActivityIndicator size="small" />
+                    <QrActivityIndicator size="small" />
                     <Text variant="bodyMedium">Logging attendance…</Text>
                   </>
                 ) : (

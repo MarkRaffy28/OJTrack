@@ -6,7 +6,6 @@ enum ReportField: string {
   case STUDENT_ID = 'student_id';
   case OJT_ID = 'ojt_id';
   case TYPE = 'type';
-  case REPORT_DATE = 'report_date';
   case DEADLINE = 'deadline';
   case DOCUMENT_PATHS = 'document_paths';
   case STATUS = 'status';

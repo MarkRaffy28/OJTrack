@@ -29,6 +29,7 @@ export const CalendarDay = memo(
     onPress,
   }: Props) {
     const styles = useCalendarStyles({ today, selected, disabled, outsideMonth });
+    const showHours = !disabled && indicators.length > 0 && hours !== undefined;
 
     return (
       <Pressable
@@ -40,7 +41,7 @@ export const CalendarDay = memo(
       >
         <Text style={styles.dayText}>{day}</Text>
 
-        <Text style={styles.hoursText}>{hours !== undefined ? `${hours}h` : " "}</Text>
+        <Text style={styles.hoursText}>{showHours ? `${hours}h` : " "}</Text>
 
         <View style={styles.indicators}>
           {indicators.map((status, index) => (

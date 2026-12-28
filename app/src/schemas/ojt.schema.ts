@@ -9,9 +9,9 @@ export const OJTTermSchema = z.enum(["1st", "2nd", "Summer"]);
 export const OJTSchema = z.object({
   id: z.number(),
 
-  student: StudentSummarySchema.nullable(),
-  supervisor: SupervisorSummarySchema.nullable(),
-  office: OfficeSchema.nullable(),
+  student: StudentSummarySchema.nullable().optional(),
+  supervisor: SupervisorSummarySchema.nullable().optional(),
+  office: OfficeSchema.nullable().optional(),
 
   academicYear: z.string().max(20),
   term: OJTTermSchema,

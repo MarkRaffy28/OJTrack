@@ -1,58 +1,110 @@
-import { ScrollView, StyleSheet, View } from "react-native";
+import { useEffect } from "react";
+import { ScrollView, StyleSheet, View, BackHandler } from "react-native";
 import { Button, Icon, Surface, Text } from "react-native-paper";
-import { router } from "expo-router";
 
 import { AppView } from "@/components/ui/AppView";
+import { LiquidProgressBar } from "@/components/ui/LiquidProgressBar";
 import { SafeView } from "@/components/ui/SafeView";
 import { ICON_SIZES } from "@/constants/icons.constants";
-import { useAppUpdate } from "@/hooks/useAppUpdate";
+import { useAppUpdate } from "@/hooks/useAppUpdate"; 
 import { useAppStore } from "@/store/app.store";
 import { useTheme } from "@/store/settings.store";
 
 export function MandatoryUpdateScreen() {
   const { latestVersion, latestDownloadUrl, releaseNotes } = useAppStore();
-  const { updateApp } = useAppUpdate();
+  const { downloading, downloadProgress, updateApp, cancelDownload } = useAppUpdate();
 
   const theme = useTheme();
 
+  const progress = Math.min(100, Math.max(0, downloadProgress));
+
+  // Prevent Android hardware back while downloading
+  useEffect(() => {
+    if (!downloading) return;
+
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => true);
+
+    return () => subscription.remove();
+  }, [downloading]);
+
+  const handleExit = () => {
+    if (downloading) return;
+
+    BackHandler.exitApp();
+  };
+
   return (
-    <SafeView>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+    <SafeView edges={["bottom"]}>  
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        scrollEnabled={!downloading}
+      >
         <AppView>
           <View style={styles.body}>
             <View
               style={[
                 styles.iconCircle,
-                { backgroundColor: theme.colors.primaryContainer },
+                {
+                  backgroundColor: theme.colors.primaryContainer,
+                },
               ]}
             >
               <Icon
-                source="cellphone-arrow-down"
+                source={downloading ? "download" : "cellphone-arrow-down"}
                 size={ICON_SIZES["4xl"]}
                 color={theme.colors.onPrimaryContainer}
               />
             </View>
 
             <Text variant="headlineSmall" style={styles.centerText}>
-              Update Available
+              {downloading ? "Downloading Update" : "Update Required"}
             </Text>
 
             <Text
               variant="bodyMedium"
               style={[styles.centerText, { color: theme.colors.onSurfaceVariant }]}
             >
-              A new version of OJTrack (v{latestVersion}) is available.
+              {downloading
+                ? `Downloading OJTrack v${latestVersion}...`
+                : `A new version of OJTrack (v${latestVersion}) is available.`}
             </Text>
 
-            {!!releaseNotes && (
+            {!!releaseNotes && !downloading && (
               <Surface elevation={1} style={styles.notes}>
                 <Text variant="titleSmall">What's new</Text>
 
                 <Text
                   variant="bodySmall"
-                  style={{ color: theme.colors.onSurfaceVariant }}
+                  style={{
+                    color: theme.colors.onSurfaceVariant,
+                  }}
                 >
                   {releaseNotes}
+                </Text>
+              </Surface>
+            )}
+
+            {downloading && (
+              <Surface elevation={1} style={styles.progressContainer}>
+                <View style={styles.progressHeader}>
+                  <Text variant="bodyMedium">Download progress</Text>
+
+                  <Text variant="bodyMedium" style={styles.percentage}>
+                    {progress}%
+                  </Text>
+                </View>
+
+                <LiquidProgressBar
+                  progress={progress / 100}
+                  color={theme.colors.primary}
+                  style={styles.progressBar}
+                />
+
+                <Text
+                  variant="bodySmall"
+                  style={[styles.centerText, { color: theme.colors.onSurfaceVariant }]}
+                >
+                  Please keep the app open while downloading.
                 </Text>
               </Surface>
             )}
@@ -60,12 +112,29 @@ export function MandatoryUpdateScreen() {
 
           <View style={styles.actions}>
             {!!latestDownloadUrl && (
-              <Button mode="contained" icon="download" onPress={updateApp}>
-                Update Now
+              <Button
+                mode="contained"
+                icon="download"
+                onPress={updateApp}
+                disabled={downloading}
+                loading={downloading}
+              >
+                {downloading ? `Downloading ${progress}%` : "Update Now"}
               </Button>
             )}
 
-            <Button onPress={() => router.back()}>Later</Button>
+            {downloading && (
+              <Button
+                mode="outlined"
+                icon="close"
+                textColor={theme.colors.error}
+                onPress={cancelDownload}
+              >
+                Cancel Download
+              </Button>
+            )}
+
+            {!downloading && <Button onPress={handleExit}>Exit App</Button>}
           </View>
         </AppView>
       </ScrollView>
@@ -101,6 +170,25 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 8,
     marginTop: 12,
+  },
+  progressContainer: {
+    alignSelf: "stretch",
+    borderRadius: 16,
+    padding: 20,
+    gap: 14,
+    marginTop: 12,
+  },
+  progressHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  percentage: {
+    fontWeight: "bold",
+  },
+  progressBar: {
+    height: 8,
+    borderRadius: 8,
   },
   actions: {
     gap: 8,

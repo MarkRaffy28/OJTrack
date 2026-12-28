@@ -1,16 +1,7 @@
-import { api } from "@/api";
-import { AppView } from "@/components/ui/AppView";
-import { SafeView } from "@/components/ui/SafeView";
-import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
-import { EvaluationInput } from "@/api/evaluation.api";
-import { getApiErrorMessage } from "@/utils/api.utils";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
-import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import {
-  ActivityIndicator,
   Appbar,
   Button,
   Card,
@@ -20,8 +11,18 @@ import {
   TextInput,
   useTheme,
 } from "react-native-paper";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { api } from "@/api";
+import { EvaluationInput } from "@/api/evaluation.api";
 import { AppKeyboardAvoidingView } from "@/components/ui/AppKeyboardAvoidingView";
+import { AppView } from "@/components/ui/AppView";
+import { QrActivityIndicator } from "@/components/ui/QRActivityIndicator";
+import { SafeView } from "@/components/ui/SafeView";
+import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { useShowSnackbar } from "@/store/snackbar.store";
+import { getApiErrorMessage } from "@/utils/api.utils";
 
 export default function EvaluationScreen() {
   const { goBack } = useBackNavigation();
@@ -73,7 +74,7 @@ export default function EvaluationScreen() {
       snackbar(
         submit ? "Evaluation submitted successfully" : "Evaluation saved as draft",
       );
-      if (submit) goBack("/(tabs)/evaluations");
+      if (submit) goBack("/evaluations");
     },
     onError: (error) => snackbar(getApiErrorMessage(error), "error"),
   });
@@ -90,7 +91,7 @@ export default function EvaluationScreen() {
     return (
       <SafeView>
         <View style={styles.center}>
-          <ActivityIndicator size="large" />
+          <QrActivityIndicator size="large" />
         </View>
       </SafeView>
     );
@@ -98,7 +99,7 @@ export default function EvaluationScreen() {
     return (
       <SafeView>
         <Appbar.Header statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => goBack("/(tabs)/evaluations")} />
+          <Appbar.BackAction onPress={() => goBack("/evaluations")} />
           <Appbar.Content title="Evaluation" />
         </Appbar.Header>
         <StatusPlaceholder
@@ -111,7 +112,7 @@ export default function EvaluationScreen() {
     return (
       <SafeView>
         <Appbar.Header statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => goBack("/(tabs)/evaluations")} />
+          <Appbar.BackAction onPress={() => goBack("/evaluations")} />
           <Appbar.Content title="Evaluation" />
         </Appbar.Header>
         <StatusPlaceholder
@@ -126,7 +127,7 @@ export default function EvaluationScreen() {
     <SafeView>
       <AppView>
         <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => goBack("/(tabs)/evaluations")} />
+          <Appbar.BackAction onPress={() => goBack("/evaluations")} />
           <Appbar.Content title="Evaluate Trainee" />
         </Appbar.Header>
         <AppKeyboardAvoidingView>

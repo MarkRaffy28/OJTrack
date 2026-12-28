@@ -43,10 +43,10 @@ export function IdentityFields<TFormData extends Partial<IdentityFormValues>>({
         <form.AppField name="userId">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("userId") ? "view" : "edit"}
               label={isStudent ? "Student ID" : "User ID"}
               icon="key-outline"
-              editable={!isReadOnly("userId")}
+              disabled={isReadOnly("userId")}
             />
           )}
         </form.AppField>
@@ -56,12 +56,12 @@ export function IdentityFields<TFormData extends Partial<IdentityFormValues>>({
         <form.AppField name="username">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("username") ? "view" : "edit"}
               label="Username"
               autoCapitalize="none"
               maxLength={100}
               icon="account-outline"
-              editable={!isReadOnly("username")}
+              disabled={isReadOnly("username")}
             />
           )}
         </form.AppField>
@@ -71,12 +71,12 @@ export function IdentityFields<TFormData extends Partial<IdentityFormValues>>({
         <form.AppField name="firstName">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("firstName") ? "view" : "edit"}
               label="First Name"
               autoCapitalize="words"
               maxLength={100}
               icon="account-outline"
-              editable={!isReadOnly("firstName")}
+              disabled={isReadOnly("firstName")}
             />
           )}
         </form.AppField>
@@ -86,13 +86,13 @@ export function IdentityFields<TFormData extends Partial<IdentityFormValues>>({
         <form.AppField name="middleName">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("middleName") ? "view" : "edit"}
               label="Middle Name"
               autoCapitalize="words"
               maxLength={50}
               icon="account-outline"
               required={false}
-              editable={!isReadOnly("middleName")}
+              disabled={isReadOnly("middleName")}
             />
           )}
         </form.AppField>
@@ -102,12 +102,12 @@ export function IdentityFields<TFormData extends Partial<IdentityFormValues>>({
         <form.AppField name="lastName">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("lastName") ? "view" : "edit"}
               label="Last Name"
               autoCapitalize="words"
               maxLength={50}
               icon="account-outline"
-              editable={!isReadOnly("lastName")}
+              disabled={isReadOnly("lastName")}
             />
           )}
         </form.AppField>
@@ -117,13 +117,13 @@ export function IdentityFields<TFormData extends Partial<IdentityFormValues>>({
         <form.AppField name="extensionName">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode={isReadOnly("extensionName") ? "view" : "edit"}
               label="Extension Name"
               autoCapitalize="characters"
               maxLength={10}
               icon="account-outline"
               required={false}
-              editable={!isReadOnly("extensionName")}
+              disabled={isReadOnly("extensionName")}
             />
           )}
         </form.AppField>
@@ -133,7 +133,7 @@ export function IdentityFields<TFormData extends Partial<IdentityFormValues>>({
         <form.AppField name="fullName">
           {(field) => (
             <field.Field
-              mode={editable ? "edit" : "view"}
+              mode="view"
               label="Full Name"
               maxLength={100}
               icon="account-outline"

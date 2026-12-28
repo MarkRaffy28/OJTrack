@@ -1,21 +1,7 @@
-import { api } from "@/api";
-import { Chip } from "@/components/ui/Chip";
-import { SafeView } from "@/components/ui/SafeView";
-import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
-import { AppView } from "@/components/ui/AppView";
-import { Report } from "@/schemas/report.schema";
-import { useShowSnackbar } from "@/store/snackbar.store";
-import { mapAttendance } from "@/utils/attendance.utils";
-import { capitalize } from "@/utils/string.utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useBackNavigation } from "@/hooks/useBackNavigation";
-import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import {
-  ActivityIndicator,
   Appbar,
-  Avatar,
   Button,
   Card,
   Divider,
@@ -26,6 +12,21 @@ import {
   Text,
   useTheme,
 } from "react-native-paper";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { api } from "@/api";
+import { AppView } from "@/components/ui/AppView";
+import { Avatar } from "@/components/ui/Avatar";
+import { Chip } from "@/components/ui/Chip";
+import { QrActivityIndicator } from "@/components/ui/QRActivityIndicator";
+import { SafeView } from "@/components/ui/SafeView";
+import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
+import { Report } from "@/schemas/report.schema";
+import { useShowSnackbar } from "@/store/snackbar.store";
+import { mapAttendance } from "@/utils/attendance.utils";
+import { capitalize, getInitials } from "@/utils/string.utils";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
+import { useCallback, useState } from "react";
 
 export default function TraineeDetailScreen() {
   const { goBack } = useBackNavigation();
@@ -61,11 +62,13 @@ export default function TraineeDetailScreen() {
     queryKey: ["attendance", "trainee", studentId],
     queryFn: async () => {
       const history = await api.getTraineeAttendanceHistory(studentId);
-      return history.flatMap((group) =>
-        group.days
-          .filter((d): d is NonNullable<typeof d> => d !== null)
-          .map(mapAttendance),
-      ).filter((item): item is NonNullable<typeof item> => item !== null);
+      return history
+        .flatMap((group) =>
+          group.days
+            .filter((d): d is NonNullable<typeof d> => d !== null)
+            .map(mapAttendance),
+        )
+        .filter((item): item is NonNullable<typeof item> => item !== null);
     },
     enabled: !!studentId,
   });
@@ -105,7 +108,9 @@ export default function TraineeDetailScreen() {
   };
 
   const traineeReports = (allReports || []).filter(
-    (r) => r.ojtId === ojtId || (studentId && r.studentId === studentId),
+    (r) =>
+      r.role === "supervisor" &&
+      (r.ojtId === ojtId || (studentId && r.studentId === studentId)),
   );
 
   // Approve attendance mutation
@@ -126,7 +131,7 @@ export default function TraineeDetailScreen() {
     return (
       <SafeView>
         <View style={styles.centeredFill}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <QrActivityIndicator size="large" color={theme.colors.primary} />
         </View>
       </SafeView>
     );
@@ -136,7 +141,7 @@ export default function TraineeDetailScreen() {
     return (
       <SafeView>
         <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => goBack("/(tabs)/trainees")} />
+          <Appbar.BackAction onPress={() => goBack("/trainees")} />
           <Appbar.Content title="Trainee Details" />
         </Appbar.Header>
         <StatusPlaceholder
@@ -186,7 +191,7 @@ export default function TraineeDetailScreen() {
     <SafeView>
       <AppView>
         <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => goBack("/(tabs)/trainees")} />
+          <Appbar.BackAction onPress={() => goBack("/trainees")} />
           <Appbar.Content title="Trainee Profile" titleStyle={{ fontWeight: "700" }} />
         </Appbar.Header>
 
@@ -206,14 +211,10 @@ export default function TraineeDetailScreen() {
             ]}
           >
             <View style={styles.studentHeaderRow}>
-              {ojt.student?.profilePicture ? (
-                <Avatar.Image
-                  size={64}
-                  source={{ uri: `data:image/jpeg;base64,${ojt.student.profilePicture}` }}
-                />
-              ) : (
-                <Avatar.Icon size={64} icon="account" />
-              )}
+              <Avatar
+                source={ojt.student?.profilePicture}
+                text={getInitials(ojt.student?.fullName ?? "")}
+              />
 
               <View style={{ flex: 1 }}>
                 <Text variant="headlineSmall" style={{ fontWeight: "700" }}>
@@ -360,7 +361,7 @@ export default function TraineeDetailScreen() {
           {tab === "attendance" && (
             <View style={styles.tabSection}>
               {isLoadingAttendance ? (
-                <ActivityIndicator size="small" color={theme.colors.primary} />
+                <QrActivityIndicator size="small" color={theme.colors.primary} />
               ) : !attendanceHistory || attendanceHistory.length === 0 ? (
                 <StatusPlaceholder
                   title="No attendance records"
@@ -527,7 +528,7 @@ export default function TraineeDetailScreen() {
           {tab === "reports" && (
             <View style={styles.tabSection}>
               {isLoadingReports ? (
-                <ActivityIndicator size="small" color={theme.colors.primary} />
+                <QrActivityIndicator size="small" color={theme.colors.primary} />
               ) : traineeReports.length === 0 ? (
                 <StatusPlaceholder
                   title="No reports submitted"
@@ -538,7 +539,7 @@ export default function TraineeDetailScreen() {
                   <List.Item
                     key={report.id}
                     title={capitalize(report.type ?? "Report")}
-                    description={`Date: ${report.reportDate}`}
+                    description={`Date: ${report.submittedAt}`}
                     left={() => (
                       <View style={{ justifyContent: "center", paddingLeft: 8 }}>
                         <Chip
@@ -562,7 +563,7 @@ export default function TraineeDetailScreen() {
                         onPress={() =>
                           router.push({
                             pathname: "/reports/[id]",
-                            params: { id: report.id },
+                            params: { id: report.id, report: JSON.stringify(report) },
                           })
                         }
                       >

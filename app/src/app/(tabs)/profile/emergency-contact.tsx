@@ -40,15 +40,6 @@ export default function EmergencyContactScreen() {
     ? primaryContacts.reduce((max, contact) => (contact.id > max.id ? contact : max))
     : undefined;
 
-  const defaultValues = {
-    emergencyContact: {
-      name: primaryEmergencyContact?.name ?? "",
-      relationship: primaryEmergencyContact?.relationship ?? "",
-      contactNumber: primaryEmergencyContact?.contactNumber ?? "",
-      address: primaryEmergencyContact?.address ?? "",
-    },
-  };
-
   const mutation = useMutation({
     mutationFn: api.updateEmergencyContact,
     onSuccess: (user) => {
@@ -60,13 +51,29 @@ export default function EmergencyContactScreen() {
   });
 
   const form = useAppForm({
-    defaultValues,
+    defaultValues: {
+      emergencyContact: {
+        name: primaryEmergencyContact?.name ?? "",
+        relationship: primaryEmergencyContact?.relationship ?? "",
+        contactNumber: primaryEmergencyContact?.contactNumber ?? "",
+        address: primaryEmergencyContact?.address ?? "",
+      },
+    },
     validators: {
       onMount: UpdateEmergencyContactRequestSchema,
       onChange: UpdateEmergencyContactRequestSchema,
       onSubmit: UpdateEmergencyContactRequestSchema,
     },
     onSubmit: async ({ value }) => {
+      if (
+        isEditing &&
+        JSON.stringify(value) === JSON.stringify(form.options.defaultValues)
+      ) {
+        setIsEditing(false);
+        showSnackbar("No changes to save.");
+        return;
+      }
+
       try {
         await mutation.mutateAsync(value);
       } catch (error) {
@@ -75,22 +82,11 @@ export default function EmergencyContactScreen() {
     },
   });
 
-  const handleSubmit = () => {
-    if (JSON.stringify(form.state.values) === JSON.stringify(defaultValues)) {
-      setIsEditing(false);
-      showSnackbar("No changes to save.");
-
-      return;
-    }
-
-    form.handleSubmit();
-  };
-
   return (
     <SafeView>
       <form.AppForm>
         <Appbar.Header elevated statusBarHeight={0}>
-          <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
+          <Appbar.BackAction onPress={() => goBack("/profile")} />
           <Appbar.Content title="Emergency Contact" />
 
           <RefreshButton refreshing={refreshing} onPress={refreshUser} />
@@ -98,7 +94,7 @@ export default function EmergencyContactScreen() {
           <Tooltip title={isEditing ? "Save Changes" : "Edit"}>
             <Appbar.Action
               icon={isEditing ? "check" : "pencil"}
-              onPress={isEditing ? handleSubmit : () => setIsEditing(true)}
+              onPress={isEditing ? () => form.handleSubmit() : () => setIsEditing(true)}
               disabled={isEditing && mutation.isPending}
             />
           </Tooltip>

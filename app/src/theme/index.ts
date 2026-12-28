@@ -2,32 +2,26 @@ import { MD3DarkTheme, MD3LightTheme } from "react-native-paper";
 import {
   argbFromHex,
   hexFromArgb,
-  themeFromSourceColor,
+  Hct,
+  SchemeTonalSpot,
 } from "@material/material-color-utilities";
 
-import {
-  COLORS,
-  DARK_SHADE,
-  LIGHT_SHADE,
-  MATERIAL_COLORS,
-  SEMANTIC_COlORS,
-} from "@/constants/colors.constants";
-import { AppColors, AppTheme } from "@/types/theme.types";
+import { COLORS, SEMANTIC_COlORS } from "@/constants/colors.constants";
+import { AppTheme } from "@/types/theme.types";
+import { createPalette } from "./palette";
 
-export function createTheme(mode: "light" | "dark"): AppTheme {
-  const scheme = themeFromSourceColor(argbFromHex(COLORS.BRAND)).schemes[mode];
-  const shade = mode === "light" ? LIGHT_SHADE : DARK_SHADE;
+const createDynamicScheme = (sourceHex: string, mode: "light" | "dark") =>
+  new SchemeTonalSpot(Hct.fromInt(argbFromHex(sourceHex)), mode === "dark", 0);
+
+export const createTheme = (mode: "light" | "dark"): AppTheme => {
+  const scheme = createDynamicScheme(COLORS.BRAND, mode);
 
   const semanticSchemes = Object.fromEntries(
     Object.entries(SEMANTIC_COlORS).map(([key, hex]) => [
       key,
-      themeFromSourceColor(argbFromHex(hex)).schemes[mode],
+      createDynamicScheme(hex, mode),
     ]),
   );
-
-  const appColors = Object.fromEntries(
-    Object.entries(MATERIAL_COLORS).map(([key, scale]) => [key, scale[shade]]),
-  ) as AppColors;
 
   const base = mode === "light" ? MD3LightTheme : MD3DarkTheme;
 
@@ -88,10 +82,10 @@ export function createTheme(mode: "light" | "dark"): AppTheme {
       infoContainer: hexFromArgb(semanticSchemes.info.primaryContainer),
       onInfoContainer: hexFromArgb(semanticSchemes.info.onPrimaryContainer),
 
-      app: appColors,
+      palette: createPalette(mode),
 
       shadow: "#000000",
       scrim: "#000000",
     },
   };
-}
+};

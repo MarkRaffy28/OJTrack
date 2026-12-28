@@ -1,14 +1,7 @@
+import { router } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { router } from "expo-router";
-import {
-  ActivityIndicator,
-  Appbar,
-  Icon,
-  Surface,
-  Text,
-  Tooltip,
-} from "react-native-paper";
+import { Appbar, Icon, Surface, Text, Tooltip } from "react-native-paper";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -17,11 +10,7 @@ import { AttendanceFields } from "@/components/fields/AttendanceFields";
 import { AppView } from "@/components/ui/AppView";
 import { AttendanceIndicators } from "@/components/ui/AttendanceIndicators";
 import { Calendar } from "@/components/ui/Calendar";
-import {
-  DateRangeDropdown,
-  DateRangeOption,
-  DateRangeValue,
-} from "@/components/ui/DateRangeDropdown";
+import { DateRangeValue, Dropdown, DropdownOption } from "@/components/ui/Dropdown";
 import { OfflineAttendanceIndicator } from "@/components/ui/OfflineAttendanceIndicator";
 import { RefreshButton } from "@/components/ui/RefreshButton";
 import { SafeView } from "@/components/ui/SafeView";
@@ -30,6 +19,7 @@ import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useAppForm } from "@/form/hook";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useRefresh } from "@/hooks/useRefresh";
 import { AttendanceSummaryRange } from "@/schemas/attendance.schema";
 import { useAuthOjt } from "@/store/auth.store";
@@ -39,7 +29,7 @@ import { getApiErrorMessage } from "@/utils/api.utils";
 import { mapAttendance, mapAttendanceMonths } from "@/utils/attendance.utils";
 import { formatDate, formatDateOnly } from "@/utils/date.utils";
 
-const SUMMARY_RANGE_OPTIONS: DateRangeOption<AttendanceSummaryRange>[] = [
+const SUMMARY_RANGE_OPTIONS: DropdownOption<AttendanceSummaryRange>[] = [
   { value: "all", label: "All Time" },
   { value: "month", label: "This Month" },
   { value: "week", label: "This Week" },
@@ -91,6 +81,8 @@ function TimeSlot({ label, time }: TimeSlotProps) {
 }
 
 export default function AttendanceScreen() {
+  const { isOnline } = useNetworkStatus();
+
   const queryClient = useQueryClient();
   const ojt = useAuthOjt();
   const theme = useTheme();
@@ -147,15 +139,10 @@ export default function AttendanceScreen() {
     [history, ojt?.office],
   );
 
-  const attendanceDays = useMemo(() => {
-    const currentMonthKey = formatDateOnly(month).slice(0, 7);
-
-    return (
-      attendance.find(
-        (item) => formatDateOnly(item.month).slice(0, 7) === currentMonthKey,
-      )?.days ?? []
-    );
-  }, [attendance, month]);
+  const attendanceDays = useMemo(
+    () => attendance.flatMap((item) => item.days),
+    [attendance],
+  );
 
   const attendanceToday = useMemo(
     () => mapAttendance(todayAttendance ?? null),
@@ -225,23 +212,40 @@ export default function AttendanceScreen() {
       </Appbar.Header>
 
       <ScrollView
+        contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+        scrollEventThrottle={16}
       >
-        <AppView bottomInset>
-          {isLoading ? (
-            <View style={styles.centeredContainer}>
-              <ActivityIndicator size="large" />
-            </View>
-          ) : isError ? (
+        <AppView bottomInset style={styles.appView}>
+          {isLoading && !history ? (
+            <StatusPlaceholder type="loading" />
+          ) : isError && !history ? (
             <StatusPlaceholder
-              title="Failed to fetch attendance history"
-              description="Please try again later."
+              type={isOnline ? "error" : "offline"}
+              title={isOnline ? "Failed to fetch attendance history" : "You're offline"}
+              description={
+                isOnline
+                  ? "Please try again later."
+                  : "Check your internet connection and try again."
+              }
+              actionLabel="Retry"
+              onRefresh={refresh}
             />
           ) : (
             <View style={styles.content}>
+              {!isOnline && (
+                <StatusPlaceholder
+                  type="offline"
+                  title="You're offline"
+                  description="Showing your previously loaded attendance."
+                  compact
+                />
+              )}
+
               <View>
                 <View style={styles.filterRow}>
-                  <DateRangeDropdown
+                  <Dropdown
+                    icon="calendar-range"
                     value={summaryFilter}
                     options={SUMMARY_RANGE_OPTIONS}
                     onChange={setSummaryFilter}
@@ -298,6 +302,13 @@ export default function AttendanceScreen() {
                   <TimeSlot label="Afternoon In" time={attendanceToday?.afternoonIn} />
                   <TimeSlot label="Afternoon Out" time={attendanceToday?.afternoonOut} />
                 </View>
+
+                <View style={styles.timeRow}>
+                  <TimeSlot
+                    label="Overtime Hours"
+                    time={`${attendanceToday?.overtimeHours ?? 0} hrs`}
+                  />
+                </View>
               </Surface>
 
               <Calendar
@@ -338,14 +349,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
+  scrollContent: {
+    flexGrow: 1,
+  },
+  appView: {
+    flex: 1,
+    minHeight: 0,
+  },
   title: {
     flexShrink: 1,
-  },
-  centeredContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
   },
   content: {
     gap: 12,

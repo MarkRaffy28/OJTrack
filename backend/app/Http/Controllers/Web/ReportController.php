@@ -204,7 +204,7 @@ class ReportController extends Controller {
       ['label' => 'Student', 'key' => 'student'],
       ['label' => 'Office', 'key' => 'office'],
       ['label' => 'Type', 'key' => 'type'],
-      ['label' => 'Report Date', 'key' => 'report_date'],
+      ['label' => 'Submitted At', 'key' => 'created_at'],
       'Deadline',
       ['label' => 'Status', 'key' => 'status'],
       ['label' => 'Reviewed By', 'key' => 'reviewer'],

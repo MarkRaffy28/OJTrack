@@ -1,5 +1,6 @@
 import Constants from "expo-constants";
 
+import { router } from "expo-router"; 
 import { ComponentProps, useCallback, useState } from "react";
 import {
   Linking,
@@ -10,7 +11,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { router } from "expo-router";
 import { Button, Divider, Icon, List, Surface, Text } from "react-native-paper";
 import { IconSource } from "react-native-paper/lib/typescript/components/Icon";
 import { useMutation } from "@tanstack/react-query";
@@ -29,6 +29,7 @@ import { ICON_SIZES } from "@/constants/icons.constants";
 import { useAppUpdate } from "@/hooks/useAppUpdate";
 import { useImage } from "@/hooks/useImage";
 import { useImagePicker } from "@/hooks/useImagePicker";
+import { useFormData } from "@/hooks/useFormData";
 import { useRefreshUser } from "@/hooks/useRefreshUser";
 
 import { useAppStore } from "@/store/app.store";
@@ -70,9 +71,10 @@ export default function ProfileScreen() {
     availableDownloadUrl,
   } = useAppStore();
 
+  const { refreshing, refreshUser } = useRefreshUser();
+  const { appendFiles } = useFormData();
   const { openUpdateDialog } = useAppUpdate();
   const { pickFromLibrary } = useImagePicker();
-  const { refreshing, refreshUser } = useRefreshUser();
 
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -134,20 +136,17 @@ export default function ProfileScreen() {
     async (result: ImageEditorResult) => {
       const formData = new FormData();
 
-      if (Platform.OS === "web") {
-        const blob = await fetch(result.uri).then((response) => response.blob());
-        formData.append("profile_picture", blob, "profile-picture.jpg");
-      } else {
-        formData.append("profile_picture", {
+      await appendFiles(formData, "profile_picture", [
+        {
           uri: result.uri,
           name: "profile-picture.jpg",
           type: "image/jpeg",
-        } as unknown as Blob);
-      }
+        },
+      ]);
 
       mutation.mutate(formData);
     },
-    [mutation],
+    [appendFiles, mutation],
   );
 
   return (

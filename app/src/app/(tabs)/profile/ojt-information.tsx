@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { Appbar, Avatar, Text, Card, ActivityIndicator, Icon } from "react-native-paper";
+import { Appbar, Avatar, Text, Card, Icon } from "react-native-paper";
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/api";
@@ -14,18 +14,21 @@ import { StatusPlaceholder } from "@/components/ui/StatusPlaceholder";
 
 import { ICON_SIZES } from "@/constants/icons.constants";
 import { useAppForm } from "@/form/hook";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useRefresh } from "@/hooks/useRefresh";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
+import { OJT } from "@/schemas/ojt.schema";
 import { useAuthOjt, useUpdateOjt } from "@/store/auth.store";
 import { useTheme } from "@/store/settings.store";
 import { getApiErrorMessage } from "@/utils/api.utils";
 
 export default function OJTInformationScreen() {
-  const theme = useTheme();
-  const storedOjt = useAuthOjt();
-  const updateOjt = useUpdateOjt();
-
+  const { isOnline } = useNetworkStatus();
   const { goBack } = useBackNavigation();
+
+  const storedOjt = useAuthOjt();
+  const theme = useTheme();
+  const updateOjt = useUpdateOjt();
 
   const {
     data: fetchedOjt,
@@ -33,13 +36,9 @@ export default function OJTInformationScreen() {
     isError,
     error,
     refetch,
-    isRefetching,
-  } = useQuery({
+  } = useQuery<OJT>({
     queryKey: ["ojt"],
     queryFn: api.getOJT,
-    retry: false,
-    refetchOnWindowFocus: false,
-    staleTime: 1000 * 60 * 5,
   });
 
   useEffect(() => {
@@ -132,7 +131,7 @@ export default function OJTInformationScreen() {
 
   const appbar = () => (
     <Appbar.Header elevated statusBarHeight={0}>
-      <Appbar.BackAction onPress={() => goBack("/(tabs)/profile")} />
+      <Appbar.BackAction onPress={() => goBack("/profile")} />
       <Appbar.Content title="OJT Information" />
 
       <RefreshButton refreshing={refreshing} onPress={refresh} rightInset />
@@ -156,7 +155,7 @@ export default function OJTInformationScreen() {
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing || isRefetching} onRefresh={refresh} />
+            <RefreshControl refreshing={refreshing} onRefresh={refresh} />
           }
         >
           <StatusPlaceholder
@@ -176,15 +175,40 @@ export default function OJTInformationScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing || isRefetching} onRefresh={refresh} />
+          <RefreshControl refreshing={refreshing} onRefresh={refresh} />
         }
       >
         <AppView bottomInset>
-          <View style={styles.content}>
-            {!ojt || isLoading ? (
-              <ActivityIndicator style={styles.loader} />
+          <View>
+            {isLoading && !ojt ? (
+              <StatusPlaceholder type="loading" />
+            ) : !ojt && (!isOnline || isError) ? (
+              <StatusPlaceholder
+                type={!isOnline ? "offline" : "error"}
+                title={
+                  !isOnline
+                    ? "You're offline"
+                    : "Failed to fetch OJT Information"
+                }
+                description={
+                  !isOnline
+                    ? "Check your internet connection and try again."
+                    : getApiErrorMessage(error)
+                }
+                actionLabel="Retry"
+                onRefresh={refresh}
+              />
             ) : (
-              <>
+              <View>
+                {!isOnline && (
+                  <StatusPlaceholder
+                    compact
+                    type="offline"
+                    title="You're offline"
+                    description="Showing your previously loaded OJT information."
+                  />
+                )}
+  
                 {/* OJT Details Section */}
                 <Card style={styles.card}>
                   <Card.Title
@@ -253,7 +277,7 @@ export default function OJTInformationScreen() {
                     Academic & OJT information are managed by the institution
                   </Text>
                 </View>
-              </>
+              </View>
             )}
           </View>
         </AppView>
@@ -265,9 +289,6 @@ export default function OJTInformationScreen() {
 const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
-  },
-  content: {
-    width: "100%",
   },
   loader: {
     marginVertical: 32,

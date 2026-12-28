@@ -1,0 +1,462 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/web/pdf_viewer.css"
+    />
+
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        background: #525659;
+        font:
+          14px Roboto,
+          system-ui,
+          sans-serif;
+      }
+      #toolbar {
+        flex-shrink: 0;
+        height: 48px;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        padding: 0 8px;
+        background: #323639;
+        color: #f1f3f4;
+        box-shadow: 0 2px 6px #0006;
+      }
+      .group {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        white-space: nowrap;
+      }
+      button {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+      }
+      button:hover:enabled {
+        background: #ffffff1a;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid #8ab4f8;
+      }
+      button svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+      }
+      #pageInput,
+      #zoom {
+        background: #191b1c;
+        border-radius: 2px;
+        text-align: center;
+      }
+      #pageInput {
+        width: 40px;
+        height: 26px;
+        margin-right: 4px;
+        border: 0;
+        color: inherit;
+        font: inherit;
+      }
+      #zoom {
+        width: 48px;
+        padding: 4px 0;
+      }
+      #wrap {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+      }
+      #viewer {
+        position: relative;
+        height: 100%;
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 12px;
+        scrollbar-width: none;
+      }
+      #viewer::-webkit-scrollbar {
+        display: none;
+      }
+      #thumb {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 24px;
+        height: 48px;
+        display: none;
+        justify-content: flex-end;
+        align-items: center;
+        padding-right: 3px;
+        z-index: 5;
+        cursor: grab;
+        touch-action: none;
+      }
+      #thumb::after {
+        content: "";
+        width: 8px;
+        height: 100%;
+        border-radius: 4px;
+        background: #dadce0;
+        box-shadow: 0 1px 4px #0008;
+      }
+      #bubble {
+        position: absolute;
+        right: 24px;
+        display: none;
+        padding: 4px 10px;
+        border-radius: 4px;
+        background: #202124;
+        color: #fff;
+        white-space: nowrap;
+      }
+      #thumb.dragging #bubble {
+        display: block;
+      }
+      .page {
+        position: relative;
+        margin: 0 auto 12px;
+        background: #fff;
+        box-shadow: 0 1px 4px #0006;
+      }
+      .page:last-child {
+        margin-bottom: 0;
+      }
+      .page canvas {
+        display: block;
+      }
+      .textLayer {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        line-height: 1;
+        opacity: 1;
+        z-index: 2;
+      }
+      .textLayer span,
+      .textLayer br {
+        color: transparent;
+        position: absolute;
+        white-space: pre;
+        cursor: text;
+        transform-origin: 0% 0%;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      .textLayer ::selection {
+        background: rgba(0, 100, 255, 0.35);
+      }
+      #status {
+        position: absolute;
+        inset: 0;
+        padding: 24px;
+        color: #fff;
+        text-align: center;
+      }
+    </style>
+  </head>
+
+  <body>
+    <header id="toolbar">
+      <div class="group">
+        <input
+          id="pageInput"
+          type="text"
+          inputmode="numeric"
+          enterkeyhint="go"
+          value="1"
+          aria-label="Page number"
+          disabled
+        />
+        <span>/ <span id="pages">–</span></span>
+      </div>
+
+      <div class="group">
+        <button id="zoomOut" aria-label="Zoom out" disabled>
+          <svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14z" /></svg>
+        </button>
+
+        <span id="zoom">100%</span>
+
+        <button id="zoomIn" aria-label="Zoom in" disabled>
+          <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z" /></svg>
+        </button>
+
+        <button id="fit" aria-label="Fit to width" title="Fit to width" disabled>
+          <svg viewBox="0 0 24 24">
+            <path d="M2 5h2v14H2zm18 0h2v14h-2zM6 12l4-4v3h4V8l4 4-4 4v-3h-4v3z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="wrap">
+      <main id="viewer"></main>
+      <div id="thumb"><span id="bubble"></span></div>
+      <div id="status">Loading PDF...</div>
+    </div>
+
+    <script type="module">
+      import * as pdfjsLib from "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.mjs";
+
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.mjs";
+
+      const $ = (id) => document.getElementById(id);
+      const viewer = $("viewer");
+      const thumb = $("thumb");
+      const pageInput = $("pageInput");
+      const file = decodeURIComponent("__PDF_URL__");
+
+      let pdfDocument;
+      let zoom = 1;
+      let baseScale = 1;
+      let currentPage = 1;
+      let pages = [];
+      let observer;
+
+      async function drawPage(item) {
+        if (item.drawn) return;
+
+        item.drawn = true;
+
+        const viewport = item.page.getViewport({ scale: baseScale * zoom });
+        const ratio = window.devicePixelRatio || 1;
+
+        const canvas = document.createElement("canvas");
+
+        canvas.width = Math.floor(viewport.width * ratio);
+        canvas.height = Math.floor(viewport.height * ratio);
+        canvas.style.width = Math.floor(viewport.width) + "px";
+        canvas.style.height = Math.floor(viewport.height) + "px";
+
+        const textLayer = document.createElement("div");
+
+        textLayer.className = "textLayer";
+        item.element.replaceChildren(canvas, textLayer);
+
+        try {
+          item.task = item.page.render({
+            canvasContext: canvas.getContext("2d"),
+            transform: ratio !== 1 ? [ratio, 0, 0, ratio, 0, 0] : null,
+            viewport,
+          });
+
+          await item.task.promise;
+
+          await new pdfjsLib.TextLayer({
+            textContentSource: await item.page.getTextContent(),
+            container: textLayer,
+            viewport,
+          }).render();
+        } catch (error) {
+          if (error.name !== "RenderingCancelledException") console.error(error);
+        }
+      }
+
+      function clearPage(item) {
+        item.task?.cancel();
+        item.drawn = false;
+        item.element.replaceChildren();
+      }
+
+      // Sizes every page, then draws only the ones near the screen
+      function layout() {
+        observer?.disconnect();
+        observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              const item = pages[entry.target.dataset.index];
+              if (entry.isIntersecting) drawPage(item);
+              else if (item.drawn) clearPage(item);
+            }
+          },
+          { root: viewer, rootMargin: "100% 0px" },
+        );
+
+        for (const item of pages) {
+          clearPage(item);
+
+          const viewport = item.page.getViewport({ scale: baseScale * zoom });
+
+          item.element.style.width = Math.floor(viewport.width) + "px";
+          item.element.style.height = Math.floor(viewport.height) + "px";
+          item.element.style.setProperty("--scale-factor", viewport.scale);
+          item.element.style.setProperty("--total-scale-factor", viewport.scale);
+
+          observer.observe(item.element);
+        }
+
+        $("zoom").textContent = Math.round(zoom * 100) + "%";
+        $("zoomOut").disabled = zoom <= 0.5;
+        $("zoomIn").disabled = zoom >= 3;
+      }
+
+      function setZoom(value) {
+        const ratio = viewer.scrollTop / viewer.scrollHeight;
+
+        zoom = Math.min(3, Math.max(0.5, value));
+
+        layout();
+        viewer.scrollTop = ratio * viewer.scrollHeight;
+        update();
+      }
+
+      function fitScale() {
+        const width = pages[0].page.getViewport({ scale: 1 }).width;
+
+        return Math.max(100, viewer.clientWidth - 24) / width;
+      }
+
+      function goToPage(number) {
+        const target = Math.min(pages.length, Math.max(1, number || currentPage));
+
+        viewer.scrollTop = pages[target - 1].element.offsetTop - 12;
+        pageInput.value = target;
+      }
+
+      // Syncs the page number and scroll thumb with the scroll position
+      function update() {
+        if (!pages.length) return;
+
+        const max = viewer.scrollHeight - viewer.clientHeight;
+        const marker = viewer.scrollTop + viewer.clientHeight / 3;
+        const index = pages.findLastIndex((item) => item.element.offsetTop <= marker);
+
+        currentPage =
+          viewer.scrollTop >= max - 2 && max > 0 ? pages.length : Math.max(0, index) + 1;
+
+        if (document.activeElement !== pageInput) pageInput.value = currentPage;
+
+        $("bubble").textContent = currentPage + " / " + pages.length;
+
+        thumb.style.display = max > 0 ? "flex" : "none";
+
+        if (max > 0) {
+          const travel = viewer.clientHeight - thumb.offsetHeight;
+          thumb.style.transform = `translateY(${(viewer.scrollTop / max) * travel}px)`;
+        }
+      }
+
+      viewer.addEventListener("scroll", update, { passive: true });
+
+      pageInput.onfocus = () => pageInput.select();
+      pageInput.onblur = () => update();
+
+      pageInput.onkeydown = (event) => {
+        if (event.key !== "Enter") return;
+
+        goToPage(parseInt(pageInput.value, 10));
+
+        pageInput.blur();
+      };
+
+      $("zoomOut").onclick = () => setZoom(zoom - 0.25);
+      $("zoomIn").onclick = () => setZoom(zoom + 0.25);
+      $("fit").onclick = () => setZoom(1);
+
+      let grabOffset = 0;
+
+      thumb.onpointerdown = (event) => {
+        event.preventDefault();
+        grabOffset = event.clientY - thumb.getBoundingClientRect().top;
+
+        thumb.setPointerCapture(event.pointerId);
+        thumb.classList.add("dragging");
+      };
+
+      thumb.onpointermove = (event) => {
+        if (!thumb.classList.contains("dragging")) return;
+
+        const travel = viewer.clientHeight - thumb.offsetHeight;
+        const top = event.clientY - viewer.getBoundingClientRect().top - grabOffset;
+
+        viewer.scrollTop = (top / travel) * (viewer.scrollHeight - viewer.clientHeight);
+      };
+      thumb.onpointerup = thumb.onpointercancel = () =>
+        thumb.classList.remove("dragging");
+
+      try {
+        pdfDocument = await pdfjsLib.getDocument({ url: file }).promise;
+
+        for (let number = 1; number <= pdfDocument.numPages; number += 1) {
+          const element = document.createElement("div");
+
+          element.className = "page";
+          element.dataset.index = number - 1;
+
+          pages.push({ page: await pdfDocument.getPage(number), element });
+
+          viewer.appendChild(element);
+        }
+
+        $("status").remove();
+        $("pages").textContent = pages.length;
+
+        pageInput.disabled = false;
+
+        $("fit").disabled = false;
+
+        baseScale = fitScale();
+
+        layout();
+        update();
+
+        // Refit on rotation or window resize (width changes only)
+        let lastWidth = viewer.clientWidth;
+        let timer;
+
+        new ResizeObserver(() => {
+          clearTimeout(timer);
+
+          timer = setTimeout(() => {
+            if (viewer.clientWidth !== lastWidth) {
+              lastWidth = viewer.clientWidth;
+              baseScale = fitScale();
+
+              setZoom(zoom);
+            } else {
+              update();
+            }
+          }, 150);
+        }).observe(viewer);
+      } catch (error) {
+        console.error("Unable to render PDF", error);
+
+        $("status").textContent = "Unable to load this PDF.";
+      }
+    </script>
+  </body>
+</html>

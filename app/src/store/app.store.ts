@@ -20,6 +20,7 @@ type AppState = {
   buildNumber: number | null;
   apiUrl: string;
   offlineAttendanceAvailable: boolean;
+  offlineAttendanceSyncing: boolean;
 
   // Server time synchronization
   serverTime: number | null;
@@ -42,6 +43,7 @@ type AppState = {
 type AppActions = {
   setApiUrl: (apiUrl: string) => Promise<void>;
   setOfflineAttendanceAvailable: (available: boolean) => void;
+  setOfflineAttendanceSyncing: (syncing: boolean) => void;
   setServerTime: (serverTime: string) => void;
   setUpdateInfo: (info: AppUpdateInfo) => Promise<void>;
   setOptionalUpdate: (optionalUpdate: boolean) => void;
@@ -63,6 +65,7 @@ const INITIAL_STATE: AppState = {
 
   apiUrl: DEFAULT_API_URL,
   offlineAttendanceAvailable: false,
+  offlineAttendanceSyncing: false,
 
   serverTime: null,
   serverTimeSyncedAt: null,
@@ -92,6 +95,9 @@ export const useAppStore = create<AppStore>((set) => ({
 
   setOfflineAttendanceAvailable: (offlineAttendanceAvailable) =>
     set({ offlineAttendanceAvailable }),
+
+  setOfflineAttendanceSyncing: (offlineAttendanceSyncing) =>
+    set({ offlineAttendanceSyncing }),
 
   setServerTime: (serverTime) =>
     set({
@@ -159,6 +165,9 @@ export const useApiUrl = () => useAppStore((s) => s.apiUrl);
 export const useOfflineAttendanceAvailable = () =>
   useAppStore((s) => s.offlineAttendanceAvailable);
 
+export const useOfflineAttendanceSyncing = () =>
+  useAppStore((s) => s.offlineAttendanceSyncing);
+
 // Server time
 export const useServerTime = () => useAppStore((s) => s.serverTime);
 
@@ -171,6 +180,9 @@ export const useWebUrl = () => useAppStore((s) => s.webUrl);
 export const useLatestDownloadUrl = () => useAppStore((s) => s.latestDownloadUrl);
 export const useAvailableDownloadUrl = () => useAppStore((s) => s.availableDownloadUrl);
 export const useReleaseNotes = () => useAppStore((s) => s.releaseNotes);
+export const useOptionalUpdate = () => useAppStore((s) => s.optionalUpdate);
+export const useRequiredUpdate = () => useAppStore((s) => s.requiredUpdate);
+export const useManualUpdateDialog = () => useAppStore((s) => s.manualUpdateDialog);
 
 // Actions
 export const useSetApiUrl = () => useAppStore((s) => s.setApiUrl);
@@ -178,7 +190,14 @@ export const useSetApiUrl = () => useAppStore((s) => s.setApiUrl);
 export const useSetOfflineAttendanceAvailable = () =>
   useAppStore((s) => s.setOfflineAttendanceAvailable);
 
+export const useSetOfflineAttendanceSyncing = () =>
+  useAppStore((s) => s.setOfflineAttendanceSyncing);
+
 export const useServerTimeSyncedAt = () => useAppStore((s) => s.serverTimeSyncedAt);
 export const useSetUpdateInfo = () => useAppStore((s) => s.setUpdateInfo);
+export const useSetOptionalUpdate = () => useAppStore((s) => s.setOptionalUpdate);
+export const useSetRequiredUpdate = () => useAppStore((s) => s.setRequiredUpdate);
+export const useSetManualUpdateDialog = () => useAppStore((s) => s.setManualUpdateDialog);
+
 export const useClearUpdateInfo = () => useAppStore((s) => s.clearUpdateInfo);
 export const useResetApp = () => useAppStore((s) => s.reset);

@@ -1,3 +1,5 @@
+import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -17,8 +19,6 @@ import {
   Text,
   TextInput,
 } from "react-native-paper";
-import { router } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
 import { useMutation } from "@tanstack/react-query";
 
@@ -32,7 +32,6 @@ import { useLogin, useRedirectPath, useSetRedirectPath } from "@/store/auth.stor
 import { useApiUrl, useSetApiUrl } from "@/store/app.store";
 import { useTheme } from "@/store/settings.store";
 import { getApiErrorMessage } from "@/utils/api.utils";
-import { getMaterialColor } from "@/utils/color.utils";
 
 const TOP_HEIGHT = 300;
 const WAVE_HEIGHT = 70;
@@ -122,8 +121,8 @@ export default function LoginScreen() {
     },
   });
 
-  const blobPrimary = getMaterialColor("pink", { lightShade: 200, darkShade: 800 });
-  const blobSecondary = getMaterialColor("cyan", { lightShade: 200, darkShade: 800 });
+  const blobPrimary = theme.colors.palette.pink(200, 800);
+  const blobSecondary = theme.colors.palette.cyan(200, 800);
 
   const openSettings = () => {
     setPassword("");
@@ -189,7 +188,7 @@ export default function LoginScreen() {
                 ]}
               >
                 <Image
-                  source={require("../../../assets/icon.png")}
+                  source={require("../../assets/icon.png")}
                   style={styles.logoImage}
                   resizeMode="contain"
                   accessibilityLabel="OJTrack logo"
